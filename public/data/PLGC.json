@@ -4,7 +4,7 @@
   "currency": "NOK",
   "exchange": "OSL",
   "currentPrice": 16,
-  "previousClose": 16,
+  "previousClose": 20,
   "dayHigh": 16.5,
   "dayLow": 16,
   "volume": 11000,
@@ -742,6 +742,10 @@
     {
       "date": "2026-11-26",
       "close": 16
+    },
+    {
+      "date": "2026-11-27",
+      "close": 16
     }
   ],
   "dividends": [
@@ -754,7 +758,7 @@
       "amount": 0.38
     }
   ],
-  "lastUpdated": "2026-11-27T23:54:14.852Z",
+  "lastUpdated": "2026-11-29T08:10:01.298Z",
   "fundamentals": {
     "trailingPE": null,
     "forwardPE": 10.048282,

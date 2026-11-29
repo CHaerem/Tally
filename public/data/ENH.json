@@ -4,33 +4,13 @@
   "currency": "NOK",
   "exchange": "OSL",
   "currentPrice": 6.58,
-  "previousClose": 6.18,
+  "previousClose": 433.279,
   "dayHigh": 6.7,
   "dayLow": 6.5,
   "volume": 3613956,
   "fiftyTwoWeekHigh": 10.25,
   "fiftyTwoWeekLow": 6.11,
   "prices": [
-    {
-      "date": "2016-11-21",
-      "close": 407.35
-    },
-    {
-      "date": "2016-11-22",
-      "close": 442.77
-    },
-    {
-      "date": "2016-11-23",
-      "close": 442.77
-    },
-    {
-      "date": "2016-11-24",
-      "close": 475.03
-    },
-    {
-      "date": "2016-11-25",
-      "close": 433.28
-    },
     {
       "date": "2016-11-28",
       "close": 432.65
@@ -10074,6 +10054,10 @@
     {
       "date": "2026-11-26",
       "close": 6.6
+    },
+    {
+      "date": "2026-11-27",
+      "close": 6.58
     }
   ],
   "dividends": [
@@ -10106,23 +10090,23 @@
       "amount": 0.32
     }
   ],
-  "lastUpdated": "2026-11-27T23:53:23.865Z",
+  "lastUpdated": "2026-11-29T08:09:11.519Z",
   "fundamentals": {
     "trailingPE": 7.3932586,
     "forwardPE": 13.346856,
     "marketCap": 4811644416,
-    "dividendYield": 0.0923,
+    "dividendYield": 0.0925,
     "dividendRate": 0.61,
     "payoutRatio": 1.0630001,
     "beta": null,
-    "priceToBook": 1.5372003,
-    "enterpriseToEbitda": 37.653,
-    "profitMargins": 0.29854,
-    "returnOnEquity": 0.22241,
-    "revenueGrowth": 0.502,
-    "earningsGrowth": null,
-    "grossMargins": 0.61451,
-    "totalRevenue": 253124992,
-    "ebitda": 128633000
+    "priceToBook": 1.4574699,
+    "enterpriseToEbitda": 31.2,
+    "profitMargins": 0.32863,
+    "returnOnEquity": 0.25849,
+    "revenueGrowth": 0.309,
+    "earningsGrowth": 2,
+    "grossMargins": 0.62034,
+    "totalRevenue": 268807008,
+    "ebitda": 145618000
   }
 }

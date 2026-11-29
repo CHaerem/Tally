@@ -4,7 +4,7 @@
   "currency": "NOK",
   "exchange": "OSL",
   "currentPrice": 51,
-  "previousClose": 47.25,
+  "previousClose": 60,
   "dayHigh": 52.2,
   "dayLow": 50.5,
   "volume": 585139,
@@ -2442,32 +2442,36 @@
     {
       "date": "2026-11-26",
       "close": 49.55
+    },
+    {
+      "date": "2026-11-27",
+      "close": 51
     }
   ],
   "dividends": [
     {
       "date": "2024-09-12",
-      "amount": 2.14
+      "amount": 2.16
     },
     {
       "date": "2024-12-03",
-      "amount": 2.14
+      "amount": 2.16
     },
     {
       "date": "2025-03-11",
-      "amount": 2.14
+      "amount": 2.16
     },
     {
       "date": "2025-06-03",
-      "amount": 2.14
+      "amount": 2.16
     },
     {
       "date": "2025-09-02",
-      "amount": 2.14
+      "amount": 2.16
     },
     {
       "date": "2025-12-02",
-      "amount": 2.14
+      "amount": 2.16
     },
     {
       "date": "2026-03-05",
@@ -2482,23 +2486,23 @@
       "amount": 2.05
     }
   ],
-  "lastUpdated": "2026-11-27T23:54:15.350Z",
+  "lastUpdated": "2026-11-29T08:10:01.738Z",
   "fundamentals": {
-    "trailingPE": 9.090909,
+    "trailingPE": 13.821138,
     "forwardPE": 8.9383955,
     "marketCap": 8299487744,
-    "dividendYield": 0.1698,
+    "dividendYield": 0.165,
     "dividendRate": 8.41,
-    "payoutRatio": 1.4942999,
-    "beta": 0.716,
-    "priceToBook": 9.339474,
-    "enterpriseToEbitda": 90.961,
-    "profitMargins": 0.54373,
-    "returnOnEquity": 0.76353997,
+    "payoutRatio": 1.6875999,
+    "beta": null,
+    "priceToBook": 11.36725,
+    "enterpriseToEbitda": 108.712,
+    "profitMargins": 0.51308,
+    "returnOnEquity": 0.55614,
     "revenueGrowth": null,
-    "earningsGrowth": -0.42,
-    "grossMargins": 0.44713002,
-    "totalRevenue": 153200000,
-    "ebitda": 98000000
+    "earningsGrowth": -0.607,
+    "grossMargins": 0.39064997,
+    "totalRevenue": 107000000,
+    "ebitda": 79200000
   }
 }
