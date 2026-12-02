@@ -3,13 +3,13 @@
   "name": "PARATUS ENERGY SERVICES LTD.",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 53.4,
-  "previousClose": 47.05,
-  "dayHigh": 53,
-  "dayLow": 51.7,
-  "volume": 525079,
-  "fiftyTwoWeekHigh": 53,
-  "fiftyTwoWeekLow": 41.2,
+  "currentPrice": 50.6,
+  "previousClose": 49.55,
+  "dayHigh": 52,
+  "dayLow": 50.5,
+  "volume": 250225,
+  "fiftyTwoWeekHigh": 54,
+  "fiftyTwoWeekLow": 41.34,
   "prices": [
     {
       "date": "2024-06-28",
@@ -2446,6 +2446,18 @@
     {
       "date": "2026-11-27",
       "close": 51
+    },
+    {
+      "date": "2026-11-30",
+      "close": 53.4
+    },
+    {
+      "date": "2026-12-01",
+      "close": 53.8
+    },
+    {
+      "date": "2026-12-02",
+      "close": 50.6
     }
   ],
   "dividends": [
@@ -2484,19 +2496,23 @@
     {
       "date": "2026-09-03",
       "amount": 2.05
+    },
+    {
+      "date": "2026-12-02",
+      "amount": 2.15
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:45.702Z",
+  "lastUpdated": "2026-12-02T13:29:08.684Z",
   "fundamentals": {
-    "trailingPE": 15.170455,
-    "forwardPE": 9.359026,
-    "marketCap": 8690052096,
-    "dividendYield": 0.1575,
+    "trailingPE": 13.638813,
+    "forwardPE": 8.86829,
+    "marketCap": 8234393600,
+    "dividendYield": 0.15640001,
     "dividendRate": 8.41,
     "payoutRatio": 1.6875999,
     "beta": 0.716,
-    "priceToBook": 12.104341,
-    "enterpriseToEbitda": 93.076,
+    "priceToBook": 11.469656,
+    "enterpriseToEbitda": 93.739,
     "profitMargins": 0.35836,
     "returnOnEquity": 0.66963995,
     "revenueGrowth": null,

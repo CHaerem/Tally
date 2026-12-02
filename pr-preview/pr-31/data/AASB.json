@@ -3,11 +3,11 @@
   "name": "AASEN SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 137.98,
-  "previousClose": 139.98,
+  "currentPrice": 138,
+  "previousClose": 140,
   "dayHigh": 138,
-  "dayLow": 133.52,
-  "volume": 109,
+  "dayLow": 137.98,
+  "volume": 184,
   "fiftyTwoWeekHigh": 151.48,
   "fiftyTwoWeekLow": 120,
   "prices": [
@@ -10054,6 +10054,18 @@
     {
       "date": "2026-11-27",
       "close": 140
+    },
+    {
+      "date": "2026-11-30",
+      "close": 137.98
+    },
+    {
+      "date": "2026-12-01",
+      "close": 137.98
+    },
+    {
+      "date": "2026-12-02",
+      "close": 138
     }
   ],
   "dividends": [
@@ -10094,16 +10106,16 @@
       "amount": 10
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:07.730Z",
+  "lastUpdated": "2026-12-02T13:28:33.507Z",
   "fundamentals": {
-    "trailingPE": 23.954859,
-    "forwardPE": 10.994422,
-    "marketCap": 238672832,
+    "trailingPE": 24.295774,
+    "forwardPE": 10.996016,
+    "marketCap": 238707424,
     "dividendYield": 0.0725,
     "dividendRate": 10,
     "payoutRatio": 1.7614,
     "beta": -0.034,
-    "priceToBook": 0.2821827,
+    "priceToBook": 0.28222358,
     "enterpriseToEbitda": null,
     "profitMargins": 0.37583,
     "returnOnEquity": 0.08186,

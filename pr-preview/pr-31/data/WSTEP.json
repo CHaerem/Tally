@@ -3,11 +3,11 @@
   "name": "WEBSTEP",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 11.4,
-  "previousClose": 11.05,
-  "dayHigh": 11.45,
-  "dayLow": 11.1,
-  "volume": 21373,
+  "currentPrice": 11.5,
+  "previousClose": 11.1,
+  "dayHigh": 11.5,
+  "dayLow": 11.4,
+  "volume": 8753,
   "fiftyTwoWeekHigh": 19.7,
   "fiftyTwoWeekLow": 11,
   "prices": [
@@ -9178,6 +9178,18 @@
     {
       "date": "2026-11-27",
       "close": 11.15
+    },
+    {
+      "date": "2026-11-30",
+      "close": 11.4
+    },
+    {
+      "date": "2026-12-01",
+      "close": 11.5
+    },
+    {
+      "date": "2026-12-02",
+      "close": 11.5
     }
   ],
   "dividends": [
@@ -9218,17 +9230,17 @@
       "amount": 1.49
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:41.092Z",
+  "lastUpdated": "2026-12-02T13:28:08.591Z",
   "fundamentals": {
-    "trailingPE": 9.579831,
-    "forwardPE": 4.978579,
-    "marketCap": 309791904,
-    "dividendYield": 0.13069999,
+    "trailingPE": 9.663865,
+    "forwardPE": 5.0222507,
+    "marketCap": 312509408,
+    "dividendYield": 0.1296,
     "dividendRate": 1.49,
     "payoutRatio": 1.2521,
     "beta": 0.306,
-    "priceToBook": 0.979045,
-    "enterpriseToEbitda": 6.958,
+    "priceToBook": 0.98433626,
+    "enterpriseToEbitda": 7.014,
     "profitMargins": 0.04186,
     "returnOnEquity": 0.09917,
     "revenueGrowth": -0.125,

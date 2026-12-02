@@ -3,11 +3,11 @@
   "name": "PANORO ENERGY",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 28.55,
-  "previousClose": 27.3,
-  "dayHigh": 28.9,
-  "dayLow": 28.35,
-  "volume": 371120,
+  "currentPrice": 29.05,
+  "previousClose": 28.25,
+  "dayHigh": 29.3,
+  "dayLow": 28.9,
+  "volume": 191637,
   "fiftyTwoWeekHigh": 36.7,
   "fiftyTwoWeekLow": 18.72,
   "prices": [
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 28.55
+    },
+    {
+      "date": "2026-11-30",
+      "close": 28.55
+    },
+    {
+      "date": "2026-12-01",
+      "close": 28.7
+    },
+    {
+      "date": "2026-12-02",
+      "close": 29.05
     }
   ],
   "dividends": [
@@ -10120,19 +10132,23 @@
     {
       "date": "2026-09-02",
       "amount": 0.37
+    },
+    {
+      "date": "2026-12-01",
+      "amount": 0.36
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:25.550Z",
+  "lastUpdated": "2026-12-02T13:27:53.826Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 4.916264,
-    "marketCap": 3995596032,
-    "dividendYield": 0.066300005,
-    "dividendRate": 1.89,
+    "forwardPE": 5.002363,
+    "marketCap": 4065571584,
+    "dividendYield": 0.0538,
+    "dividendRate": 1.54,
     "payoutRatio": 0.8682,
     "beta": 0.01,
-    "priceToBook": 4.102401,
-    "enterpriseToEbitda": 418.428,
+    "priceToBook": 4.1742463,
+    "enterpriseToEbitda": 420.559,
     "profitMargins": -0.4064,
     "returnOnEquity": -0.31361,
     "revenueGrowth": -0.621,

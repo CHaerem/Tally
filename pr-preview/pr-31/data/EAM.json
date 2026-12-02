@@ -3,11 +3,11 @@
   "name": "EAM SOLAR AS",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 0.604,
-  "previousClose": 0.612,
-  "dayHigh": 0.632,
-  "dayLow": 0.6,
-  "volume": 1763808,
+  "currentPrice": 0.598,
+  "previousClose": 0.636,
+  "dayHigh": 0.61,
+  "dayLow": 0.598,
+  "volume": 1491590,
   "fiftyTwoWeekHigh": 5.42,
   "fiftyTwoWeekLow": 0.544,
   "prices": [
@@ -10058,20 +10058,32 @@
     {
       "date": "2026-11-27",
       "close": 0.63
+    },
+    {
+      "date": "2026-11-30",
+      "close": 0.6
+    },
+    {
+      "date": "2026-12-01",
+      "close": 0.61
+    },
+    {
+      "date": "2026-12-02",
+      "close": 0.6
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-01T06:22:08.286Z",
+  "lastUpdated": "2026-12-02T13:27:37.946Z",
   "fundamentals": {
-    "trailingPE": 30.199999,
+    "trailingPE": 29.9,
     "forwardPE": null,
-    "marketCap": 85961864,
+    "marketCap": 33211266,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
     "beta": -0.05,
-    "priceToBook": 1.0070261,
-    "enterpriseToEbitda": 321.331,
+    "priceToBook": 0.9970225,
+    "enterpriseToEbitda": 324.567,
     "profitMargins": 1.20412,
     "returnOnEquity": 0.31961,
     "revenueGrowth": 0.12,
