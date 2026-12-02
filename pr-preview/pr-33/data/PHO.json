@@ -3,11 +3,11 @@
   "name": "PHOTOCURE",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 41.95,
-  "previousClose": 40.1,
-  "dayHigh": 42.1,
-  "dayLow": 40,
-  "volume": 100121,
+  "currentPrice": 41.65,
+  "previousClose": 38.65,
+  "dayHigh": 42,
+  "dayLow": 40.8,
+  "volume": 30317,
   "fiftyTwoWeekHigh": 79.8,
   "fiftyTwoWeekLow": 38.4,
   "prices": [
@@ -10058,20 +10058,32 @@
     {
       "date": "2026-11-27",
       "close": 40
+    },
+    {
+      "date": "2026-11-30",
+      "close": 41.95
+    },
+    {
+      "date": "2026-12-01",
+      "close": 40.7
+    },
+    {
+      "date": "2026-12-02",
+      "close": 41.65
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-01T06:22:26.715Z",
+  "lastUpdated": "2026-12-02T13:27:54.930Z",
   "fundamentals": {
-    "trailingPE": 24.248554,
-    "forwardPE": 399.52383,
-    "marketCap": 1131344000,
+    "trailingPE": 23.664774,
+    "forwardPE": 396.6667,
+    "marketCap": 1123253376,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
     "beta": 0.233,
-    "priceToBook": 1.9389877,
-    "enterpriseToEbitda": 8.013,
+    "priceToBook": 1.9251214,
+    "enterpriseToEbitda": 7.737,
     "profitMargins": 0.0709,
     "returnOnEquity": 0.09074,
     "revenueGrowth": 0.044,

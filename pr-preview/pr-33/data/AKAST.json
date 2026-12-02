@@ -3,11 +3,11 @@
   "name": "AKASTOR",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 9.16,
-  "previousClose": 8.92,
-  "dayHigh": 9.13,
-  "dayLow": 8.93,
-  "volume": 438775,
+  "currentPrice": 9.6,
+  "previousClose": 8.91,
+  "dayHigh": 9.83,
+  "dayLow": 9.5,
+  "volume": 857352,
   "fiftyTwoWeekHigh": 16.12,
   "fiftyTwoWeekLow": 8.6,
   "prices": [
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 8.97
+    },
+    {
+      "date": "2026-11-30",
+      "close": 9.16
+    },
+    {
+      "date": "2026-12-01",
+      "close": 9.25
+    },
+    {
+      "date": "2026-12-02",
+      "close": 9.6
     }
   ],
   "dividends": [
@@ -10086,17 +10098,17 @@
       "amount": 2.5
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:08.162Z",
+  "lastUpdated": "2026-12-02T13:28:33.899Z",
   "fundamentals": {
-    "trailingPE": 57.25,
-    "forwardPE": -26.171429,
-    "marketCap": 2498944512,
-    "dividendYield": 0.49130002,
+    "trailingPE": 60.000004,
+    "forwardPE": -27.428574,
+    "marketCap": 2618981120,
+    "dividendYield": 0.48650002,
     "dividendRate": 4.5,
     "payoutRatio": 12.470699,
     "beta": 0.049,
-    "priceToBook": 0.46796772,
-    "enterpriseToEbitda": 10.055,
+    "priceToBook": 0.49044654,
+    "enterpriseToEbitda": 10.17,
     "profitMargins": 0.15658,
     "returnOnEquity": 0.00883,
     "revenueGrowth": -0.731,

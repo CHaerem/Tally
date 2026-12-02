@@ -3,13 +3,13 @@
   "name": "SPAREBANK 1 RINGERIKE HADELAND",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 449,
-  "previousClose": 448,
-  "dayHigh": 446,
-  "dayLow": 441,
-  "volume": 1506,
+  "currentPrice": 453,
+  "previousClose": 446,
+  "dayHigh": 453,
+  "dayLow": 453,
+  "volume": 74,
   "fiftyTwoWeekHigh": 488.95,
-  "fiftyTwoWeekLow": 382,
+  "fiftyTwoWeekLow": 386,
   "prices": [
     {
       "date": "2016-11-28",
@@ -10054,6 +10054,18 @@
     {
       "date": "2026-11-27",
       "close": 440
+    },
+    {
+      "date": "2026-11-30",
+      "close": 449
+    },
+    {
+      "date": "2026-12-01",
+      "close": 450
+    },
+    {
+      "date": "2026-12-02",
+      "close": 453
     }
   ],
   "dividends": [
@@ -10102,16 +10114,16 @@
       "amount": 44
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:49.834Z",
+  "lastUpdated": "2026-12-02T13:29:12.579Z",
   "fundamentals": {
-    "trailingPE": 10.451583,
-    "forwardPE": 10.876938,
-    "marketCap": 7025740288,
-    "dividendYield": 0.0587,
+    "trailingPE": 10.544693,
+    "forwardPE": 10.973838,
+    "marketCap": 7088330752,
+    "dividendYield": 0.0586,
     "dividendRate": 26.35,
     "payoutRatio": 0.598,
     "beta": 0.137,
-    "priceToBook": 1.4062495,
+    "priceToBook": 1.4187773,
     "enterpriseToEbitda": null,
     "profitMargins": 0.48965,
     "returnOnEquity": 0.12839,

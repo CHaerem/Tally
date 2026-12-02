@@ -3,11 +3,11 @@
   "name": "NRC GROUP",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 8.7,
-  "previousClose": 8.68,
-  "dayHigh": 8.72,
-  "dayLow": 8.52,
-  "volume": 175993,
+  "currentPrice": 8.9,
+  "previousClose": 8.48,
+  "dayHigh": 8.99,
+  "dayLow": 8.68,
+  "volume": 86492,
   "fiftyTwoWeekHigh": 11.7,
   "fiftyTwoWeekLow": 7.15,
   "prices": [
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 8.62
+    },
+    {
+      "date": "2026-11-30",
+      "close": 8.7
+    },
+    {
+      "date": "2026-12-01",
+      "close": 8.82
+    },
+    {
+      "date": "2026-12-02",
+      "close": 8.9
     }
   ],
   "dividends": [
@@ -10070,16 +10082,16 @@
       "amount": 1.53
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:23.114Z",
+  "lastUpdated": "2026-12-02T13:27:51.609Z",
   "fundamentals": {
-    "trailingPE": 37.826084,
-    "forwardPE": 11.249466,
-    "marketCap": 1501596032,
+    "trailingPE": 37.083332,
+    "forwardPE": 11.508074,
+    "marketCap": 1536115456,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
     "beta": 0.044,
-    "priceToBook": 0.88603723,
+    "priceToBook": 0.90640587,
     "enterpriseToEbitda": null,
     "profitMargins": 0.00657,
     "returnOnEquity": 0.024349999,

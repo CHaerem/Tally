@@ -3,13 +3,13 @@
   "name": "SOGN SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 292,
-  "previousClose": 294,
-  "dayHigh": 299.9,
-  "dayLow": 289.95,
-  "volume": 218,
+  "currentPrice": 293.1,
+  "previousClose": 299,
+  "dayHigh": 294.95,
+  "dayLow": 293.1,
+  "volume": 311,
   "fiftyTwoWeekHigh": 380,
-  "fiftyTwoWeekLow": 266.05,
+  "fiftyTwoWeekLow": 267,
   "prices": [
     {
       "date": "2016-11-28",
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 289.1
+    },
+    {
+      "date": "2026-11-30",
+      "close": 292
+    },
+    {
+      "date": "2026-12-01",
+      "close": 293.1
+    },
+    {
+      "date": "2026-12-02",
+      "close": 293.1
     }
   ],
   "dividends": [
@@ -10098,16 +10110,16 @@
       "amount": 22
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:56.212Z",
+  "lastUpdated": "2026-12-02T13:29:18.449Z",
   "fundamentals": {
-    "trailingPE": 14.2927065,
-    "forwardPE": 16.77197,
-    "marketCap": 180762592,
-    "dividendYield": 0.0753,
+    "trailingPE": 14.346549,
+    "forwardPE": 16.835154,
+    "marketCap": 181443552,
+    "dividendYield": 0.075100005,
     "dividendRate": 22,
     "payoutRatio": 1.0766001,
     "beta": 0.406,
-    "priceToBook": 0.13790321,
+    "priceToBook": 0.13004035,
     "enterpriseToEbitda": null,
     "profitMargins": 0.42696998,
     "returnOnEquity": 0.08085,
