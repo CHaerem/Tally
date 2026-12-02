@@ -3,11 +3,11 @@
   "name": "STOLT-NIELSEN",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 321,
-  "previousClose": 313,
-  "dayHigh": 325.5,
-  "dayLow": 318.5,
-  "volume": 42144,
+  "currentPrice": 323,
+  "previousClose": 321.5,
+  "dayHigh": 329,
+  "dayLow": 322.5,
+  "volume": 6216,
   "fiftyTwoWeekHigh": 375,
   "fiftyTwoWeekLow": 281.5,
   "prices": [
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 321
+    },
+    {
+      "date": "2026-11-30",
+      "close": 321
+    },
+    {
+      "date": "2026-12-01",
+      "close": 325.5
+    },
+    {
+      "date": "2026-12-02",
+      "close": 323
     }
   ],
   "dividends": [
@@ -10138,17 +10150,17 @@
       "amount": 9.81
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:33.517Z",
+  "lastUpdated": "2026-12-02T13:28:01.362Z",
   "fundamentals": {
-    "trailingPE": 7.207005,
-    "forwardPE": 8.086579,
-    "marketCap": null,
-    "dividendYield": 0.0612,
-    "dividendRate": 19.63,
+    "trailingPE": 7.2519083,
+    "forwardPE": 8.136963,
+    "marketCap": 21447522304,
+    "dividendYield": 0.060500003,
+    "dividendRate": 19.69,
     "payoutRatio": 0.4376,
     "beta": -0.587,
-    "priceToBook": 0.6951083,
-    "enterpriseToEbitda": 31.796,
+    "priceToBook": 0.69943917,
+    "enterpriseToEbitda": 32.193,
     "profitMargins": 0.083129995,
     "returnOnEquity": 0.09616999,
     "revenueGrowth": 0.109,

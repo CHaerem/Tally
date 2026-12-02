@@ -3,13 +3,13 @@
   "name": "SATS",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 46.15,
-  "previousClose": 45.95,
-  "dayHigh": 46.75,
-  "dayLow": 45.75,
-  "volume": 473942,
+  "currentPrice": 46.9,
+  "previousClose": 46,
+  "dayHigh": 47.1,
+  "dayLow": 45.85,
+  "volume": 669738,
   "fiftyTwoWeekHigh": 47.45,
-  "fiftyTwoWeekLow": 37.5,
+  "fiftyTwoWeekLow": 38.35,
   "prices": [
     {
       "date": "2019-12-13",
@@ -6998,6 +6998,18 @@
     {
       "date": "2026-11-27",
       "close": 46.05
+    },
+    {
+      "date": "2026-11-30",
+      "close": 46.15
+    },
+    {
+      "date": "2026-12-01",
+      "close": 45.75
+    },
+    {
+      "date": "2026-12-02",
+      "close": 46.9
     }
   ],
   "dividends": [
@@ -7014,17 +7026,17 @@
       "amount": 0.72
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:30.048Z",
+  "lastUpdated": "2026-12-02T13:27:58.104Z",
   "fundamentals": {
-    "trailingPE": 16.423489,
-    "forwardPE": 12.813963,
-    "marketCap": 8839005184,
-    "dividendYield": 0.0312,
+    "trailingPE": 16.690392,
+    "forwardPE": 13.022207,
+    "marketCap": 8953722880,
+    "dividendYield": 0.0315,
     "dividendRate": 1.44,
     "payoutRatio": 0.4929,
     "beta": 0.831,
-    "priceToBook": 6.5423875,
-    "enterpriseToEbitda": 38.07,
+    "priceToBook": 6.6487103,
+    "enterpriseToEbitda": 37.873,
     "profitMargins": 0.09794,
     "returnOnEquity": 0.39841998,
     "revenueGrowth": 0.024,

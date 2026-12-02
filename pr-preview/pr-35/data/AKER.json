@@ -3,11 +3,11 @@
   "name": "AKER",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 1058,
-  "previousClose": 1032,
-  "dayHigh": 1068,
-  "dayLow": 1050,
-  "volume": 74264,
+  "currentPrice": 1076,
+  "previousClose": 1046,
+  "dayHigh": 1086,
+  "dayLow": 1070,
+  "volume": 21736,
   "fiftyTwoWeekHigh": 1638,
   "fiftyTwoWeekLow": 718,
   "prices": [
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 1050
+    },
+    {
+      "date": "2026-11-30",
+      "close": 1058
+    },
+    {
+      "date": "2026-12-01",
+      "close": 1074
+    },
+    {
+      "date": "2026-12-02",
+      "close": 1076
     }
   ],
   "dividends": [
@@ -10126,17 +10138,17 @@
       "amount": 29
     }
   ],
-  "lastUpdated": "2026-12-01T06:21:43.203Z",
+  "lastUpdated": "2026-12-02T13:27:14.873Z",
   "fundamentals": {
-    "trailingPE": 2.7922199,
-    "forwardPE": 40.304764,
-    "marketCap": 78000291840,
-    "dividendYield": 0.0548,
+    "trailingPE": 2.8397245,
+    "forwardPE": 40.990475,
+    "marketCap": 79327322112,
+    "dividendYield": 0.054,
     "dividendRate": 58,
     "payoutRatio": 0.1457,
     "beta": 0.402,
-    "priceToBook": 1.1616787,
-    "enterpriseToEbitda": 4.336,
+    "priceToBook": 1.1814426,
+    "enterpriseToEbitda": 4.377,
     "profitMargins": 0.693,
     "returnOnEquity": 0.45133,
     "revenueGrowth": 3.605,

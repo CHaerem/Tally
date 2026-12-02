@@ -3,13 +3,13 @@
   "name": "GRONG SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 174.98,
-  "previousClose": 179.98,
-  "dayHigh": 175,
-  "dayLow": 174.98,
-  "volume": 149,
+  "currentPrice": 174.5,
+  "previousClose": 177.98,
+  "dayHigh": 174.5,
+  "dayLow": 171.1,
+  "volume": 195,
   "fiftyTwoWeekHigh": 200,
-  "fiftyTwoWeekLow": 155.12,
+  "fiftyTwoWeekLow": 157,
   "prices": [
     {
       "date": "2017-06-14",
@@ -9518,6 +9518,14 @@
     {
       "date": "2026-11-27",
       "close": 177.98
+    },
+    {
+      "date": "2026-11-30",
+      "close": 174.98
+    },
+    {
+      "date": "2026-12-01",
+      "close": 174.5
     }
   ],
   "dividends": [
@@ -9558,16 +9566,16 @@
       "amount": 11
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:21.216Z",
+  "lastUpdated": "2026-12-02T13:28:46.059Z",
   "fundamentals": {
-    "trailingPE": 8.368245,
-    "forwardPE": 10.372257,
-    "marketCap": 695103680,
-    "dividendYield": 0.0629,
+    "trailingPE": 8.345289,
+    "forwardPE": 10.343805,
+    "marketCap": 693196864,
+    "dividendYield": 0.063,
     "dividendRate": 11,
     "payoutRatio": 0.5261,
     "beta": 0.24,
-    "priceToBook": 0.4179096,
+    "priceToBook": 0.46112055,
     "enterpriseToEbitda": null,
     "profitMargins": 0.46478,
     "returnOnEquity": 0.13059,

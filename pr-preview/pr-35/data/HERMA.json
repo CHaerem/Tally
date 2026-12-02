@@ -5,9 +5,9 @@
   "exchange": "OSL",
   "currentPrice": 14.3,
   "previousClose": 14.3,
-  "dayHigh": 14.4,
-  "dayLow": 13.5,
-  "volume": 6085,
+  "dayHigh": 14.3,
+  "dayLow": 14.3,
+  "volume": 1100,
   "fiftyTwoWeekHigh": 18.15,
   "fiftyTwoWeekLow": 12.9,
   "prices": [
@@ -2474,10 +2474,22 @@
     {
       "date": "2026-11-27",
       "close": 14.3
+    },
+    {
+      "date": "2026-11-30",
+      "close": 14.3
+    },
+    {
+      "date": "2026-12-01",
+      "close": 14
+    },
+    {
+      "date": "2026-12-02",
+      "close": 14.3
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-01T06:23:22.873Z",
+  "lastUpdated": "2026-12-02T13:28:47.659Z",
   "fundamentals": {
     "trailingPE": null,
     "forwardPE": null,
