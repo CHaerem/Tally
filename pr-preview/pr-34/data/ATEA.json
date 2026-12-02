@@ -3,11 +3,11 @@
   "name": "ATEA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 165.8,
-  "previousClose": 166.2,
-  "dayHigh": 167.2,
+  "currentPrice": 169.2,
+  "previousClose": 166.8,
+  "dayHigh": 169.4,
   "dayLow": 165.8,
-  "volume": 222418,
+  "volume": 19621,
   "fiftyTwoWeekHigh": 179,
   "fiftyTwoWeekLow": 134.4,
   "prices": [
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 166.6
+    },
+    {
+      "date": "2026-11-30",
+      "close": 165.8
+    },
+    {
+      "date": "2026-12-01",
+      "close": 167
+    },
+    {
+      "date": "2026-12-02",
+      "close": 169.2
     }
   ],
   "dividends": [
@@ -10138,17 +10150,17 @@
       "amount": 3.75
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:01.742Z",
+  "lastUpdated": "2026-12-02T13:27:31.871Z",
   "fundamentals": {
-    "trailingPE": 15.394614,
-    "forwardPE": 14.425758,
-    "marketCap": 18510174208,
-    "dividendYield": 0.0452,
+    "trailingPE": 15.695733,
+    "forwardPE": 14.721581,
+    "marketCap": 18889754624,
+    "dividendYield": 0.044899996,
     "dividendRate": 7.5,
     "payoutRatio": 0.675,
     "beta": 0.713,
-    "priceToBook": 4.4721365,
-    "enterpriseToEbitda": 12.325,
+    "priceToBook": 4.563845,
+    "enterpriseToEbitda": 12.402,
     "profitMargins": 0.0296,
     "returnOnEquity": 0.29416,
     "revenueGrowth": 0.169,

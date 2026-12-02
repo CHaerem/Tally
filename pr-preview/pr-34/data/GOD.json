@@ -3,11 +3,11 @@
   "name": "GOODTECH",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 15,
-  "previousClose": 13.65,
-  "dayHigh": 14.95,
-  "dayLow": 14.4,
-  "volume": 171324,
+  "currentPrice": 15.3,
+  "previousClose": 14.2,
+  "dayHigh": 15.55,
+  "dayLow": 15.15,
+  "volume": 72338,
   "fiftyTwoWeekHigh": 18.2,
   "fiftyTwoWeekLow": 8.92,
   "prices": [
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 14.3
+    },
+    {
+      "date": "2026-11-30",
+      "close": 15
+    },
+    {
+      "date": "2026-12-01",
+      "close": 15.3
+    },
+    {
+      "date": "2026-12-02",
+      "close": 15.3
     }
   ],
   "dividends": [
@@ -10070,17 +10082,17 @@
       "amount": 2
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:20.788Z",
+  "lastUpdated": "2026-12-02T13:28:45.672Z",
   "fundamentals": {
-    "trailingPE": 12.711865,
-    "forwardPE": 9.933775,
-    "marketCap": 450216128,
-    "dividendYield": 0.033299997,
+    "trailingPE": 12.33871,
+    "forwardPE": 10.13245,
+    "marketCap": 459220448,
+    "dividendYield": 0.0327,
     "dividendRate": 0.5,
     "payoutRatio": 0.4032,
     "beta": 0.386,
-    "priceToBook": 1.537673,
-    "enterpriseToEbitda": 8.751,
+    "priceToBook": 1.5684265,
+    "enterpriseToEbitda": 8.938,
     "profitMargins": 0.05298,
     "returnOnEquity": 0.13202,
     "revenueGrowth": -0.086,

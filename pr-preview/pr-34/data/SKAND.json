@@ -3,12 +3,12 @@
   "name": "SKANDIA GREENPOWER AS",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 1.6,
-  "previousClose": 1.555,
-  "dayHigh": 1.6,
-  "dayLow": 1.5,
-  "volume": 10646,
-  "fiftyTwoWeekHigh": 2.09,
+  "currentPrice": 1.99,
+  "previousClose": 1.6,
+  "dayHigh": 2.04,
+  "dayLow": 1.945,
+  "volume": 89255,
+  "fiftyTwoWeekHigh": 2.1,
   "fiftyTwoWeekLow": 1.055,
   "prices": [
     {
@@ -5814,6 +5814,18 @@
     {
       "date": "2026-11-27",
       "close": 1.65
+    },
+    {
+      "date": "2026-11-30",
+      "close": 1.6
+    },
+    {
+      "date": "2026-12-01",
+      "close": 1.9
+    },
+    {
+      "date": "2026-12-02",
+      "close": 1.99
     }
   ],
   "dividends": [
@@ -5830,17 +5842,17 @@
       "amount": 0.07
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:54.472Z",
+  "lastUpdated": "2026-12-02T13:29:16.876Z",
   "fundamentals": {
-    "trailingPE": 16,
+    "trailingPE": 18.09091,
     "forwardPE": null,
-    "marketCap": 191144784,
-    "dividendYield": 0.0739,
+    "marketCap": 237736320,
+    "dividendYield": 0.0623,
     "dividendRate": 0.12,
     "payoutRatio": 0.6912,
     "beta": 1.381,
-    "priceToBook": 1.9607844,
-    "enterpriseToEbitda": 4.354,
+    "priceToBook": 2.4387255,
+    "enterpriseToEbitda": 5.545,
     "profitMargins": 0.01555,
     "returnOnEquity": 0.13149,
     "revenueGrowth": 0.967,

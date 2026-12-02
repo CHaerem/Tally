@@ -3,11 +3,11 @@
   "name": "DELLIA GROUP",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 18,
-  "previousClose": 17.4,
-  "dayHigh": 19,
-  "dayLow": 17.92,
-  "volume": 24223,
+  "currentPrice": 16.88,
+  "previousClose": 17.52,
+  "dayHigh": 17.18,
+  "dayLow": 16.86,
+  "volume": 55807,
   "fiftyTwoWeekHigh": 58.063,
   "fiftyTwoWeekLow": 15.82,
   "prices": [
@@ -1186,6 +1186,18 @@
     {
       "date": "2026-11-27",
       "close": 18.4
+    },
+    {
+      "date": "2026-11-30",
+      "close": 18
+    },
+    {
+      "date": "2026-12-01",
+      "close": 17.04
+    },
+    {
+      "date": "2026-12-02",
+      "close": 16.88
     }
   ],
   "dividends": [
@@ -1194,17 +1206,17 @@
       "amount": 0.57
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:55.751Z",
+  "lastUpdated": "2026-12-02T13:28:22.217Z",
   "fundamentals": {
-    "trailingPE": 13.533834,
-    "forwardPE": 9.163337,
-    "marketCap": 830910080,
-    "dividendYield": 0.1278,
+    "trailingPE": 13.723577,
+    "forwardPE": 8.593173,
+    "marketCap": 779208960,
+    "dividendYield": 0.135,
     "dividendRate": 2.3,
     "payoutRatio": 0.4568,
     "beta": null,
-    "priceToBook": 1.6359174,
-    "enterpriseToEbitda": 9.989,
+    "priceToBook": 1.534127,
+    "enterpriseToEbitda": 9.548,
     "profitMargins": 0.07127,
     "returnOnEquity": 0.17009,
     "revenueGrowth": 0.224,
