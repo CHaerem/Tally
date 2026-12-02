@@ -3,11 +3,11 @@
   "name": "TINDE SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 113.98,
-  "previousClose": 115.02,
+  "currentPrice": 113.96,
+  "previousClose": 110.02,
   "dayHigh": 113.98,
-  "dayLow": 110.6,
-  "volume": 91,
+  "dayLow": 113.96,
+  "volume": 6,
   "fiftyTwoWeekHigh": 122.12,
   "fiftyTwoWeekLow": 101.12,
   "prices": [
@@ -6650,6 +6650,14 @@
     {
       "date": "2026-11-27",
       "close": 110
+    },
+    {
+      "date": "2026-11-30",
+      "close": 113.98
+    },
+    {
+      "date": "2026-12-01",
+      "close": 113.96
     }
   ],
   "dividends": [
@@ -6678,16 +6686,16 @@
       "amount": 4.9
     }
   ],
-  "lastUpdated": "2026-12-01T06:24:00.244Z",
+  "lastUpdated": "2026-12-02T13:29:22.163Z",
   "fundamentals": {
-    "trailingPE": 22.61508,
-    "forwardPE": 11.762643,
-    "marketCap": 621193408,
+    "trailingPE": 22.61111,
+    "forwardPE": 11.760578,
+    "marketCap": 621084416,
     "dividendYield": 0.043,
     "dividendRate": 4.9,
     "payoutRatio": 1.0381,
     "beta": -0.13,
-    "priceToBook": 0.3010597,
+    "priceToBook": 0.30100688,
     "enterpriseToEbitda": null,
     "profitMargins": 0.25365,
     "returnOnEquity": 0.039389998,

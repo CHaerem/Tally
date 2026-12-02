@@ -3,11 +3,11 @@
   "name": "DNB BANK ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 325.1,
-  "previousClose": 324.7,
-  "dayHigh": 327.1,
-  "dayLow": 325.1,
-  "volume": 3777667,
+  "currentPrice": 328,
+  "previousClose": 325.7,
+  "dayHigh": 328.8,
+  "dayLow": 326.4,
+  "volume": 625683,
   "fiftyTwoWeekHigh": 331,
   "fiftyTwoWeekLow": 266.5,
   "prices": [
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 326.4
+    },
+    {
+      "date": "2026-11-30",
+      "close": 325.1
+    },
+    {
+      "date": "2026-12-01",
+      "close": 327.6
+    },
+    {
+      "date": "2026-12-02",
+      "close": 328
     }
   ],
   "dividends": [
@@ -10102,16 +10114,16 @@
       "amount": 18
     }
   ],
-  "lastUpdated": "2026-12-01T06:21:36.720Z",
+  "lastUpdated": "2026-12-02T13:27:08.903Z",
   "fundamentals": {
-    "trailingPE": 11.987463,
-    "forwardPE": 11.307378,
-    "marketCap": 460771328000,
-    "dividendYield": 0.0554,
+    "trailingPE": 12.094395,
+    "forwardPE": 11.398087,
+    "marketCap": 464546988032,
+    "dividendYield": 0.054899998,
     "dividendRate": 18,
     "payoutRatio": 0.66370004,
     "beta": 0.373,
-    "priceToBook": 1.787069,
+    "priceToBook": 1.8030101,
     "enterpriseToEbitda": null,
     "profitMargins": 0.47180998,
     "returnOnEquity": 0.14436,

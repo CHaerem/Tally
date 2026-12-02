@@ -3,11 +3,11 @@
   "name": "BIEN SPAREBANK ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 146,
-  "previousClose": 147,
-  "dayHigh": 149,
-  "dayLow": 146,
-  "volume": 81,
+  "currentPrice": 143,
+  "previousClose": 146,
+  "dayHigh": 143,
+  "dayLow": 143,
+  "volume": 351,
   "fiftyTwoWeekHigh": 165,
   "fiftyTwoWeekLow": 140,
   "prices": [
@@ -3966,6 +3966,18 @@
     {
       "date": "2026-11-27",
       "close": 146
+    },
+    {
+      "date": "2026-11-30",
+      "close": 146
+    },
+    {
+      "date": "2026-12-01",
+      "close": 146
+    },
+    {
+      "date": "2026-12-02",
+      "close": 143
     }
   ],
   "dividends": [
@@ -3982,16 +3994,16 @@
       "amount": 5.74
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:03.334Z",
+  "lastUpdated": "2026-12-02T13:27:33.324Z",
   "fundamentals": {
-    "trailingPE": 16.026346,
-    "forwardPE": 12.478633,
-    "marketCap": 829308928,
+    "trailingPE": 15.697037,
+    "forwardPE": 12.222222,
+    "marketCap": 812268288,
     "dividendYield": 0.039300002,
     "dividendRate": 5.74,
     "payoutRatio": 0.62990004,
     "beta": null,
-    "priceToBook": 1.2789629,
+    "priceToBook": 1.2526828,
     "enterpriseToEbitda": null,
     "profitMargins": 0.3451,
     "returnOnEquity": 0.072280005,

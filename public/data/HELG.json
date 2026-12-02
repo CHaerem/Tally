@@ -3,11 +3,11 @@
   "name": "SPAREBANK 1 HELGELAND",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 176,
-  "previousClose": 179.98,
-  "dayHigh": 177.98,
-  "dayLow": 173.92,
-  "volume": 8489,
+  "currentPrice": 173.9,
+  "previousClose": 173.04,
+  "dayHigh": 173.92,
+  "dayLow": 173.9,
+  "volume": 583,
   "fiftyTwoWeekHigh": 185.98,
   "fiftyTwoWeekLow": 150,
   "prices": [
@@ -10054,6 +10054,18 @@
     {
       "date": "2026-11-27",
       "close": 178.98
+    },
+    {
+      "date": "2026-11-30",
+      "close": 176
+    },
+    {
+      "date": "2026-12-01",
+      "close": 173.94
+    },
+    {
+      "date": "2026-12-02",
+      "close": 173.9
     }
   ],
   "dividends": [
@@ -10094,16 +10106,16 @@
       "amount": 7.67
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:22.464Z",
+  "lastUpdated": "2026-12-02T13:28:47.282Z",
   "fundamentals": {
-    "trailingPE": 14.182112,
-    "forwardPE": 11.567532,
-    "marketCap": 4743395840,
-    "dividendYield": 0.0436,
+    "trailingPE": 14.254098,
+    "forwardPE": 11.42951,
+    "marketCap": 4686798336,
+    "dividendYield": 0.044099998,
     "dividendRate": 7.67,
     "payoutRatio": 0.6287,
     "beta": 0.15,
-    "priceToBook": 0.92525905,
+    "priceToBook": 0.914219,
     "enterpriseToEbitda": null,
     "profitMargins": 0.42352,
     "returnOnEquity": 0.08131,

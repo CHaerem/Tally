@@ -3,11 +3,11 @@
   "name": "NORDIC FINANCIALS ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 1.17,
-  "previousClose": 1.14,
-  "dayHigh": 1.23,
+  "currentPrice": 1.12,
+  "previousClose": 1.08,
+  "dayHigh": 1.19,
   "dayLow": 1.12,
-  "volume": 293307,
+  "volume": 48806,
   "fiftyTwoWeekHigh": 2.1,
   "fiftyTwoWeekLow": 1.07,
   "prices": [
@@ -10054,6 +10054,18 @@
     {
       "date": "2026-11-27",
       "close": 1.23
+    },
+    {
+      "date": "2026-11-30",
+      "close": 1.17
+    },
+    {
+      "date": "2026-12-01",
+      "close": 1.17
+    },
+    {
+      "date": "2026-12-02",
+      "close": 1.12
     }
   ],
   "dividends": [
@@ -10074,23 +10086,23 @@
       "amount": 12.23
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:38.153Z",
+  "lastUpdated": "2026-12-02T13:29:01.748Z",
   "fundamentals": {
     "trailingPE": null,
     "forwardPE": null,
-    "marketCap": 23042038,
+    "marketCap": 22057336,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": null,
-    "priceToBook": 0.9435483,
+    "beta": -0.358,
+    "priceToBook": 0.76502734,
     "enterpriseToEbitda": null,
-    "profitMargins": -0.46527,
+    "profitMargins": -0.46595,
     "returnOnEquity": -0.10661,
-    "revenueGrowth": null,
+    "revenueGrowth": 585,
     "earningsGrowth": null,
     "grossMargins": 1,
-    "totalRevenue": 6940000,
+    "totalRevenue": 6930000,
     "ebitda": null
   }
 }

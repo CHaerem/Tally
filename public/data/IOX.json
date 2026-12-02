@@ -3,11 +3,11 @@
   "name": "INTEROIL EXPLORATION AND PRODUC",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 1.8,
+  "currentPrice": 1.71,
   "previousClose": 1.7,
-  "dayHigh": 1.995,
-  "dayLow": 1.84,
-  "volume": 51438,
+  "dayHigh": 1.93,
+  "dayLow": 1.55,
+  "volume": 174033,
   "fiftyTwoWeekHigh": 9,
   "fiftyTwoWeekLow": 0.501,
   "prices": [
@@ -10058,20 +10058,32 @@
     {
       "date": "2026-11-27",
       "close": 1.86
+    },
+    {
+      "date": "2026-11-30",
+      "close": 1.8
+    },
+    {
+      "date": "2026-12-01",
+      "close": 1.65
+    },
+    {
+      "date": "2026-12-02",
+      "close": 1.71
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-01T06:23:28.214Z",
+  "lastUpdated": "2026-12-02T13:28:52.559Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": null,
-    "marketCap": null,
+    "forwardPE": 171.00002,
+    "marketCap": 34429872,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
     "beta": -4.137,
     "priceToBook": null,
-    "enterpriseToEbitda": 11.09,
+    "enterpriseToEbitda": 10.599,
     "profitMargins": 0.33727002,
     "returnOnEquity": null,
     "revenueGrowth": null,

@@ -3,11 +3,11 @@
   "name": "GREEN MINERALS AS",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 1,
+  "currentPrice": 0.88,
   "previousClose": 0.76,
-  "dayHigh": 0.754,
-  "dayLow": 0.754,
-  "volume": 299,
+  "dayHigh": 0.998,
+  "dayLow": 0.88,
+  "volume": 1641,
   "fiftyTwoWeekHigh": 1.94,
   "fiftyTwoWeekLow": 0.6,
   "prices": [
@@ -5722,19 +5722,31 @@
     {
       "date": "2026-11-27",
       "close": 0.75
+    },
+    {
+      "date": "2026-11-30",
+      "close": 1
+    },
+    {
+      "date": "2026-12-01",
+      "close": 1
+    },
+    {
+      "date": "2026-12-02",
+      "close": 0.88
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-01T06:23:01.104Z",
+  "lastUpdated": "2026-12-02T13:28:27.279Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": -2.0833335,
-    "marketCap": 20201400,
+    "forwardPE": -1.8333334,
+    "marketCap": 17777232,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
     "beta": 0.247,
-    "priceToBook": 3.8759692,
+    "priceToBook": 3.410853,
     "enterpriseToEbitda": null,
     "profitMargins": null,
     "returnOnEquity": -0.63083,
