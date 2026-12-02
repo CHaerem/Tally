@@ -3,11 +3,11 @@
   "name": "OMDA AS",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 44.3,
-  "previousClose": 43.7,
+  "currentPrice": 44,
+  "previousClose": 45.4,
   "dayHigh": 44.3,
-  "dayLow": 43.8,
-  "volume": 4173,
+  "dayLow": 43.6,
+  "volume": 4216,
   "fiftyTwoWeekHigh": 51.4,
   "fiftyTwoWeekLow": 33,
   "prices": [
@@ -6182,6 +6182,18 @@
     {
       "date": "2026-11-27",
       "close": 44
+    },
+    {
+      "date": "2026-11-30",
+      "close": 44.3
+    },
+    {
+      "date": "2026-12-01",
+      "close": 44.3
+    },
+    {
+      "date": "2026-12-02",
+      "close": 44
     }
   ],
   "dividends": [
@@ -6194,11 +6206,11 @@
       "amount": 0.47
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:43.674Z",
+  "lastUpdated": "2026-12-02T13:29:06.787Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 9.229166,
-    "marketCap": 908489472,
+    "forwardPE": 9.166666,
+    "marketCap": 902337216,
     "dividendYield": 0.0106,
     "dividendRate": 0.47,
     "payoutRatio": null,

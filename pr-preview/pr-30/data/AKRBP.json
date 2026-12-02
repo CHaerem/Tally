@@ -3,11 +3,11 @@
   "name": "AKER BP",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 315.2,
-  "previousClose": 300.3,
-  "dayHigh": 315.2,
-  "dayLow": 311.5,
-  "volume": 4179907,
+  "currentPrice": 324.4,
+  "previousClose": 307.4,
+  "dayHigh": 325.6,
+  "dayLow": 323,
+  "volume": 259145,
   "fiftyTwoWeekHigh": 394.8,
   "fiftyTwoWeekLow": 240.6,
   "prices": [
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 310.5
+    },
+    {
+      "date": "2026-11-30",
+      "close": 315.2
+    },
+    {
+      "date": "2026-12-01",
+      "close": 320
+    },
+    {
+      "date": "2026-12-02",
+      "close": 324.4
     }
   ],
   "dividends": [
@@ -10226,17 +10238,17 @@
       "amount": 6.15
     }
   ],
-  "lastUpdated": "2026-12-01T06:21:39.395Z",
+  "lastUpdated": "2026-12-02T13:27:11.338Z",
   "fundamentals": {
-    "trailingPE": 9.671679,
-    "forwardPE": 10.085233,
-    "marketCap": 199177519104,
-    "dividendYield": 0.078,
+    "trailingPE": 9.953974,
+    "forwardPE": 10.3800955,
+    "marketCap": 204991070208,
+    "dividendYield": 0.076799996,
     "dividendRate": 24.59,
     "payoutRatio": 0.77019995,
     "beta": -0.063,
-    "priceToBook": 1.7410854,
-    "enterpriseToEbitda": 18.187,
+    "priceToBook": 1.7919039,
+    "enterpriseToEbitda": 18.455,
     "profitMargins": 0.16091,
     "returnOnEquity": 0.17711,
     "revenueGrowth": 0.494,

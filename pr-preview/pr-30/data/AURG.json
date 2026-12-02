@@ -3,11 +3,11 @@
   "name": "AURSKOG SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 261.95,
+  "currentPrice": 261,
   "previousClose": 260.05,
   "dayHigh": 261.95,
-  "dayLow": 260.1,
-  "volume": 255,
+  "dayLow": 261,
+  "volume": 274,
   "fiftyTwoWeekHigh": 273.25,
   "fiftyTwoWeekLow": 247,
   "prices": [
@@ -10054,6 +10054,18 @@
     {
       "date": "2026-11-27",
       "close": 260
+    },
+    {
+      "date": "2026-11-30",
+      "close": 261.95
+    },
+    {
+      "date": "2026-12-01",
+      "close": 260.05
+    },
+    {
+      "date": "2026-12-02",
+      "close": 261
     }
   ],
   "dividends": [
@@ -10102,16 +10114,16 @@
       "amount": 17
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:48.702Z",
+  "lastUpdated": "2026-12-02T13:28:15.704Z",
   "fundamentals": {
-    "trailingPE": 14.504431,
-    "forwardPE": 13.586618,
-    "marketCap": 1210890368,
-    "dividendYield": 0.064899996,
+    "trailingPE": 14.556609,
+    "forwardPE": 13.537344,
+    "marketCap": 1206498816,
+    "dividendYield": 0.0654,
     "dividendRate": 17,
     "payoutRatio": 0.3096,
     "beta": null,
-    "priceToBook": 0.51974726,
+    "priceToBook": 0.51786226,
     "enterpriseToEbitda": null,
     "profitMargins": 0.49045,
     "returnOnEquity": 0.10012,

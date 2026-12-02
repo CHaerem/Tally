@@ -3,11 +3,11 @@
   "name": "ORKLA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 103.5,
-  "previousClose": 103,
-  "dayHigh": 105,
-  "dayLow": 103.5,
-  "volume": 4979340,
+  "currentPrice": 108.6,
+  "previousClose": 104.8,
+  "dayHigh": 108.7,
+  "dayLow": 106.8,
+  "volume": 936325,
   "fiftyTwoWeekHigh": 131.2,
   "fiftyTwoWeekLow": 90,
   "prices": [
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 105.4
+    },
+    {
+      "date": "2026-11-30",
+      "close": 103.5
+    },
+    {
+      "date": "2026-12-01",
+      "close": 105
+    },
+    {
+      "date": "2026-12-02",
+      "close": 108.6
     }
   ],
   "dividends": [
@@ -10106,17 +10118,17 @@
       "amount": 6
     }
   ],
-  "lastUpdated": "2026-12-01T06:21:38.446Z",
+  "lastUpdated": "2026-12-02T13:27:10.542Z",
   "fundamentals": {
-    "trailingPE": 15.61086,
-    "forwardPE": 15.2437,
-    "marketCap": 97655250944,
-    "dividendYield": 0.038599998,
+    "trailingPE": 16.682026,
+    "forwardPE": 15.994839,
+    "marketCap": 102467248128,
+    "dividendYield": 0.0381,
     "dividendRate": 4,
     "payoutRatio": 0.61439997,
     "beta": 0.198,
-    "priceToBook": 2.387378,
-    "enterpriseToEbitda": 13.551,
+    "priceToBook": 2.5050168,
+    "enterpriseToEbitda": 13.708,
     "profitMargins": 0.09915,
     "returnOnEquity": 0.14706999,
     "revenueGrowth": -0.023,

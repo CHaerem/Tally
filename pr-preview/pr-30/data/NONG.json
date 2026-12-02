@@ -3,13 +3,13 @@
   "name": "SPAREBANK 1 NORD-NORGE",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 181.02,
-  "previousClose": 181.24,
-  "dayHigh": 183.84,
-  "dayLow": 181.82,
-  "volume": 360534,
+  "currentPrice": 180.46,
+  "previousClose": 183,
+  "dayHigh": 181,
+  "dayLow": 179.04,
+  "volume": 43603,
   "fiftyTwoWeekHigh": 186.18,
-  "fiftyTwoWeekLow": 139.7,
+  "fiftyTwoWeekLow": 141.3,
   "prices": [
     {
       "date": "2016-11-28",
@@ -10054,6 +10054,18 @@
     {
       "date": "2026-11-27",
       "close": 182.82
+    },
+    {
+      "date": "2026-11-30",
+      "close": 181.02
+    },
+    {
+      "date": "2026-12-01",
+      "close": 179.72
+    },
+    {
+      "date": "2026-12-02",
+      "close": 180.46
     }
   ],
   "dividends": [
@@ -10106,16 +10118,16 @@
       "amount": 8.5
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:39.430Z",
+  "lastUpdated": "2026-12-02T13:29:02.960Z",
   "fundamentals": {
-    "trailingPE": 12.865672,
-    "forwardPE": 11.045887,
-    "marketCap": 18174050304,
-    "dividendYield": 0.047,
+    "trailingPE": 12.926934,
+    "forwardPE": 10.955562,
+    "marketCap": 18117826560,
+    "dividendYield": 0.0473,
     "dividendRate": 8.5,
     "payoutRatio": 0.6089,
     "beta": 0.373,
-    "priceToBook": 0.93288606,
+    "priceToBook": 0.93000007,
     "enterpriseToEbitda": null,
     "profitMargins": 0.51546,
     "returnOnEquity": 0.15289,

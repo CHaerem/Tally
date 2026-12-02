@@ -3,11 +3,11 @@
   "name": "BAKKAFROST",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 411.8,
-  "previousClose": 419.2,
-  "dayHigh": 419.2,
-  "dayLow": 413.4,
-  "volume": 428461,
+  "currentPrice": 419.8,
+  "previousClose": 425.6,
+  "dayHigh": 420,
+  "dayLow": 411,
+  "volume": 60343,
   "fiftyTwoWeekHigh": 526,
   "fiftyTwoWeekLow": 390.8,
   "prices": [
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 419.2
+    },
+    {
+      "date": "2026-11-30",
+      "close": 411.8
+    },
+    {
+      "date": "2026-12-01",
+      "close": 411.8
+    },
+    {
+      "date": "2026-12-02",
+      "close": 419.8
     }
   ],
   "dividends": [
@@ -10098,16 +10110,16 @@
       "amount": 5.06
     }
   ],
-  "lastUpdated": "2026-12-01T06:21:43.620Z",
+  "lastUpdated": "2026-12-02T13:27:15.267Z",
   "fundamentals": {
-    "trailingPE": 17.151186,
-    "forwardPE": 13.376679,
-    "marketCap": 24387921920,
+    "trailingPE": 17.803223,
+    "forwardPE": 13.636547,
+    "marketCap": 24861704192,
     "dividendYield": 0.0123000005,
     "dividendRate": 5.06,
     "payoutRatio": 0.2078,
     "beta": 0.439,
-    "priceToBook": 1.5527825,
+    "priceToBook": 1.5829483,
     "enterpriseToEbitda": 14.139,
     "profitMargins": 0.12473,
     "returnOnEquity": 0.08585,

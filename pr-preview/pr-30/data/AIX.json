@@ -3,11 +3,11 @@
   "name": "AYFIE INTERNATIONAL AS",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 3.19,
-  "previousClose": 3.1,
-  "dayHigh": 3.2,
-  "dayLow": 3,
-  "volume": 555,
+  "currentPrice": 2.7,
+  "previousClose": 3.19,
+  "dayHigh": 2.7,
+  "dayLow": 2.7,
+  "volume": 5000,
   "fiftyTwoWeekHigh": 4.84,
   "fiftyTwoWeekLow": 2.69,
   "prices": [
@@ -6454,14 +6454,26 @@
     {
       "date": "2026-11-27",
       "close": 3.19
+    },
+    {
+      "date": "2026-11-30",
+      "close": 3.19
+    },
+    {
+      "date": "2026-12-01",
+      "close": 3.1
+    },
+    {
+      "date": "2026-12-02",
+      "close": 2.7
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-01T06:22:45.477Z",
+  "lastUpdated": "2026-12-02T13:28:12.658Z",
   "fundamentals": {
     "trailingPE": null,
     "forwardPE": null,
-    "marketCap": 94083032,
+    "marketCap": 79631408,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
