@@ -3,11 +3,11 @@
   "name": "APPEAR ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 38.9,
-  "previousClose": 34.5,
-  "dayHigh": 37.8,
-  "dayLow": 35.7,
-  "volume": 421166,
+  "currentPrice": 35.4,
+  "previousClose": 34,
+  "dayHigh": 36.5,
+  "dayLow": 35,
+  "volume": 28043,
   "fiftyTwoWeekHigh": 89.19,
   "fiftyTwoWeekLow": 30.2,
   "prices": [
@@ -1074,20 +1074,32 @@
     {
       "date": "2026-11-27",
       "close": 35.8
+    },
+    {
+      "date": "2026-11-30",
+      "close": 38.9
+    },
+    {
+      "date": "2026-12-01",
+      "close": 36
+    },
+    {
+      "date": "2026-12-02",
+      "close": 35.4
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-01T06:22:47.449Z",
+  "lastUpdated": "2026-12-02T13:28:14.516Z",
   "fundamentals": {
-    "trailingPE": 30.390627,
-    "forwardPE": 12.817134,
-    "marketCap": 1579176576,
+    "trailingPE": 27.441862,
+    "forwardPE": 11.663921,
+    "marketCap": 1437091200,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
     "beta": null,
-    "priceToBook": 2.4990366,
-    "enterpriseToEbitda": 14.449,
+    "priceToBook": 2.2741873,
+    "enterpriseToEbitda": 13.098,
     "profitMargins": 0.073189996,
     "returnOnEquity": 0.11196,
     "revenueGrowth": -0.062,

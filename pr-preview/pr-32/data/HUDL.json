@@ -3,11 +3,11 @@
   "name": "HUDDLESTOCK FINTECH",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 0.72,
-  "previousClose": 0.7,
-  "dayHigh": 0.724,
-  "dayLow": 0.66,
-  "volume": 286570,
+  "currentPrice": 0.588,
+  "previousClose": 0.67,
+  "dayHigh": 0.63,
+  "dayLow": 0.588,
+  "volume": 1406452,
   "fiftyTwoWeekHigh": 0.896,
   "fiftyTwoWeekLow": 0.47,
   "prices": [
@@ -6042,20 +6042,32 @@
     {
       "date": "2026-11-27",
       "close": 0.66
+    },
+    {
+      "date": "2026-11-30",
+      "close": 0.72
+    },
+    {
+      "date": "2026-12-01",
+      "close": 0.66
+    },
+    {
+      "date": "2026-12-02",
+      "close": 0.59
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-01T06:23:25.401Z",
+  "lastUpdated": "2026-12-02T13:28:49.909Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": -14.400001,
-    "marketCap": 204792320,
+    "forwardPE": -11.76,
+    "marketCap": 167247056,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
     "beta": 0.739,
-    "priceToBook": 5.3333335,
-    "enterpriseToEbitda": -5.845,
+    "priceToBook": 4.3555555,
+    "enterpriseToEbitda": -5.443,
     "profitMargins": -1.2938299,
     "returnOnEquity": -1.65107,
     "revenueGrowth": 0.008,

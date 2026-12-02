@@ -3,11 +3,11 @@
   "name": "BOUVET",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 50.3,
-  "previousClose": 49.75,
-  "dayHigh": 50.5,
-  "dayLow": 50.1,
-  "volume": 71140,
+  "currentPrice": 50.5,
+  "previousClose": 50.1,
+  "dayHigh": 50.8,
+  "dayLow": 49.2,
+  "volume": 36708,
   "fiftyTwoWeekHigh": 65.2,
   "fiftyTwoWeekLow": 42.15,
   "prices": [
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 50.5
+    },
+    {
+      "date": "2026-11-30",
+      "close": 50.3
+    },
+    {
+      "date": "2026-12-01",
+      "close": 49.5
+    },
+    {
+      "date": "2026-12-02",
+      "close": 50.5
     }
   ],
   "dividends": [
@@ -10130,17 +10142,17 @@
       "amount": 0.7
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:05.033Z",
+  "lastUpdated": "2026-12-02T13:27:34.905Z",
   "fundamentals": {
-    "trailingPE": 16.437908,
-    "forwardPE": 14.061985,
-    "marketCap": 5148861440,
-    "dividendYield": 0.0596,
+    "trailingPE": 16.290323,
+    "forwardPE": 14.117897,
+    "marketCap": 5169334272,
+    "dividendYield": 0.060599998,
     "dividendRate": 3,
     "payoutRatio": 0.96459997,
     "beta": 0.373,
-    "priceToBook": 15.401102,
-    "enterpriseToEbitda": 11.501,
+    "priceToBook": 15.462339,
+    "enterpriseToEbitda": 11.321,
     "profitMargins": 0.08295,
     "returnOnEquity": 0.89012,
     "revenueGrowth": -0.006,

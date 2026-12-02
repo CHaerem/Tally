@@ -3,13 +3,13 @@
   "name": "STRONGPOINT",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 11,
+  "currentPrice": 11.55,
   "previousClose": 10.6,
-  "dayHigh": 11.1,
-  "dayLow": 10.95,
-  "volume": 8930,
-  "fiftyTwoWeekHigh": 11.2,
-  "fiftyTwoWeekLow": 9.24,
+  "dayHigh": 11.7,
+  "dayLow": 11.45,
+  "volume": 17404,
+  "fiftyTwoWeekHigh": 11.7,
+  "fiftyTwoWeekLow": 9.3,
   "prices": [
     {
       "date": "2016-11-28",
@@ -10058,6 +10058,18 @@
     {
       "date": "2026-11-27",
       "close": 10.9
+    },
+    {
+      "date": "2026-11-30",
+      "close": 11
+    },
+    {
+      "date": "2026-12-01",
+      "close": 11.6
+    },
+    {
+      "date": "2026-12-02",
+      "close": 11.55
     }
   ],
   "dividends": [
@@ -10094,17 +10106,17 @@
       "amount": 0.9
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:58.630Z",
+  "lastUpdated": "2026-12-02T13:29:20.661Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 84.61539,
-    "marketCap": 493322176,
+    "forwardPE": 88.84616,
+    "marketCap": 517988320,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
     "beta": 0.618,
-    "priceToBook": 1.2024486,
-    "enterpriseToEbitda": 241.943,
+    "priceToBook": 1.2625711,
+    "enterpriseToEbitda": 251.883,
     "profitMargins": -0.021440001,
     "returnOnEquity": -0.0672,
     "revenueGrowth": 0.14,
