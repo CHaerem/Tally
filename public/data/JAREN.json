@@ -3,11 +3,11 @@
   "name": "JÆREN SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 335,
-  "previousClose": 334,
-  "dayHigh": 335,
-  "dayLow": 335,
-  "volume": 10,
+  "currentPrice": 338,
+  "previousClose": 338,
+  "dayHigh": 338,
+  "dayLow": 330.1,
+  "volume": 113,
   "fiftyTwoWeekHigh": 388.95,
   "fiftyTwoWeekLow": 316,
   "prices": [
@@ -10065,7 +10065,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 335
+      "close": 336
+    },
+    {
+      "date": "2026-12-03",
+      "close": 338
     }
   ],
   "dividends": [
@@ -10110,16 +10114,16 @@
       "amount": 20
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:53.331Z",
+  "lastUpdated": "2026-12-03T17:45:23.197Z",
   "fundamentals": {
-    "trailingPE": 11.591696,
-    "forwardPE": 10.481853,
-    "marketCap": 1926781312,
-    "dividendYield": 0.0592,
+    "trailingPE": 11.695502,
+    "forwardPE": 10.57572,
+    "marketCap": 1944036096,
+    "dividendYield": 0.059499998,
     "dividendRate": 20,
     "payoutRatio": 0.692,
     "beta": 0.174,
-    "priceToBook": 0.60029495,
+    "priceToBook": 0.6056707,
     "enterpriseToEbitda": null,
     "profitMargins": 0.49865,
     "returnOnEquity": 0.10205,

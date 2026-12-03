@@ -3,11 +3,11 @@
   "name": "EQUINOR",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 400.6,
-  "previousClose": 383.7,
-  "dayHigh": 402.9,
-  "dayLow": 398.6,
-  "volume": 636547,
+  "currentPrice": 394.5,
+  "previousClose": 379.9,
+  "dayHigh": 399.4,
+  "dayLow": 390.5,
+  "volume": 2500445,
   "fiftyTwoWeekHigh": 454.6,
   "fiftyTwoWeekLow": 227,
   "prices": [
@@ -10069,7 +10069,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 400.6
+      "close": 402.2
+    },
+    {
+      "date": "2026-12-03",
+      "close": 394.5
     }
   ],
   "dividends": [
@@ -10234,17 +10238,17 @@
       "amount": 3.74
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:08.224Z",
+  "lastUpdated": "2026-12-03T17:43:25.126Z",
   "fundamentals": {
-    "trailingPE": 8.371996,
-    "forwardPE": 8.660971,
-    "marketCap": 946938118144,
-    "dividendYield": 0.0387,
-    "dividendRate": 15.36,
+    "trailingPE": 8.440308,
+    "forwardPE": 8.365046,
+    "marketCap": 932518952960,
+    "dividendYield": 0.0381,
+    "dividendRate": 15.33,
     "payoutRatio": 0.3099,
     "beta": -0.658,
-    "priceToBook": 2.260651,
-    "enterpriseToEbitda": 19.719,
+    "priceToBook": 2.2262278,
+    "enterpriseToEbitda": 19.98,
     "profitMargins": 0.09789,
     "returnOnEquity": 0.27569,
     "revenueGrowth": 0.266,

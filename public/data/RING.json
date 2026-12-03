@@ -3,11 +3,11 @@
   "name": "SPAREBANK 1 RINGERIKE HADELAND",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 453,
-  "previousClose": 446,
+  "currentPrice": 446.5,
+  "previousClose": 440,
   "dayHigh": 453,
-  "dayLow": 453,
-  "volume": 74,
+  "dayLow": 445,
+  "volume": 186,
   "fiftyTwoWeekHigh": 488.95,
   "fiftyTwoWeekLow": 386,
   "prices": [
@@ -10065,7 +10065,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 453
+      "close": 450
+    },
+    {
+      "date": "2026-12-03",
+      "close": 446.5
     }
   ],
   "dividends": [
@@ -10114,16 +10118,16 @@
       "amount": 44
     }
   ],
-  "lastUpdated": "2026-12-02T13:29:12.579Z",
+  "lastUpdated": "2026-12-03T17:45:45.077Z",
   "fundamentals": {
-    "trailingPE": 10.544693,
-    "forwardPE": 10.973838,
-    "marketCap": 7088330752,
+    "trailingPE": 10.39339,
+    "forwardPE": 10.816377,
+    "marketCap": 6986621952,
     "dividendYield": 0.0586,
     "dividendRate": 26.35,
     "payoutRatio": 0.598,
     "beta": 0.137,
-    "priceToBook": 1.4187773,
+    "priceToBook": 1.3984196,
     "enterpriseToEbitda": null,
     "profitMargins": 0.48965,
     "returnOnEquity": 0.12839,

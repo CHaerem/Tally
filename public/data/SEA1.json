@@ -3,13 +3,13 @@
   "name": "Sea1 Offshore Inc.",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 26.65,
-  "previousClose": 25.45,
+  "currentPrice": 26.6,
+  "previousClose": 25.65,
   "dayHigh": 26.8,
-  "dayLow": 26.2,
-  "volume": 62429,
+  "dayLow": 26.35,
+  "volume": 54321,
   "fiftyTwoWeekHigh": 36.35,
-  "fiftyTwoWeekLow": 21.25,
+  "fiftyTwoWeekLow": 22,
   "prices": [
     {
       "date": "2016-11-28",
@@ -10065,7 +10065,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 26.65
+      "close": 26.75
+    },
+    {
+      "date": "2026-12-03",
+      "close": 26.6
     }
   ],
   "dividends": [
@@ -10082,17 +10086,17 @@
       "amount": 4
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:59.550Z",
+  "lastUpdated": "2026-12-03T17:44:23.351Z",
   "fundamentals": {
-    "trailingPE": 4.9535313,
-    "forwardPE": 6.887185,
-    "marketCap": 4091940352,
+    "trailingPE": 4.990619,
+    "forwardPE": 6.874264,
+    "marketCap": 4084263168,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
     "beta": 0.402,
-    "priceToBook": 0.99448925,
-    "enterpriseToEbitda": 40.834,
+    "priceToBook": 0.99262345,
+    "enterpriseToEbitda": 41.712,
     "profitMargins": 0.2851,
     "returnOnEquity": 0.20094,
     "revenueGrowth": 0.257,

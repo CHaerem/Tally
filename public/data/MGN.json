@@ -3,11 +3,11 @@
   "name": "MAGNORA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 20.4,
-  "previousClose": 18.18,
-  "dayHigh": 20.55,
+  "currentPrice": 20.3,
+  "previousClose": 18.2,
+  "dayHigh": 20.75,
   "dayLow": 20.1,
-  "volume": 109350,
+  "volume": 208272,
   "fiftyTwoWeekHigh": 33.7,
   "fiftyTwoWeekLow": 17.9,
   "prices": [
@@ -10069,7 +10069,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 20.4
+      "close": 20.15
+    },
+    {
+      "date": "2026-12-03",
+      "close": 20.3
     }
   ],
   "dividends": [
@@ -10122,17 +10126,17 @@
       "amount": 0.19
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:47.897Z",
+  "lastUpdated": "2026-12-03T17:44:10.615Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 12.736638,
-    "marketCap": 1436376320,
+    "forwardPE": 12.9777775,
+    "marketCap": 1429335296,
     "dividendYield": null,
     "dividendRate": 0.75,
     "payoutRatio": 1.87,
     "beta": 0.324,
-    "priceToBook": 2.2149837,
-    "enterpriseToEbitda": -10.983,
+    "priceToBook": 2.204126,
+    "enterpriseToEbitda": -10.944,
     "profitMargins": -1.49702,
     "returnOnEquity": -0.15045,
     "revenueGrowth": 1.6,

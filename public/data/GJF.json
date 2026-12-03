@@ -3,11 +3,11 @@
   "name": "GJENSIDIGE FORSIKRING",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 286.3,
-  "previousClose": 284.8,
-  "dayHigh": 288.2,
-  "dayLow": 285.4,
-  "volume": 48358,
+  "currentPrice": 285.6,
+  "previousClose": 285.6,
+  "dayHigh": 286.8,
+  "dayLow": 284.2,
+  "volume": 297056,
   "fiftyTwoWeekHigh": 303,
   "fiftyTwoWeekLow": 241.4,
   "prices": [
@@ -10069,7 +10069,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 286.3
+      "close": 286.4
+    },
+    {
+      "date": "2026-12-03",
+      "close": 285.6
     }
   ],
   "dividends": [
@@ -10122,17 +10126,17 @@
       "amount": 14.5
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:11.746Z",
+  "lastUpdated": "2026-12-03T17:43:29.095Z",
   "fundamentals": {
-    "trailingPE": 20.701372,
-    "forwardPE": 16.353178,
-    "marketCap": 143139717120,
+    "trailingPE": 20.665703,
+    "forwardPE": 16.313196,
+    "marketCap": null,
     "dividendYield": 0.0349,
     "dividendRate": 10,
     "payoutRatio": 0.72309995,
     "beta": 0.192,
-    "priceToBook": 6.318693,
-    "enterpriseToEbitda": 7.039,
+    "priceToBook": 6.303244,
+    "enterpriseToEbitda": 7.049,
     "profitMargins": 0.15362,
     "returnOnEquity": 0.27165002,
     "revenueGrowth": -0.035,

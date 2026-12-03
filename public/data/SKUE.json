@@ -3,11 +3,11 @@
   "name": "SKUE SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 343.2,
-  "previousClose": 355,
+  "currentPrice": 347,
+  "previousClose": 355.95,
   "dayHigh": 349.95,
-  "dayLow": 343.2,
-  "volume": 77,
+  "dayLow": 341,
+  "volume": 624,
   "fiftyTwoWeekHigh": 363.95,
   "fiftyTwoWeekLow": 315.05,
   "prices": [
@@ -10065,7 +10065,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 343.2
+      "close": 349.95
+    },
+    {
+      "date": "2026-12-03",
+      "close": 347
     }
   ],
   "dividends": [
@@ -10106,16 +10110,16 @@
       "amount": 22.27
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:00.625Z",
+  "lastUpdated": "2026-12-03T17:44:24.499Z",
   "fundamentals": {
-    "trailingPE": 13.57595,
-    "forwardPE": 11.337958,
-    "marketCap": 1983256448,
-    "dividendYield": 0.0646,
+    "trailingPE": 13.726266,
+    "forwardPE": 11.463495,
+    "marketCap": 2005215488,
+    "dividendYield": 0.0636,
     "dividendRate": 22.27,
     "payoutRatio": 1.0344,
     "beta": 0.2,
-    "priceToBook": 1.1295679,
+    "priceToBook": 1.1420747,
     "enterpriseToEbitda": null,
     "profitMargins": 0.41988,
     "returnOnEquity": 0.089499995,

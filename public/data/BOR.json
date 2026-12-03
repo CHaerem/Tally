@@ -3,11 +3,11 @@
   "name": "BORGESTAD",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 15.95,
-  "previousClose": 16.05,
-  "dayHigh": 15.95,
-  "dayLow": 15.8,
-  "volume": 10783,
+  "currentPrice": 15.8,
+  "previousClose": 15.95,
+  "dayHigh": 16.2,
+  "dayLow": 15.65,
+  "volume": 9060,
   "fiftyTwoWeekHigh": 19.95,
   "fiftyTwoWeekLow": 14.75,
   "prices": [
@@ -10069,7 +10069,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 15.95
+      "close": 15.65
+    },
+    {
+      "date": "2026-12-03",
+      "close": 15.8
     }
   ],
   "dividends": [
@@ -10086,17 +10090,17 @@
       "amount": 1.5
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:17.637Z",
+  "lastUpdated": "2026-12-03T17:44:43.314Z",
   "fundamentals": {
-    "trailingPE": 38.90244,
-    "forwardPE": 13.181818,
-    "marketCap": 556369024,
-    "dividendYield": 0.1893,
+    "trailingPE": 37.61905,
+    "forwardPE": 13.057851,
+    "marketCap": 551136768,
+    "dividendYield": 0.1917,
     "dividendRate": 3,
     "payoutRatio": 0.5495,
     "beta": -0.286,
-    "priceToBook": 0.72158885,
-    "enterpriseToEbitda": 7.669,
+    "priceToBook": 0.71480274,
+    "enterpriseToEbitda": 7.61,
     "profitMargins": 0.03329,
     "returnOnEquity": 0.054,
     "revenueGrowth": 0.058,

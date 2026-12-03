@@ -3,11 +3,11 @@
   "name": "STOREBRAND",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 204.8,
-  "previousClose": 199.8,
-  "dayHigh": 204.8,
-  "dayLow": 203.2,
-  "volume": 123624,
+  "currentPrice": 203,
+  "previousClose": 201,
+  "dayHigh": 206,
+  "dayLow": 201.8,
+  "volume": 480277,
   "fiftyTwoWeekHigh": 208.8,
   "fiftyTwoWeekLow": 155.4,
   "prices": [
@@ -10069,7 +10069,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 204.8
+      "close": 206
+    },
+    {
+      "date": "2026-12-03",
+      "close": 203
     }
   ],
   "dividends": [
@@ -10110,17 +10114,17 @@
       "amount": 5.4
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:12.549Z",
+  "lastUpdated": "2026-12-03T17:43:29.980Z",
   "fundamentals": {
-    "trailingPE": 19.56065,
-    "forwardPE": 15.072489,
-    "marketCap": 85364793344,
-    "dividendYield": 0.026700001,
+    "trailingPE": 19.114878,
+    "forwardPE": 14.940015,
+    "marketCap": 84614520832,
+    "dividendYield": 0.026199998,
     "dividendRate": 5.4,
     "payoutRatio": 0.516,
     "beta": 0.538,
-    "priceToBook": 2.6223798,
-    "enterpriseToEbitda": 1.637,
+    "priceToBook": 2.5993316,
+    "enterpriseToEbitda": 1.655,
     "profitMargins": 0.04567,
     "returnOnEquity": 0.13686,
     "revenueGrowth": -0.409,

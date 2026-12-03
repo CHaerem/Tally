@@ -3,11 +3,11 @@
   "name": "HAUGESUND SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 156.54,
-  "previousClose": 155.12,
-  "dayHigh": 156.54,
-  "dayLow": 156.54,
-  "volume": 2,
+  "currentPrice": 157,
+  "previousClose": 153.22,
+  "dayHigh": 157,
+  "dayLow": 153.52,
+  "volume": 91,
   "fiftyTwoWeekHigh": 188.98,
   "fiftyTwoWeekLow": 152,
   "prices": [
@@ -2437,7 +2437,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 156.54
+      "close": 156.52
+    },
+    {
+      "date": "2026-12-03",
+      "close": 157
     }
   ],
   "dividends": [
@@ -2450,16 +2454,16 @@
       "amount": 10.1
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:48.040Z",
+  "lastUpdated": "2026-12-03T17:45:17.045Z",
   "fundamentals": {
-    "trailingPE": 4.779847,
-    "forwardPE": 14.052064,
-    "marketCap": 822436224,
-    "dividendYield": 0.066,
+    "trailingPE": 4.8012233,
+    "forwardPE": 14.093357,
+    "marketCap": 824853056,
+    "dividendYield": 0.0645,
     "dividendRate": 10.1,
     "payoutRatio": 0.3084,
     "beta": -0.261,
-    "priceToBook": 0.300339,
+    "priceToBook": 0.30122158,
     "enterpriseToEbitda": null,
     "profitMargins": 0.40109003,
     "returnOnEquity": 0.07135,

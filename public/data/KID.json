@@ -3,11 +3,11 @@
   "name": "KID",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 153.4,
-  "previousClose": 151,
-  "dayHigh": 154.6,
-  "dayLow": 146,
-  "volume": 87102,
+  "currentPrice": 152,
+  "previousClose": 152,
+  "dayHigh": 153,
+  "dayLow": 151.6,
+  "volume": 46005,
   "fiftyTwoWeekHigh": 154.6,
   "fiftyTwoWeekLow": 112,
   "prices": [
@@ -10069,7 +10069,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 153.4
+      "close": 152.6
+    },
+    {
+      "date": "2026-12-03",
+      "close": 152
     }
   ],
   "dividends": [
@@ -10154,16 +10158,16 @@
       "amount": 2.75
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:23.099Z",
+  "lastUpdated": "2026-12-03T17:43:42.522Z",
   "fundamentals": {
-    "trailingPE": 20.052286,
-    "forwardPE": 14.6377945,
-    "marketCap": 6234967040,
-    "dividendYield": 0.0348,
+    "trailingPE": 19.587627,
+    "forwardPE": 14.504204,
+    "marketCap": 6178064384,
+    "dividendYield": 0.0344,
     "dividendRate": 5.25,
     "payoutRatio": 0.6443,
     "beta": 0.523,
-    "priceToBook": 4.396927,
+    "priceToBook": 4.3567986,
     "enterpriseToEbitda": null,
     "profitMargins": 0.075440004,
     "returnOnEquity": 0.23242001,

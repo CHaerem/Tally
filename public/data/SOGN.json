@@ -3,11 +3,11 @@
   "name": "SOGN SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 293.1,
-  "previousClose": 299,
-  "dayHigh": 294.95,
-  "dayLow": 293.1,
-  "volume": 311,
+  "currentPrice": 290,
+  "previousClose": 289.1,
+  "dayHigh": 293,
+  "dayLow": 290,
+  "volume": 70,
   "fiftyTwoWeekHigh": 380,
   "fiftyTwoWeekLow": 267,
   "prices": [
@@ -10070,6 +10070,10 @@
     {
       "date": "2026-12-02",
       "close": 293.1
+    },
+    {
+      "date": "2026-12-03",
+      "close": 290
     }
   ],
   "dividends": [
@@ -10110,16 +10114,16 @@
       "amount": 22
     }
   ],
-  "lastUpdated": "2026-12-02T13:29:18.449Z",
+  "lastUpdated": "2026-12-03T17:45:51.842Z",
   "fundamentals": {
-    "trailingPE": 14.346549,
-    "forwardPE": 16.835154,
-    "marketCap": 181443552,
+    "trailingPE": 14.335146,
+    "forwardPE": 16.657093,
+    "marketCap": 179524496,
     "dividendYield": 0.075100005,
     "dividendRate": 22,
     "payoutRatio": 1.0766001,
     "beta": 0.406,
-    "priceToBook": 0.13004035,
+    "priceToBook": 0.12866496,
     "enterpriseToEbitda": null,
     "profitMargins": 0.42696998,
     "returnOnEquity": 0.08085,
