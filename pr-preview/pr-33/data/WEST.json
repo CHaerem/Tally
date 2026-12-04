@@ -6,8 +6,8 @@
   "currentPrice": 24.8,
   "previousClose": 24.5,
   "dayHigh": 24.8,
-  "dayLow": 24.5,
-  "volume": 202,
+  "dayLow": 24.2,
+  "volume": 1182,
   "fiftyTwoWeekHigh": 28.6,
   "fiftyTwoWeekLow": 14.8,
   "prices": [
@@ -5249,6 +5249,10 @@
     },
     {
       "date": "2026-12-02",
+      "close": 24.3
+    },
+    {
+      "date": "2026-12-03",
       "close": 24.8
     }
   ],
@@ -5282,17 +5286,17 @@
       "amount": 1.39
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:33.111Z",
+  "lastUpdated": "2026-12-03T17:45:00.650Z",
   "fundamentals": {
     "trailingPE": 123.99999,
     "forwardPE": 13.870246,
     "marketCap": 811607360,
-    "dividendYield": 0.056700002,
+    "dividendYield": 0.0572,
     "dividendRate": 1.39,
     "payoutRatio": 5.7268,
     "beta": 0.896,
     "priceToBook": 1.752298,
-    "enterpriseToEbitda": -235.575,
+    "enterpriseToEbitda": -233.61,
     "profitMargins": 0.0008,
     "returnOnEquity": 0.01949,
     "revenueGrowth": 0.129,

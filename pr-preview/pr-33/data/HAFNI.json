@@ -3,11 +3,11 @@
   "name": "HAFNIA LIMITED",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 88.35,
-  "previousClose": 87.2,
-  "dayHigh": 89.3,
-  "dayLow": 88.2,
-  "volume": 230887,
+  "currentPrice": 88.5,
+  "previousClose": 88.05,
+  "dayHigh": 89.4,
+  "dayLow": 87.55,
+  "volume": 509246,
   "fiftyTwoWeekHigh": 106,
   "fiftyTwoWeekLow": 51.7,
   "prices": [
@@ -7109,7 +7109,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 88.35
+      "close": 88.5
+    },
+    {
+      "date": "2026-12-03",
+      "close": 88.5
     }
   ],
   "dividends": [
@@ -7198,17 +7202,17 @@
       "amount": 4.91
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:18.052Z",
+  "lastUpdated": "2026-12-03T17:43:36.242Z",
   "fundamentals": {
-    "trailingPE": 6.186975,
-    "forwardPE": 7.794957,
-    "marketCap": 47296507904,
-    "dividendYield": 0.118599996,
+    "trailingPE": 6.154381,
+    "forwardPE": 8.967246,
+    "marketCap": 47376809984,
+    "dividendYield": 0.120900005,
     "dividendRate": 10.7,
     "payoutRatio": 0.76629996,
     "beta": -0.265,
-    "priceToBook": 2.0163555,
-    "enterpriseToEbitda": 62.881,
+    "priceToBook": 1.5375957,
+    "enterpriseToEbitda": 61.712,
     "profitMargins": 0.26629,
     "returnOnEquity": 0.27319,
     "revenueGrowth": 0.178,

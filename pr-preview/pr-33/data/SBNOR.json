@@ -3,11 +3,11 @@
   "name": "SPAREBANKEN NORGE",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 203.3,
-  "previousClose": 204.1,
-  "dayHigh": 204.95,
-  "dayLow": 202.9,
-  "volume": 10194,
+  "currentPrice": 203.1,
+  "previousClose": 204,
+  "dayHigh": 205.1,
+  "dayLow": 200.5,
+  "volume": 74559,
   "fiftyTwoWeekHigh": 216.45,
   "fiftyTwoWeekLow": 178.38,
   "prices": [
@@ -10065,7 +10065,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 203.3
+      "close": 204.4
+    },
+    {
+      "date": "2026-12-03",
+      "close": 203.1
     }
   ],
   "dividends": [
@@ -10118,16 +10122,16 @@
       "amount": 12
     }
   ],
-  "lastUpdated": "2026-12-02T13:29:15.737Z",
+  "lastUpdated": "2026-12-03T17:45:48.692Z",
   "fundamentals": {
-    "trailingPE": 9.407681,
-    "forwardPE": 11.869453,
-    "marketCap": 35127386112,
-    "dividendYield": 0.0589,
+    "trailingPE": 9.398427,
+    "forwardPE": 11.857777,
+    "marketCap": 35092828160,
+    "dividendYield": 0.0587,
     "dividendRate": 12,
     "payoutRatio": 0.7581,
     "beta": 0.404,
-    "priceToBook": 0.7154521,
+    "priceToBook": 0.71474826,
     "enterpriseToEbitda": null,
     "profitMargins": 0.54097,
     "returnOnEquity": 0.13393,

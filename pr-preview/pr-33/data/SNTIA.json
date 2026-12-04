@@ -3,12 +3,12 @@
   "name": "SENTIA ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 98.4,
-  "previousClose": 93.2,
-  "dayHigh": 99.4,
-  "dayLow": 97.9,
-  "volume": 94548,
-  "fiftyTwoWeekHigh": 99.4,
+  "currentPrice": 101,
+  "previousClose": 93.3,
+  "dayHigh": 101.6,
+  "dayLow": 98.6,
+  "volume": 184308,
+  "fiftyTwoWeekHigh": 101.6,
   "fiftyTwoWeekLow": 59.37,
   "prices": [
     {
@@ -1501,7 +1501,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 98.4
+      "close": 98.1
+    },
+    {
+      "date": "2026-12-03",
+      "close": 101
     }
   ],
   "dividends": [
@@ -1510,17 +1514,17 @@
       "amount": 5.5
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:01.768Z",
+  "lastUpdated": "2026-12-03T17:44:25.729Z",
   "fundamentals": {
-    "trailingPE": 14.977169,
-    "forwardPE": 15.478951,
-    "marketCap": 9927583744,
-    "dividendYield": 0.113199994,
+    "trailingPE": 15.905512,
+    "forwardPE": 15.887948,
+    "marketCap": 10189897728,
+    "dividendYield": 0.1121,
     "dividendRate": 11,
     "payoutRatio": 0.8634,
     "beta": null,
-    "priceToBook": 6.291158,
-    "enterpriseToEbitda": 8.643,
+    "priceToBook": 6.457388,
+    "enterpriseToEbitda": 8.781,
     "profitMargins": 0.049510002,
     "returnOnEquity": 0.41691002,
     "revenueGrowth": 0.129,

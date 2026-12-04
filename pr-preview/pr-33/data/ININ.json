@@ -3,11 +3,11 @@
   "name": "ININ GROUP AS",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 3.24,
+  "currentPrice": 3.08,
   "previousClose": 3.16,
-  "dayHigh": 3.32,
-  "dayLow": 3.16,
-  "volume": 16578,
+  "dayHigh": 3.08,
+  "dayLow": 3.08,
+  "volume": 2,
   "fiftyTwoWeekHigh": 3.9,
   "fiftyTwoWeekLow": 2.57,
   "prices": [
@@ -6433,21 +6433,25 @@
     },
     {
       "date": "2026-12-02",
-      "close": 3.24
+      "close": 3.16
+    },
+    {
+      "date": "2026-12-03",
+      "close": 3.08
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-02T13:28:52.181Z",
+  "lastUpdated": "2026-12-03T17:45:21.684Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 32.399998,
-    "marketCap": 422184896,
+    "forwardPE": 30.8,
+    "marketCap": 401336224,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
     "beta": 0.472,
-    "priceToBook": 1.0619469,
-    "enterpriseToEbitda": -27.101,
+    "priceToBook": 1.009505,
+    "enterpriseToEbitda": -27.488,
     "profitMargins": 0.30177,
     "returnOnEquity": -0.21484,
     "revenueGrowth": 0.163,

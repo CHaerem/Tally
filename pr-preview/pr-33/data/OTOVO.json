@@ -3,11 +3,11 @@
   "name": "OTOVO ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 7.86,
-  "previousClose": 7.68,
-  "dayHigh": 7.98,
-  "dayLow": 7.64,
-  "volume": 24085,
+  "currentPrice": 7.5,
+  "previousClose": 7.62,
+  "dayHigh": 7.96,
+  "dayLow": 7.6,
+  "volume": 24694,
   "fiftyTwoWeekHigh": 17.8,
   "fiftyTwoWeekLow": 6.01,
   "prices": [
@@ -5829,21 +5829,25 @@
     },
     {
       "date": "2026-12-02",
-      "close": 7.86
+      "close": 7.6
+    },
+    {
+      "date": "2026-12-03",
+      "close": 7.5
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-02T13:28:41.706Z",
+  "lastUpdated": "2026-12-03T17:45:10.086Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 4.9746833,
-    "marketCap": 655617408,
+    "forwardPE": -2.7767494,
+    "marketCap": 625589120,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
     "beta": 1.091,
-    "priceToBook": 2.5015914,
-    "enterpriseToEbitda": -1.354,
+    "priceToBook": 2.3870146,
+    "enterpriseToEbitda": -1.458,
     "profitMargins": -1.2854201,
     "returnOnEquity": -2.04424,
     "revenueGrowth": -0.388,

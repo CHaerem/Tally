@@ -3,11 +3,11 @@
   "name": "MOWI",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 229.4,
-  "previousClose": 230,
-  "dayHigh": 229.4,
-  "dayLow": 223.6,
-  "volume": 420178,
+  "currentPrice": 228,
+  "previousClose": 228,
+  "dayHigh": 229.6,
+  "dayLow": 227.8,
+  "volume": 557292,
   "fiftyTwoWeekHigh": 245.8,
   "fiftyTwoWeekLow": 179.4,
   "prices": [
@@ -10069,7 +10069,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 229.4
+      "close": 229.2
+    },
+    {
+      "date": "2026-12-03",
+      "close": 228
     }
   ],
   "dividends": [
@@ -10206,17 +10210,17 @@
       "amount": 2.3
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:09.696Z",
+  "lastUpdated": "2026-12-03T17:43:26.794Z",
   "fundamentals": {
-    "trailingPE": 15.151915,
-    "forwardPE": 14.925906,
-    "marketCap": 120905539584,
-    "dividendYield": 0.0375,
+    "trailingPE": 14.90196,
+    "forwardPE": 14.834816,
+    "marketCap": 120167669760,
+    "dividendYield": 0.0366,
     "dividendRate": 8.4,
     "payoutRatio": 0.493,
     "beta": 0.514,
-    "priceToBook": 2.6218617,
-    "enterpriseToEbitda": 96.592,
+    "priceToBook": 2.605861,
+    "enterpriseToEbitda": 98.851,
     "profitMargins": 0.11099,
     "returnOnEquity": 0.16864,
     "revenueGrowth": 0.245,

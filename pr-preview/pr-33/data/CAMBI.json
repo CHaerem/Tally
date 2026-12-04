@@ -3,11 +3,11 @@
   "name": "CAMBI ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 24.7,
-  "previousClose": 24.2,
-  "dayHigh": 25,
-  "dayLow": 24.3,
-  "volume": 21517,
+  "currentPrice": 24.6,
+  "previousClose": 24.9,
+  "dayHigh": 24.9,
+  "dayLow": 24.4,
+  "volume": 11128,
   "fiftyTwoWeekHigh": 25.6,
   "fiftyTwoWeekLow": 15.6,
   "prices": [
@@ -5861,7 +5861,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 24.7
+      "close": 24.3
+    },
+    {
+      "date": "2026-12-03",
+      "close": 24.6
     }
   ],
   "dividends": [
@@ -5894,17 +5898,17 @@
       "amount": 0.45
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:18.776Z",
+  "lastUpdated": "2026-12-03T17:44:45.260Z",
   "fundamentals": {
-    "trailingPE": 85.17242,
-    "forwardPE": 19.919355,
-    "marketCap": 3952634880,
-    "dividendYield": 0.0121,
+    "trailingPE": 82,
+    "forwardPE": 19.857927,
+    "marketCap": 3936632064,
+    "dividendYield": 0.0123000005,
     "dividendRate": 0.3,
     "payoutRatio": 1.0022,
     "beta": 0.735,
-    "priceToBook": 8.502583,
-    "enterpriseToEbitda": 29.077,
+    "priceToBook": 8.468159,
+    "enterpriseToEbitda": 28.433,
     "profitMargins": 0.05547,
     "returnOnEquity": 0.10572,
     "revenueGrowth": 0.048,

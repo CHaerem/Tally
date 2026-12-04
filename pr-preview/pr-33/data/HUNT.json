@@ -3,11 +3,11 @@
   "name": "HUNTER GROUP",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 23.15,
-  "previousClose": 20.4,
-  "dayHigh": 23.75,
-  "dayLow": 22.8,
-  "volume": 3043681,
+  "currentPrice": 22.75,
+  "previousClose": 20.65,
+  "dayHigh": 23.45,
+  "dayLow": 22.55,
+  "volume": 2944242,
   "fiftyTwoWeekHigh": 23.8,
   "fiftyTwoWeekLow": 1.604,
   "prices": [
@@ -10069,7 +10069,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 23.15
+      "close": 23.2
+    },
+    {
+      "date": "2026-12-03",
+      "close": 22.75
     }
   ],
   "dividends": [
@@ -10114,17 +10118,17 @@
       "amount": 1.5
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:50.289Z",
+  "lastUpdated": "2026-12-03T17:45:19.552Z",
   "fundamentals": {
-    "trailingPE": 1.4559748,
+    "trailingPE": 1.4308176,
     "forwardPE": null,
-    "marketCap": 3120754432,
-    "dividendYield": 0.0433,
+    "marketCap": 3066832128,
+    "dividendYield": 0.0422,
     "dividendRate": 0.98,
     "payoutRatio": 0.076799996,
     "beta": 2.114,
-    "priceToBook": 1.8499726,
-    "enterpriseToEbitda": 12.91,
+    "priceToBook": 1.8085318,
+    "enterpriseToEbitda": 13.238,
     "profitMargins": 0.95909,
     "returnOnEquity": 2.2741299,
     "revenueGrowth": 506.68,

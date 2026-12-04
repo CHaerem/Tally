@@ -3,11 +3,11 @@
   "name": "PARATUS ENERGY SERVICES LTD.",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 50.6,
-  "previousClose": 49.55,
-  "dayHigh": 52,
-  "dayLow": 50.5,
-  "volume": 250225,
+  "currentPrice": 50.2,
+  "previousClose": 51,
+  "dayHigh": 51.1,
+  "dayLow": 50.2,
+  "volume": 175742,
   "fiftyTwoWeekHigh": 54,
   "fiftyTwoWeekLow": 41.34,
   "prices": [
@@ -2457,7 +2457,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 50.6
+      "close": 50.2
+    },
+    {
+      "date": "2026-12-03",
+      "close": 50.2
     }
   ],
   "dividends": [
@@ -2502,17 +2506,17 @@
       "amount": 2.15
     }
   ],
-  "lastUpdated": "2026-12-02T13:29:08.684Z",
+  "lastUpdated": "2026-12-03T17:45:40.868Z",
   "fundamentals": {
-    "trailingPE": 13.638813,
-    "forwardPE": 8.86829,
-    "marketCap": 8234393600,
-    "dividendYield": 0.15640001,
-    "dividendRate": 8.41,
+    "trailingPE": 13.604336,
+    "forwardPE": 8.798185,
+    "marketCap": 8169299968,
+    "dividendYield": 0.1659,
+    "dividendRate": 8.33,
     "payoutRatio": 1.6875999,
     "beta": 0.716,
-    "priceToBook": 11.469656,
-    "enterpriseToEbitda": 93.739,
+    "priceToBook": 11.378986,
+    "enterpriseToEbitda": 87.773,
     "profitMargins": 0.35836,
     "returnOnEquity": 0.66963995,
     "revenueGrowth": null,

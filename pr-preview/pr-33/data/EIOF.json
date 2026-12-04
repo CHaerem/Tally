@@ -3,11 +3,11 @@
   "name": "EIDESVIK OFFSHORE",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 18.15,
-  "previousClose": 17.5,
-  "dayHigh": 18.2,
-  "dayLow": 18.15,
-  "volume": 1883,
+  "currentPrice": 18.2,
+  "previousClose": 18,
+  "dayHigh": 18,
+  "dayLow": 18,
+  "volume": 704,
   "fiftyTwoWeekHigh": 18.5,
   "fiftyTwoWeekLow": 12.25,
   "prices": [
@@ -10069,7 +10069,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 18.15
+      "close": 17.9
+    },
+    {
+      "date": "2026-12-03",
+      "close": 18.2
     }
   ],
   "dividends": [
@@ -10086,17 +10090,17 @@
       "amount": 0.2
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:38.339Z",
+  "lastUpdated": "2026-12-03T17:44:00.237Z",
   "fundamentals": {
-    "trailingPE": 20.39326,
-    "forwardPE": -3.962882,
-    "marketCap": 1324647552,
-    "dividendYield": 0.011,
+    "trailingPE": 20.222223,
+    "forwardPE": -3.9737995,
+    "marketCap": 1328296832,
+    "dividendYield": 0.0112,
     "dividendRate": 0.2,
     "payoutRatio": 0.2301,
     "beta": 0.242,
-    "priceToBook": 0.7985042,
-    "enterpriseToEbitda": 11.238,
+    "priceToBook": 0.80070394,
+    "enterpriseToEbitda": 11.168,
     "profitMargins": 0.08226,
     "returnOnEquity": 0.066750005,
     "revenueGrowth": -0.01,

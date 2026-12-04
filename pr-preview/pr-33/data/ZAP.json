@@ -3,11 +3,11 @@
   "name": "ZAPTEC ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 60.7,
-  "previousClose": 57,
-  "dayHigh": 61.5,
-  "dayLow": 59.5,
-  "volume": 217171,
+  "currentPrice": 64.7,
+  "previousClose": 57.3,
+  "dayHigh": 64.5,
+  "dayLow": 61.6,
+  "volume": 891929,
   "fiftyTwoWeekHigh": 66.1,
   "fiftyTwoWeekLow": 21.4,
   "prices": [
@@ -6197,7 +6197,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 60.7
+      "close": 59.9
+    },
+    {
+      "date": "2026-12-03",
+      "close": 64.7
     }
   ],
   "dividends": [
@@ -6206,17 +6210,17 @@
       "amount": 2
     }
   ],
-  "lastUpdated": "2026-12-02T13:29:27.071Z",
+  "lastUpdated": "2026-12-03T17:46:01.581Z",
   "fundamentals": {
-    "trailingPE": 35.91716,
-    "forwardPE": 22.432878,
-    "marketCap": 5306996736,
-    "dividendYield": 0.066599995,
+    "trailingPE": 39.93827,
+    "forwardPE": 22.867119,
+    "marketCap": 5656716288,
+    "dividendYield": 0.0668,
     "dividendRate": 4,
     "payoutRatio": 1.2353,
     "beta": 1.39,
-    "priceToBook": 8.0408,
-    "enterpriseToEbitda": 24.426,
+    "priceToBook": 8.570671,
+    "enterpriseToEbitda": 24.339,
     "profitMargins": 0.07439,
     "returnOnEquity": 0.2068,
     "revenueGrowth": 0.386,

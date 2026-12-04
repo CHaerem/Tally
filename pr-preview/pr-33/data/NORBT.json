@@ -3,11 +3,11 @@
   "name": "NORBIT",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 172.2,
-  "previousClose": 161.4,
-  "dayHigh": 173.6,
-  "dayLow": 171.8,
-  "volume": 76376,
+  "currentPrice": 181.6,
+  "previousClose": 163.6,
+  "dayHigh": 182,
+  "dayLow": 174,
+  "volume": 312251,
   "fiftyTwoWeekHigh": 244.8,
   "fiftyTwoWeekLow": 150.5,
   "prices": [
@@ -7513,7 +7513,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 172.2
+      "close": 173.2
+    },
+    {
+      "date": "2026-12-03",
+      "close": 181.6
     }
   ],
   "dividends": [
@@ -7558,17 +7562,17 @@
       "amount": 2
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:50.838Z",
+  "lastUpdated": "2026-12-03T17:44:13.766Z",
   "fundamentals": {
-    "trailingPE": 23.396738,
-    "forwardPE": 18.183737,
-    "marketCap": 11017553920,
-    "dividendYield": 0.0293,
+    "trailingPE": 24.507423,
+    "forwardPE": 19.176346,
+    "marketCap": 11618977792,
+    "dividendYield": 0.028900001,
     "dividendRate": 5,
     "payoutRatio": 0.6793,
     "beta": 0.478,
-    "priceToBook": 8.988881,
-    "enterpriseToEbitda": 16.427,
+    "priceToBook": 9.479564,
+    "enterpriseToEbitda": 16.65,
     "profitMargins": 0.15551,
     "returnOnEquity": 0.38028,
     "revenueGrowth": 0.339,

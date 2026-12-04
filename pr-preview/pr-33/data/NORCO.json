@@ -3,11 +3,11 @@
   "name": "NORCONSULT ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 36.3,
-  "previousClose": 35.7,
-  "dayHigh": 36.4,
-  "dayLow": 35.85,
-  "volume": 284599,
+  "currentPrice": 36.5,
+  "previousClose": 36.25,
+  "dayHigh": 36.55,
+  "dayLow": 36.2,
+  "volume": 275824,
   "fiftyTwoWeekHigh": 46.55,
   "fiftyTwoWeekLow": 33.7,
   "prices": [
@@ -3077,7 +3077,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 36.3
+      "close": 36.5
+    },
+    {
+      "date": "2026-12-03",
+      "close": 36.5
     }
   ],
   "dividends": [
@@ -3094,17 +3098,17 @@
       "amount": 1.8
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:51.216Z",
+  "lastUpdated": "2026-12-03T17:44:14.200Z",
   "fundamentals": {
-    "trailingPE": 19.105263,
-    "forwardPE": 13.163525,
-    "marketCap": 11327672320,
-    "dividendYield": 0.0499,
+    "trailingPE": 19.414894,
+    "forwardPE": 13.236051,
+    "marketCap": 11390084096,
+    "dividendYield": 0.0493,
     "dividendRate": 1.8,
     "payoutRatio": 0.9474,
     "beta": -0.068,
-    "priceToBook": 3.74729,
-    "enterpriseToEbitda": 12.991,
+    "priceToBook": 3.7679362,
+    "enterpriseToEbitda": 13.11,
     "profitMargins": 0.047280002,
     "returnOnEquity": 0.19962999,
     "revenueGrowth": 0.074,

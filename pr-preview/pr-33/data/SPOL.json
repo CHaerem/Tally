@@ -3,11 +3,11 @@
   "name": "SPAREBANK 1 ØSTLANDET",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 207.2,
-  "previousClose": 207,
-  "dayHigh": 208,
-  "dayLow": 206.4,
-  "volume": 11731,
+  "currentPrice": 205.65,
+  "previousClose": 206.8,
+  "dayHigh": 208.3,
+  "dayLow": 204,
+  "volume": 32753,
   "fiftyTwoWeekHigh": 215.7,
   "fiftyTwoWeekLow": 182.1,
   "prices": [
@@ -9529,7 +9529,11 @@
     },
     {
       "date": "2026-12-02",
-      "close": 207.2
+      "close": 207.8
+    },
+    {
+      "date": "2026-12-03",
+      "close": 205.65
     }
   ],
   "dividends": [
@@ -9574,16 +9578,16 @@
       "amount": 12.7
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:02.828Z",
+  "lastUpdated": "2026-12-03T17:44:26.880Z",
   "fundamentals": {
-    "trailingPE": 12.282157,
-    "forwardPE": 11.336342,
-    "marketCap": 28133984256,
+    "trailingPE": 12.190278,
+    "forwardPE": 11.251538,
+    "marketCap": 27923521536,
     "dividendYield": 0.061100002,
     "dividendRate": 12.7,
     "payoutRatio": 0.7528,
     "beta": 0.372,
-    "priceToBook": 1.09654,
+    "priceToBook": 1.0883371,
     "enterpriseToEbitda": null,
     "profitMargins": 0.46095002,
     "returnOnEquity": 0.12023,

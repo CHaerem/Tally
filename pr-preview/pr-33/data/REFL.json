@@ -3,13 +3,13 @@
   "name": "REFUELS N.V.",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 12.8,
-  "previousClose": 13.1,
+  "currentPrice": 12.2,
+  "previousClose": 13.4,
   "dayHigh": 12.8,
-  "dayLow": 12.6,
-  "volume": 111,
+  "dayLow": 12.2,
+  "volume": 145,
   "fiftyTwoWeekHigh": 22.4,
-  "fiftyTwoWeekLow": 12.5,
+  "fiftyTwoWeekLow": 12.2,
   "prices": [
     {
       "date": "2023-05-12",
@@ -3582,19 +3582,27 @@
     {
       "date": "2026-12-01",
       "close": 12.8
+    },
+    {
+      "date": "2026-12-02",
+      "close": 12.8
+    },
+    {
+      "date": "2026-12-03",
+      "close": 12.2
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-02T13:29:12.185Z",
+  "lastUpdated": "2026-12-03T17:45:44.652Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": -117.636246,
-    "marketCap": 773229824,
+    "forwardPE": -112.12205,
+    "marketCap": 736984640,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": null,
-    "priceToBook": 1.6324277,
+    "beta": -0.323,
+    "priceToBook": 1.6371081,
     "enterpriseToEbitda": null,
     "profitMargins": -1.50246,
     "returnOnEquity": -0.05165,
