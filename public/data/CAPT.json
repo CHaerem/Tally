@@ -3,11 +3,11 @@
   "name": "CAPITAL TANKERS CORP.",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 185.16,
-  "previousClose": 177.34,
-  "dayHigh": 190.18,
-  "dayLow": 184.5,
-  "volume": 170799,
+  "currentPrice": 183.94,
+  "previousClose": 180.9,
+  "dayHigh": 185.52,
+  "dayLow": 182.44,
+  "volume": 131220,
   "fiftyTwoWeekHigh": 215.95,
   "fiftyTwoWeekLow": 113,
   "prices": [
@@ -654,6 +654,10 @@
     {
       "date": "2026-12-03",
       "close": 185.16
+    },
+    {
+      "date": "2026-12-04",
+      "close": 183.94
     }
   ],
   "dividends": [
@@ -666,16 +670,16 @@
       "amount": 3
     }
   ],
-  "lastUpdated": "2026-12-03T17:44:46.135Z",
+  "lastUpdated": "2026-12-04T22:58:22.141Z",
   "fundamentals": {
-    "trailingPE": 33.788322,
-    "forwardPE": 5.828934,
-    "marketCap": 24754520064,
-    "dividendYield": 0.0186,
+    "trailingPE": 34,
+    "forwardPE": 5.7872486,
+    "marketCap": 24591415296,
+    "dividendYield": 0.0189,
     "dividendRate": 3.5,
     "payoutRatio": null,
     "beta": null,
-    "priceToBook": 1.2407882,
+    "priceToBook": 1.2326128,
     "enterpriseToEbitda": null,
     "profitMargins": null,
     "returnOnEquity": null,

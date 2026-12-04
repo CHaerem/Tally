@@ -3,11 +3,11 @@
   "name": "BW LPG",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 219.8,
-  "previousClose": 224.2,
-  "dayHigh": 221.8,
-  "dayLow": 215.8,
-  "volume": 455426,
+  "currentPrice": 219,
+  "previousClose": 225.6,
+  "dayHigh": 222.2,
+  "dayLow": 216.2,
+  "volume": 209461,
   "fiftyTwoWeekHigh": 255,
   "fiftyTwoWeekLow": 118.7,
   "prices": [
@@ -10074,6 +10074,10 @@
     {
       "date": "2026-12-03",
       "close": 219.8
+    },
+    {
+      "date": "2026-12-04",
+      "close": 219
     }
   ],
   "dividends": [
@@ -10198,17 +10202,17 @@
       "amount": 12.72
     }
   ],
-  "lastUpdated": "2026-12-03T17:43:45.454Z",
+  "lastUpdated": "2026-12-04T22:57:18.663Z",
   "fundamentals": {
-    "trailingPE": 7.7640414,
-    "forwardPE": 10.483983,
-    "marketCap": 33378213888,
-    "dividendYield": 0.1089,
-    "dividendRate": 24.91,
+    "trailingPE": 7.7357826,
+    "forwardPE": 10.445825,
+    "marketCap": 33256726528,
+    "dividendYield": 0.1527,
+    "dividendRate": 33.57,
     "payoutRatio": 0.5622,
-    "beta": 0.125,
-    "priceToBook": 1.8569683,
-    "enterpriseToEbitda": 36.361,
+    "beta": 0.143,
+    "priceToBook": 1.8502095,
+    "enterpriseToEbitda": 34.957,
     "profitMargins": 0.18853001,
     "returnOnEquity": 0.38365,
     "revenueGrowth": 0.197,

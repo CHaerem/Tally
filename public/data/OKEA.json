@@ -3,11 +3,11 @@
   "name": "OKEA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 46.5,
-  "previousClose": 48.7,
-  "dayHigh": 47.9,
-  "dayLow": 45.8,
-  "volume": 289341,
+  "currentPrice": 47.4,
+  "previousClose": 48.95,
+  "dayHigh": 48.05,
+  "dayLow": 46,
+  "volume": 339617,
   "fiftyTwoWeekHigh": 50.7,
   "fiftyTwoWeekLow": 20.6,
   "prices": [
@@ -7526,6 +7526,10 @@
     {
       "date": "2026-12-03",
       "close": 46.5
+    },
+    {
+      "date": "2026-12-04",
+      "close": 47.4
     }
   ],
   "dividends": [
@@ -7562,17 +7566,17 @@
       "amount": 2
     }
   ],
-  "lastUpdated": "2026-12-03T17:44:15.924Z",
+  "lastUpdated": "2026-12-04T22:57:50.838Z",
   "fundamentals": {
-    "trailingPE": 7.9896903,
-    "forwardPE": 4.9414206,
-    "marketCap": 4831831552,
-    "dividendYield": 0.0427,
+    "trailingPE": 8.200692,
+    "forwardPE": 5.134132,
+    "marketCap": 4925350912,
+    "dividendYield": 0.043,
     "dividendRate": 2,
     "payoutRatio": null,
-    "beta": -0.381,
-    "priceToBook": 3.6965594,
-    "enterpriseToEbitda": 8.758,
+    "beta": -0.361,
+    "priceToBook": 3.768106,
+    "enterpriseToEbitda": 8.701,
     "profitMargins": 0.0622,
     "returnOnEquity": 0.57587004,
     "revenueGrowth": 0.446,

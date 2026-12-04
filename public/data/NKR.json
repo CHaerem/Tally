@@ -3,11 +3,11 @@
   "name": "NEKKAR",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 22.1,
+  "currentPrice": 22,
   "previousClose": 21.5,
   "dayHigh": 22.3,
   "dayLow": 21.6,
-  "volume": 188050,
+  "volume": 141557,
   "fiftyTwoWeekHigh": 22.3,
   "fiftyTwoWeekLow": 11.4,
   "prices": [
@@ -10074,6 +10074,10 @@
     {
       "date": "2026-12-03",
       "close": 22.1
+    },
+    {
+      "date": "2026-12-04",
+      "close": 22
     }
   ],
   "dividends": [
@@ -10082,17 +10086,17 @@
       "amount": 4
     }
   ],
-  "lastUpdated": "2026-12-03T17:44:57.319Z",
+  "lastUpdated": "2026-12-04T22:58:34.332Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 14.874142,
-    "marketCap": 2239465472,
+    "forwardPE": 14.806838,
+    "marketCap": 2230982144,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.442,
-    "priceToBook": 7.4260755,
-    "enterpriseToEbitda": -2647.593,
+    "beta": 0.332,
+    "priceToBook": 7.3924727,
+    "enterpriseToEbitda": -2684.127,
     "profitMargins": -0.06257,
     "returnOnEquity": -0.08158,
     "revenueGrowth": null,

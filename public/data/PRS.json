@@ -3,11 +3,11 @@
   "name": "PROSAFE",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 4.09,
-  "previousClose": 3.84,
-  "dayHigh": 4.23,
-  "dayLow": 4.055,
-  "volume": 750958,
+  "currentPrice": 4,
+  "previousClose": 3.845,
+  "dayHigh": 4.08,
+  "dayLow": 3.93,
+  "volume": 1277168,
   "fiftyTwoWeekHigh": 6.4,
   "fiftyTwoWeekLow": 2.98,
   "prices": [
@@ -10074,20 +10074,24 @@
     {
       "date": "2026-12-03",
       "close": 4.09
+    },
+    {
+      "date": "2026-12-04",
+      "close": 4
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-03T17:44:58.880Z",
+  "lastUpdated": "2026-12-04T22:58:36.109Z",
   "fundamentals": {
-    "trailingPE": 0.65967745,
-    "forwardPE": 13.390392,
-    "marketCap": 1443122048,
+    "trailingPE": 0.64516133,
+    "forwardPE": 13.095737,
+    "marketCap": 1411366272,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.533,
-    "priceToBook": 1.3645647,
-    "enterpriseToEbitda": 32.437,
+    "beta": 0.57,
+    "priceToBook": 1.3345375,
+    "enterpriseToEbitda": 32.3,
     "profitMargins": -0.0623,
     "returnOnEquity": -0.10458,
     "revenueGrowth": -0.007,

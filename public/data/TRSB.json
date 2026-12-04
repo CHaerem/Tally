@@ -3,11 +3,11 @@
   "name": "Trøndelag Sparebank",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 101,
+  "currentPrice": 104.7,
   "previousClose": 105,
-  "dayHigh": 106,
-  "dayLow": 104.5,
-  "volume": 555,
+  "dayHigh": 104.96,
+  "dayLow": 104.96,
+  "volume": 13,
   "fiftyTwoWeekHigh": 119,
   "fiftyTwoWeekLow": 101,
   "prices": [
@@ -1966,6 +1966,14 @@
     {
       "date": "2026-12-02",
       "close": 101
+    },
+    {
+      "date": "2026-12-03",
+      "close": 101
+    },
+    {
+      "date": "2026-12-04",
+      "close": 104.7
     }
   ],
   "dividends": [
@@ -1978,16 +1986,16 @@
       "amount": 5
     }
   ],
-  "lastUpdated": "2026-12-03T17:45:57.353Z",
+  "lastUpdated": "2026-12-04T22:59:36.994Z",
   "fundamentals": {
-    "trailingPE": 14.245416,
-    "forwardPE": 14.225352,
-    "marketCap": 482259840,
+    "trailingPE": 14.767277,
+    "forwardPE": 14.746479,
+    "marketCap": 499926784,
     "dividendYield": 0.0495,
     "dividendRate": 5,
     "payoutRatio": 0.7053,
     "beta": null,
-    "priceToBook": 0.45119497,
+    "priceToBook": 0.4677239,
     "enterpriseToEbitda": null,
     "profitMargins": 0.113000005,
     "returnOnEquity": 0.03095,
