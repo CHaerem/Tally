@@ -3,11 +3,11 @@
   "name": "VISTIN PHARMA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 19.5,
-  "previousClose": 18.65,
-  "dayHigh": 19.5,
-  "dayLow": 19.5,
-  "volume": 18,
+  "currentPrice": 18.45,
+  "previousClose": 19.5,
+  "dayHigh": 18.7,
+  "dayLow": 18.4,
+  "volume": 9360,
   "fiftyTwoWeekHigh": 23.5,
   "fiftyTwoWeekLow": 17.7,
   "prices": [
@@ -10069,7 +10069,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 19.5
+      "close": 18.55
+    },
+    {
+      "date": "2026-12-03",
+      "close": 18.5
+    },
+    {
+      "date": "2026-12-04",
+      "close": 18.45
     }
   ],
   "dividends": [
@@ -10110,17 +10118,17 @@
       "amount": 0.5
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:07.199Z",
+  "lastUpdated": "2026-12-04T22:58:07.561Z",
   "fundamentals": {
-    "trailingPE": 13.829787,
+    "trailingPE": 13.273382,
     "forwardPE": null,
-    "marketCap": 864719552,
-    "dividendYield": 0.0519,
+    "marketCap": 818157760,
+    "dividendYield": 0.0541,
     "dividendRate": 1,
     "payoutRatio": 0.70419997,
-    "beta": 0.576,
-    "priceToBook": 2.6121902,
-    "enterpriseToEbitda": 8.88,
+    "beta": 0.549,
+    "priceToBook": 2.4715338,
+    "enterpriseToEbitda": 8.525,
     "profitMargins": 0.14513,
     "returnOnEquity": 0.19455,
     "revenueGrowth": -0.004,

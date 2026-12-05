@@ -3,11 +3,11 @@
   "name": "FLEKKEFJORD SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 113.48,
+  "currentPrice": 113,
   "previousClose": 115.02,
   "dayHigh": 113.48,
-  "dayLow": 113.48,
-  "volume": 200,
+  "dayLow": 113,
+  "volume": 1429,
   "fiftyTwoWeekHigh": 127.84,
   "fiftyTwoWeekLow": 111,
   "prices": [
@@ -2553,7 +2553,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 113.48
+      "close": 113
+    },
+    {
+      "date": "2026-12-03",
+      "close": 113
+    },
+    {
+      "date": "2026-12-04",
+      "close": 113
     }
   ],
   "dividends": [
@@ -2566,16 +2574,16 @@
       "amount": 6.4
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:26.864Z",
+  "lastUpdated": "2026-12-04T22:58:30.654Z",
   "fundamentals": {
-    "trailingPE": 1.3820485,
-    "forwardPE": 11.325349,
-    "marketCap": 167635152,
-    "dividendYield": 0.0556,
+    "trailingPE": 1.3762027,
+    "forwardPE": 11.277445,
+    "marketCap": 166926080,
+    "dividendYield": 0.056599997,
     "dividendRate": 6.4,
     "payoutRatio": 0.0779,
-    "beta": 0.214,
-    "priceToBook": 0.11708385,
+    "beta": 0.205,
+    "priceToBook": 0.11097657,
     "enterpriseToEbitda": null,
     "profitMargins": 0.36144,
     "returnOnEquity": 0.07576,

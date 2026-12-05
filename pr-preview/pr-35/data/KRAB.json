@@ -3,11 +3,11 @@
   "name": "KRAFT BANK ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 12.3,
-  "previousClose": 12.15,
-  "dayHigh": 12.3,
-  "dayLow": 12.05,
-  "volume": 1604,
+  "currentPrice": 12.4,
+  "previousClose": 12.4,
+  "dayHigh": 12.4,
+  "dayLow": 12.2,
+  "volume": 16410,
   "fiftyTwoWeekHigh": 15,
   "fiftyTwoWeekLow": 11,
   "prices": [
@@ -6017,7 +6017,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 12.3
+      "close": 12.25
+    },
+    {
+      "date": "2026-12-03",
+      "close": 12.2
+    },
+    {
+      "date": "2026-12-04",
+      "close": 12.4
     }
   ],
   "dividends": [
@@ -6042,16 +6050,16 @@
       "amount": 0.5
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:55.268Z",
+  "lastUpdated": "2026-12-04T22:59:03.908Z",
   "fundamentals": {
-    "trailingPE": 8.145696,
-    "forwardPE": 6.8333335,
-    "marketCap": 502768224,
+    "trailingPE": 8.211921,
+    "forwardPE": 6.888889,
+    "marketCap": 506855744,
     "dividendYield": 0.1033,
     "dividendRate": 1.26,
     "payoutRatio": 0.82989997,
-    "beta": 0.428,
-    "priceToBook": 1.0287721,
+    "beta": 0.418,
+    "priceToBook": 1.0371361,
     "enterpriseToEbitda": null,
     "profitMargins": 0.32918,
     "returnOnEquity": 0.13721,

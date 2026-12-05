@@ -3,11 +3,11 @@
   "name": "ELKEM",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 33.58,
-  "previousClose": 30.2,
-  "dayHigh": 33.76,
-  "dayLow": 32.86,
-  "volume": 617176,
+  "currentPrice": 33.2,
+  "previousClose": 32.62,
+  "dayHigh": 33.44,
+  "dayLow": 32.9,
+  "volume": 532642,
   "fiftyTwoWeekHigh": 37.66,
   "fiftyTwoWeekLow": 24.4,
   "prices": [
@@ -8737,7 +8737,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 33.58
+      "close": 33.12
+    },
+    {
+      "date": "2026-12-03",
+      "close": 33.56
+    },
+    {
+      "date": "2026-12-04",
+      "close": 33.2
     }
   ],
   "dividends": [
@@ -8766,17 +8774,17 @@
       "amount": 0.3
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:19.989Z",
+  "lastUpdated": "2026-12-04T22:57:11.930Z",
   "fundamentals": {
-    "trailingPE": 25.248121,
-    "forwardPE": 9.24221,
-    "marketCap": 12174349312,
+    "trailingPE": 24.77612,
+    "forwardPE": 9.137623,
+    "marketCap": 12036581376,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.976,
-    "priceToBook": 0.9472764,
-    "enterpriseToEbitda": 5.592,
+    "beta": 0.952,
+    "priceToBook": 0.93655676,
+    "enterpriseToEbitda": 5.68,
     "profitMargins": -0.03748,
     "returnOnEquity": 0.02625,
     "revenueGrowth": -0.025,

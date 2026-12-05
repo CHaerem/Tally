@@ -3,11 +3,11 @@
   "name": "SPAREBANK 1 ØSTLANDET",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 207.2,
-  "previousClose": 207,
-  "dayHigh": 208,
+  "currentPrice": 207.7,
+  "previousClose": 208.3,
+  "dayHigh": 208.8,
   "dayLow": 206.4,
-  "volume": 11731,
+  "volume": 43024,
   "fiftyTwoWeekHigh": 215.7,
   "fiftyTwoWeekLow": 182.1,
   "prices": [
@@ -9529,7 +9529,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 207.2
+      "close": 207.8
+    },
+    {
+      "date": "2026-12-03",
+      "close": 205.65
+    },
+    {
+      "date": "2026-12-04",
+      "close": 207.7
     }
   ],
   "dividends": [
@@ -9574,16 +9582,16 @@
       "amount": 12.7
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:02.828Z",
+  "lastUpdated": "2026-12-04T22:58:02.571Z",
   "fundamentals": {
-    "trailingPE": 12.282157,
-    "forwardPE": 11.336342,
-    "marketCap": 28133984256,
-    "dividendYield": 0.061100002,
+    "trailingPE": 12.311795,
+    "forwardPE": 11.363698,
+    "marketCap": 28201875456,
+    "dividendYield": 0.0618,
     "dividendRate": 12.7,
     "payoutRatio": 0.7528,
-    "beta": 0.372,
-    "priceToBook": 1.09654,
+    "beta": 0.356,
+    "priceToBook": 1.0991861,
     "enterpriseToEbitda": null,
     "profitMargins": 0.46095002,
     "returnOnEquity": 0.12023,

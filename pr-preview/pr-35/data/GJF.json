@@ -3,11 +3,11 @@
   "name": "GJENSIDIGE FORSIKRING",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 286.3,
-  "previousClose": 284.8,
-  "dayHigh": 288.2,
-  "dayLow": 285.4,
-  "volume": 48358,
+  "currentPrice": 290.2,
+  "previousClose": 281.8,
+  "dayHigh": 291.2,
+  "dayLow": 286.4,
+  "volume": 244216,
   "fiftyTwoWeekHigh": 303,
   "fiftyTwoWeekLow": 241.4,
   "prices": [
@@ -10069,7 +10069,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 286.3
+      "close": 286.4
+    },
+    {
+      "date": "2026-12-03",
+      "close": 285.6
+    },
+    {
+      "date": "2026-12-04",
+      "close": 290.2
     }
   ],
   "dividends": [
@@ -10122,17 +10130,17 @@
       "amount": 14.5
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:11.746Z",
+  "lastUpdated": "2026-12-04T22:57:01.933Z",
   "fundamentals": {
-    "trailingPE": 20.701372,
-    "forwardPE": 16.353178,
-    "marketCap": 143139717120,
-    "dividendYield": 0.0349,
+    "trailingPE": 20.98337,
+    "forwardPE": 16.575943,
+    "marketCap": null,
+    "dividendYield": 0.035,
     "dividendRate": 10,
     "payoutRatio": 0.72309995,
-    "beta": 0.192,
-    "priceToBook": 6.318693,
-    "enterpriseToEbitda": 7.039,
+    "beta": 0.164,
+    "priceToBook": 6.404767,
+    "enterpriseToEbitda": 7.009,
     "profitMargins": 0.15362,
     "returnOnEquity": 0.27165002,
     "revenueGrowth": -0.035,

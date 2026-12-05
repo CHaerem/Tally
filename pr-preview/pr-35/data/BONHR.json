@@ -3,11 +3,11 @@
   "name": "BONHEUR",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 293,
-  "previousClose": 280,
-  "dayHigh": 295.5,
-  "dayLow": 290,
-  "volume": 28326,
+  "currentPrice": 289,
+  "previousClose": 288,
+  "dayHigh": 290.5,
+  "dayLow": 288,
+  "volume": 23139,
   "fiftyTwoWeekHigh": 298.5,
   "fiftyTwoWeekLow": 214,
   "prices": [
@@ -10069,7 +10069,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 293
+      "close": 294.5
+    },
+    {
+      "date": "2026-12-03",
+      "close": 290
+    },
+    {
+      "date": "2026-12-04",
+      "close": 289
     }
   ],
   "dividends": [
@@ -10114,17 +10122,17 @@
       "amount": 7.3
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:34.512Z",
+  "lastUpdated": "2026-12-04T22:57:29.279Z",
   "fundamentals": {
-    "trailingPE": 11.757625,
-    "forwardPE": 8.629492,
-    "marketCap": 12461844480,
-    "dividendYield": 0.0251,
+    "trailingPE": 11.700404,
+    "forwardPE": 8.511683,
+    "marketCap": 12291717120,
+    "dividendYield": 0.0252,
     "dividendRate": 7.3,
     "payoutRatio": 0.2967,
-    "beta": 0.454,
-    "priceToBook": 1.3443204,
-    "enterpriseToEbitda": 4.337,
+    "beta": 0.418,
+    "priceToBook": 1.3259679,
+    "enterpriseToEbitda": 4.325,
     "profitMargins": 0.08409,
     "returnOnEquity": 0.1408,
     "revenueGrowth": 0.061,

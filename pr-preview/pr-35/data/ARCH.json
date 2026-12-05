@@ -3,11 +3,11 @@
   "name": "ARCHER",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 17.8,
-  "previousClose": 17.44,
-  "dayHigh": 17.98,
-  "dayLow": 17.32,
-  "volume": 138173,
+  "currentPrice": 17.4,
+  "previousClose": 17.46,
+  "dayHigh": 17.66,
+  "dayLow": 17.36,
+  "volume": 124252,
   "fiftyTwoWeekHigh": 30.25,
   "fiftyTwoWeekLow": 16.36,
   "prices": [
@@ -10069,7 +10069,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 17.8
+      "close": 17.76
+    },
+    {
+      "date": "2026-12-03",
+      "close": 17.6
+    },
+    {
+      "date": "2026-12-04",
+      "close": 17.4
     }
   ],
   "dividends": [
@@ -10098,17 +10106,17 @@
       "amount": 0.62
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:31.135Z",
+  "lastUpdated": "2026-12-04T22:57:25.352Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 4.0767593,
-    "marketCap": 1772995712,
+    "forwardPE": 3.985147,
+    "marketCap": 1733153152,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.395,
-    "priceToBook": 1.0840738,
-    "enterpriseToEbitda": 13.095,
+    "beta": 0.402,
+    "priceToBook": 1.0597125,
+    "enterpriseToEbitda": 13.229,
     "profitMargins": -0.02398,
     "returnOnEquity": -0.1137,
     "revenueGrowth": -0.123,

@@ -3,11 +3,11 @@
   "name": "SPAREBANK 1 SMN",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 219.7,
-  "previousClose": 220.3,
-  "dayHigh": 219.95,
-  "dayLow": 217.8,
-  "volume": 24642,
+  "currentPrice": 220.6,
+  "previousClose": 220.4,
+  "dayHigh": 222.1,
+  "dayLow": 217.95,
+  "volume": 107735,
   "fiftyTwoWeekHigh": 225.15,
   "fiftyTwoWeekLow": 184.68,
   "prices": [
@@ -10065,7 +10065,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 219.7
+      "close": 219.35
+    },
+    {
+      "date": "2026-12-03",
+      "close": 217.6
+    },
+    {
+      "date": "2026-12-04",
+      "close": 220.6
     }
   ],
   "dividends": [
@@ -10114,16 +10122,16 @@
       "amount": 13.5
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:57.598Z",
+  "lastUpdated": "2026-12-04T22:59:06.634Z",
   "fundamentals": {
-    "trailingPE": 12.475865,
-    "forwardPE": 11.044641,
-    "marketCap": 31683878912,
-    "dividendYield": 0.0619,
+    "trailingPE": 12.526973,
+    "forwardPE": 11.089886,
+    "marketCap": 31813672960,
+    "dividendYield": 0.062,
     "dividendRate": 13.5,
     "payoutRatio": 0.7662,
-    "beta": 0.383,
-    "priceToBook": 1.0852598,
+    "beta": 0.374,
+    "priceToBook": 1.0897056,
     "enterpriseToEbitda": null,
     "profitMargins": 0.46157002,
     "returnOnEquity": 0.12911001,

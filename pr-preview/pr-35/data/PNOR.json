@@ -3,11 +3,11 @@
   "name": "PETRONOR E&P ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 11.72,
-  "previousClose": 10.98,
-  "dayHigh": 12.1,
-  "dayLow": 11.68,
-  "volume": 78447,
+  "currentPrice": 11.74,
+  "previousClose": 12.16,
+  "dayHigh": 11.84,
+  "dayLow": 11.42,
+  "volume": 130132,
   "fiftyTwoWeekHigh": 18.58,
   "fiftyTwoWeekLow": 9.65,
   "prices": [
@@ -4797,7 +4797,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 11.72
+      "close": 11.64
+    },
+    {
+      "date": "2026-12-03",
+      "close": 11.58
+    },
+    {
+      "date": "2026-12-04",
+      "close": 11.74
     }
   ],
   "dividends": [
@@ -4814,17 +4822,17 @@
       "amount": 3.25
     }
   ],
-  "lastUpdated": "2026-12-02T13:29:09.472Z",
+  "lastUpdated": "2026-12-04T22:59:20.684Z",
   "fundamentals": {
-    "trailingPE": 3.2829132,
-    "forwardPE": 3.2375693,
-    "marketCap": 1668422272,
-    "dividendYield": 0.274,
+    "trailingPE": 3.2252746,
+    "forwardPE": 3.243094,
+    "marketCap": 1671269376,
+    "dividendYield": 0.2807,
     "dividendRate": 3.25,
     "payoutRatio": 0.84949994,
-    "beta": -0.396,
-    "priceToBook": 1.2031369,
-    "enterpriseToEbitda": 11.043,
+    "beta": -0.367,
+    "priceToBook": 1.2051901,
+    "enterpriseToEbitda": 10.774,
     "profitMargins": 0.24410999,
     "returnOnEquity": 0.40513,
     "revenueGrowth": 0.197,

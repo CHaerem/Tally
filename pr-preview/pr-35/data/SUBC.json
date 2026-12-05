@@ -3,13 +3,13 @@
   "name": "SUBSEA 7",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 377.6,
-  "previousClose": 335.4,
-  "dayHigh": 384.4,
-  "dayLow": 376.2,
-  "volume": 133916,
-  "fiftyTwoWeekHigh": 384.4,
-  "fiftyTwoWeekLow": 189,
+  "currentPrice": 376.6,
+  "previousClose": 355,
+  "dayHigh": 380.4,
+  "dayLow": 373.8,
+  "volume": 283654,
+  "fiftyTwoWeekHigh": 385,
+  "fiftyTwoWeekLow": 192.8,
   "prices": [
     {
       "date": "2016-11-28",
@@ -10069,7 +10069,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 377.6
+      "close": 383
+    },
+    {
+      "date": "2026-12-03",
+      "close": 381
+    },
+    {
+      "date": "2026-12-04",
+      "close": 376.6
     }
   ],
   "dividends": [
@@ -10118,17 +10126,17 @@
       "amount": 13
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:13.348Z",
+  "lastUpdated": "2026-12-04T22:57:03.892Z",
   "fundamentals": {
-    "trailingPE": 15.049821,
-    "forwardPE": 13.448572,
-    "marketCap": 112145973248,
-    "dividendYield": 0.051599998,
+    "trailingPE": 16.066553,
+    "forwardPE": 13.411704,
+    "marketCap": 111848972288,
+    "dividendYield": 0.0512,
     "dividendRate": 19.5,
     "payoutRatio": 0.7939,
-    "beta": 0.601,
-    "priceToBook": 2.5943568,
-    "enterpriseToEbitda": 70.757,
+    "beta": 0.572,
+    "priceToBook": 2.587486,
+    "enterpriseToEbitda": 71.322,
     "profitMargins": 0.0936,
     "returnOnEquity": 0.16184999,
     "revenueGrowth": 0.126,

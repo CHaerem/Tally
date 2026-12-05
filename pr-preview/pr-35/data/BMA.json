@@ -3,11 +3,11 @@
   "name": "BYGGMA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 23,
-  "previousClose": 23,
-  "dayHigh": 23,
-  "dayLow": 22,
-  "volume": 4590,
+  "currentPrice": 24,
+  "previousClose": 22.2,
+  "dayHigh": 23.8,
+  "dayLow": 23.4,
+  "volume": 4860,
   "fiftyTwoWeekHigh": 27.8,
   "fiftyTwoWeekLow": 12.1,
   "prices": [
@@ -10069,7 +10069,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 23
+      "close": 23.2
+    },
+    {
+      "date": "2026-12-03",
+      "close": 23.8
+    },
+    {
+      "date": "2026-12-04",
+      "close": 24
     }
   ],
   "dividends": [
@@ -10102,17 +10110,17 @@
       "amount": 1
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:33.726Z",
+  "lastUpdated": "2026-12-04T22:57:28.321Z",
   "fundamentals": {
-    "trailingPE": 33.333332,
+    "trailingPE": 32.876713,
     "forwardPE": null,
-    "marketCap": 1605843584,
+    "marketCap": 1675662848,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.53,
-    "priceToBook": 1.4947683,
-    "enterpriseToEbitda": 13.255,
+    "beta": 0.559,
+    "priceToBook": 1.5597582,
+    "enterpriseToEbitda": 13.996,
     "profitMargins": 0.02085,
     "returnOnEquity": 0.04559,
     "revenueGrowth": -0.027,

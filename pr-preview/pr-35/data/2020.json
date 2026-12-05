@@ -3,11 +3,11 @@
   "name": "2020 BULKERS",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 27.26,
-  "previousClose": 26.32,
-  "dayHigh": 27.26,
-  "dayLow": 18.21,
-  "volume": 1338335,
+  "currentPrice": 33,
+  "previousClose": 46.22,
+  "dayHigh": 43.5,
+  "dayLow": 30.96,
+  "volume": 1542705,
   "fiftyTwoWeekHigh": 147.9,
   "fiftyTwoWeekLow": 2.56,
   "prices": [
@@ -7449,7 +7449,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 27.26
+      "close": 28.3
+    },
+    {
+      "date": "2026-12-03",
+      "close": 45.4
+    },
+    {
+      "date": "2026-12-04",
+      "close": 33
     }
   ],
   "dividends": [
@@ -7746,17 +7754,17 @@
       "amount": 135.36
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:43.486Z",
+  "lastUpdated": "2026-12-04T22:58:50.046Z",
   "fundamentals": {
-    "trailingPE": 0.5790144,
+    "trailingPE": 0.23161146,
     "forwardPE": null,
-    "marketCap": 33465980928,
-    "dividendYield": 0.4754,
+    "marketCap": 40512741376,
+    "dividendYield": 0.2566,
     "dividendRate": 11.65,
     "payoutRatio": 0.1752,
-    "beta": -0.14,
-    "priceToBook": 11.066006,
-    "enterpriseToEbitda": 2.201,
+    "beta": -1.583,
+    "priceToBook": 13.396118,
+    "enterpriseToEbitda": 4.097,
     "profitMargins": 0.89132005,
     "returnOnEquity": 2.67484,
     "revenueGrowth": 1.109,

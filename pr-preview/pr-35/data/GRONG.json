@@ -3,11 +3,11 @@
   "name": "GRONG SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 174.5,
-  "previousClose": 177.98,
-  "dayHigh": 174.5,
-  "dayLow": 171.1,
-  "volume": 195,
+  "currentPrice": 175.68,
+  "previousClose": 174.98,
+  "dayHigh": 175.68,
+  "dayLow": 170.5,
+  "volume": 244,
   "fiftyTwoWeekHigh": 200,
   "fiftyTwoWeekLow": 157,
   "prices": [
@@ -9526,6 +9526,18 @@
     {
       "date": "2026-12-01",
       "close": 174.5
+    },
+    {
+      "date": "2026-12-02",
+      "close": 174.5
+    },
+    {
+      "date": "2026-12-03",
+      "close": 170.5
+    },
+    {
+      "date": "2026-12-04",
+      "close": 175.68
     }
   ],
   "dividends": [
@@ -9566,16 +9578,16 @@
       "amount": 11
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:46.059Z",
+  "lastUpdated": "2026-12-04T22:58:53.064Z",
   "fundamentals": {
-    "trailingPE": 8.345289,
-    "forwardPE": 10.343805,
-    "marketCap": 693196864,
-    "dividendYield": 0.063,
+    "trailingPE": 8.401721,
+    "forwardPE": 10.413752,
+    "marketCap": 697884352,
+    "dividendYield": 0.0645,
     "dividendRate": 11,
     "payoutRatio": 0.5261,
-    "beta": 0.24,
-    "priceToBook": 0.46112055,
+    "beta": 0.223,
+    "priceToBook": 0.4195814,
     "enterpriseToEbitda": null,
     "profitMargins": 0.46478,
     "returnOnEquity": 0.13059,

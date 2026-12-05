@@ -3,11 +3,11 @@
   "name": "NORWEGIAN AIR SHUTTLE",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 12.98,
-  "previousClose": 13.205,
-  "dayHigh": 13.16,
-  "dayLow": 12.91,
-  "volume": 1740740,
+  "currentPrice": 13.49,
+  "previousClose": 13.26,
+  "dayHigh": 13.7,
+  "dayLow": 13.43,
+  "volume": 5347621,
   "fiftyTwoWeekHigh": 18.075,
   "fiftyTwoWeekLow": 10.755,
   "prices": [
@@ -10069,7 +10069,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 12.98
+      "close": 13.06
+    },
+    {
+      "date": "2026-12-03",
+      "close": 13.29
+    },
+    {
+      "date": "2026-12-04",
+      "close": 13.49
     }
   ],
   "dividends": [
@@ -10082,17 +10090,17 @@
       "amount": 0.8
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:14.474Z",
+  "lastUpdated": "2026-12-04T22:57:05.250Z",
   "fundamentals": {
-    "trailingPE": 15.093022,
-    "forwardPE": 9.109795,
-    "marketCap": 13677410304,
-    "dividendYield": 0.061100002,
+    "trailingPE": 15.686046,
+    "forwardPE": 9.336674,
+    "marketCap": 14174343168,
+    "dividendYield": 0.0602,
     "dividendRate": 0.8,
     "payoutRatio": 0.96389997,
-    "beta": 1.047,
-    "priceToBook": 1.4834285,
-    "enterpriseToEbitda": 5.925,
+    "beta": 0.976,
+    "priceToBook": 1.5417143,
+    "enterpriseToEbitda": 5.988,
     "profitMargins": 0.02348,
     "returnOnEquity": 0.107259996,
     "revenueGrowth": 0.04,

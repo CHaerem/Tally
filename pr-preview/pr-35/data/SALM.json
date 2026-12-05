@@ -3,11 +3,11 @@
   "name": "SALMAR",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 584,
-  "previousClose": 587.5,
-  "dayHigh": 584,
-  "dayLow": 564,
-  "volume": 91735,
+  "currentPrice": 576.5,
+  "previousClose": 576.5,
+  "dayHigh": 578,
+  "dayLow": 569.5,
+  "volume": 325821,
   "fiftyTwoWeekHigh": 627,
   "fiftyTwoWeekLow": 448,
   "prices": [
@@ -10069,7 +10069,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 584
+      "close": 581
+    },
+    {
+      "date": "2026-12-03",
+      "close": 572
+    },
+    {
+      "date": "2026-12-04",
+      "close": 576.5
     }
   ],
   "dividends": [
@@ -10114,17 +10122,17 @@
       "amount": 10
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:12.142Z",
+  "lastUpdated": "2026-12-04T22:57:02.471Z",
   "fundamentals": {
-    "trailingPE": 24.67258,
-    "forwardPE": 16.483067,
-    "marketCap": 79095881728,
-    "dividendYield": 0.0178,
+    "trailingPE": 23.822313,
+    "forwardPE": 16.271383,
+    "marketCap": 78080098304,
+    "dividendYield": 0.0175,
     "dividendRate": 10,
     "payoutRatio": 0.4125,
-    "beta": 0.608,
-    "priceToBook": 4.211923,
-    "enterpriseToEbitda": 13.351,
+    "beta": 0.597,
+    "priceToBook": 4.1578317,
+    "enterpriseToEbitda": 13.534,
     "profitMargins": 0.10633001,
     "returnOnEquity": 0.16594,
     "revenueGrowth": 0.102,

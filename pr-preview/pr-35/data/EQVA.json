@@ -3,11 +3,11 @@
   "name": "EQVA ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 2.2,
-  "previousClose": 2.24,
-  "dayHigh": 2.24,
-  "dayLow": 2.05,
-  "volume": 17997,
+  "currentPrice": 2.18,
+  "previousClose": 2.18,
+  "dayHigh": 2.26,
+  "dayLow": 2.1,
+  "volume": 83174,
   "fiftyTwoWeekHigh": 4.35,
   "fiftyTwoWeekLow": 2.02,
   "prices": [
@@ -10069,7 +10069,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 2.2
+      "close": 2.15
+    },
+    {
+      "date": "2026-12-03",
+      "close": 2.15
+    },
+    {
+      "date": "2026-12-04",
+      "close": 2.18
     }
   ],
   "dividends": [
@@ -10078,17 +10086,17 @@
       "amount": 0.2
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:40.222Z",
+  "lastUpdated": "2026-12-04T22:57:36.186Z",
   "fundamentals": {
     "trailingPE": null,
     "forwardPE": null,
-    "marketCap": 195778016,
+    "marketCap": 193998224,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.638,
-    "priceToBook": 0.45463938,
-    "enterpriseToEbitda": 7.808,
+    "beta": 0.689,
+    "priceToBook": 0.4505063,
+    "enterpriseToEbitda": 7.713,
     "profitMargins": -0.02072,
     "returnOnEquity": -0.03974,
     "revenueGrowth": 0.063,
