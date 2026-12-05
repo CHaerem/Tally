@@ -3,11 +3,11 @@
   "name": "FRONTLINE PLC",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 478.6,
-  "previousClose": 468,
-  "dayHigh": 490.8,
-  "dayLow": 478.2,
-  "volume": 347722,
+  "currentPrice": 471.7,
+  "previousClose": 464.8,
+  "dayHigh": 478.8,
+  "dayLow": 455,
+  "volume": 681373,
   "fiftyTwoWeekHigh": 574.2,
   "fiftyTwoWeekLow": 207.1,
   "prices": [
@@ -10069,7 +10069,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 478.6
+      "close": 479.1
+    },
+    {
+      "date": "2026-12-03",
+      "close": 467.2
+    },
+    {
+      "date": "2026-12-04",
+      "close": 471.7
     }
   ],
   "dividends": [
@@ -10166,17 +10174,17 @@
       "amount": 33.45
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:13.756Z",
+  "lastUpdated": "2026-12-04T22:57:04.403Z",
   "fundamentals": {
-    "trailingPE": 5.0257273,
-    "forwardPE": 6.227516,
-    "marketCap": 106547322880,
-    "dividendYield": 0.1924,
-    "dividendRate": 93.71,
+    "trailingPE": 5.323327,
+    "forwardPE": 6.137734,
+    "marketCap": null,
+    "dividendYield": 0.2002,
+    "dividendRate": 93.51,
     "payoutRatio": 0.5742,
-    "beta": 0.175,
-    "priceToBook": 3.744725,
-    "enterpriseToEbitda": 53.461,
+    "beta": 0.238,
+    "priceToBook": 3.6907372,
+    "enterpriseToEbitda": 51.323,
     "profitMargins": 0.65169996,
     "returnOnEquity": 0.77861,
     "revenueGrowth": 1.129,

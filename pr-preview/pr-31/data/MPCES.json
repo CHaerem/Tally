@@ -3,11 +3,11 @@
   "name": "MPC ENERGY SOLUTIONS N.V.",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 1.54,
-  "previousClose": 1.525,
-  "dayHigh": 1.54,
+  "currentPrice": 1.5,
+  "previousClose": 1.53,
+  "dayHigh": 1.5,
   "dayLow": 1.5,
-  "volume": 1604,
+  "volume": 19706,
   "fiftyTwoWeekHigh": 14.6,
   "fiftyTwoWeekLow": 1.455,
   "prices": [
@@ -5909,7 +5909,15 @@
     },
     {
       "date": "2026-12-02",
+      "close": 1.5
+    },
+    {
+      "date": "2026-12-03",
       "close": 1.54
+    },
+    {
+      "date": "2026-12-04",
+      "close": 1.5
     }
   ],
   "dividends": [
@@ -5918,17 +5926,17 @@
       "amount": 12.19
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:58.718Z",
+  "lastUpdated": "2026-12-04T22:59:07.937Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": -3.2883003,
-    "marketCap": 34265000,
-    "dividendYield": 7.8120003,
+    "forwardPE": -3.20289,
+    "marketCap": 33375000,
+    "dividendYield": 7.9134,
     "dividendRate": 12.19,
     "payoutRatio": null,
-    "beta": 1.069,
-    "priceToBook": 0.2904859,
-    "enterpriseToEbitda": 25.425,
+    "beta": 1.107,
+    "priceToBook": 0.2829408,
+    "enterpriseToEbitda": 25.207,
     "profitMargins": -1.06768,
     "returnOnEquity": -0.21841998,
     "revenueGrowth": 0.813,

@@ -3,11 +3,11 @@
   "name": "SOFTWAREONE HOLDING",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 96,
-  "previousClose": 96.8,
-  "dayHigh": 96,
-  "dayLow": 94.3,
-  "volume": 3673,
+  "currentPrice": 97.6,
+  "previousClose": 95.8,
+  "dayHigh": 97.8,
+  "dayLow": 96.3,
+  "volume": 12455,
   "fiftyTwoWeekHigh": 116.78,
   "fiftyTwoWeekLow": 70.3,
   "prices": [
@@ -1445,7 +1445,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 96
+      "close": 94.8
+    },
+    {
+      "date": "2026-12-03",
+      "close": 95.7
+    },
+    {
+      "date": "2026-12-04",
+      "close": 97.6
     }
   ],
   "dividends": [
@@ -1454,17 +1462,17 @@
       "amount": 1.76
     }
   ],
-  "lastUpdated": "2026-12-02T13:29:21.447Z",
+  "lastUpdated": "2026-12-04T22:59:34.873Z",
   "fundamentals": {
-    "trailingPE": 43.835617,
+    "trailingPE": 43.377777,
     "forwardPE": null,
-    "marketCap": 20618715136,
-    "dividendYield": 0.0189,
+    "marketCap": 20962361344,
+    "dividendYield": 0.0185,
     "dividendRate": 1.77,
     "payoutRatio": 0.8333,
-    "beta": 1.185,
-    "priceToBook": 1.8406076,
-    "enterpriseToEbitda": 100.087,
+    "beta": 1.207,
+    "priceToBook": 1.8712844,
+    "enterpriseToEbitda": 102.066,
     "profitMargins": 0.02863,
     "returnOnEquity": 0.06102,
     "revenueGrowth": 0.682,

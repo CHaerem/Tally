@@ -3,11 +3,11 @@
   "name": "NORDIC FINANCIALS ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 1.12,
-  "previousClose": 1.08,
-  "dayHigh": 1.19,
-  "dayLow": 1.12,
-  "volume": 48806,
+  "currentPrice": 1.18,
+  "previousClose": 1.17,
+  "dayHigh": 1.18,
+  "dayLow": 1.14,
+  "volume": 39138,
   "fiftyTwoWeekHigh": 2.1,
   "fiftyTwoWeekLow": 1.07,
   "prices": [
@@ -10065,7 +10065,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 1.12
+      "close": 1.16
+    },
+    {
+      "date": "2026-12-03",
+      "close": 1.19
+    },
+    {
+      "date": "2026-12-04",
+      "close": 1.18
     }
   ],
   "dividends": [
@@ -10086,16 +10094,16 @@
       "amount": 12.23
     }
   ],
-  "lastUpdated": "2026-12-02T13:29:01.748Z",
+  "lastUpdated": "2026-12-04T22:59:11.594Z",
   "fundamentals": {
     "trailingPE": null,
     "forwardPE": null,
-    "marketCap": 22057336,
+    "marketCap": 23238978,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": -0.358,
-    "priceToBook": 0.76502734,
+    "beta": -0.328,
+    "priceToBook": 0.8060109,
     "enterpriseToEbitda": null,
     "profitMargins": -0.46595,
     "returnOnEquity": -0.10661,

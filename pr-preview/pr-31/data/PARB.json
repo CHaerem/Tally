@@ -3,11 +3,11 @@
   "name": "PARETO BANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 47.35,
-  "previousClose": 48.2,
-  "dayHigh": 47.5,
-  "dayLow": 46.85,
-  "volume": 72481,
+  "currentPrice": 48.15,
+  "previousClose": 47.5,
+  "dayHigh": 49.1,
+  "dayLow": 48.05,
+  "volume": 130732,
   "fiftyTwoWeekHigh": 91.6,
   "fiftyTwoWeekLow": 46.75,
   "prices": [
@@ -10069,7 +10069,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 47.35
+      "close": 47.65
+    },
+    {
+      "date": "2026-12-03",
+      "close": 48.4
+    },
+    {
+      "date": "2026-12-04",
+      "close": 48.15
     }
   ],
   "dividends": [
@@ -10114,16 +10122,16 @@
       "amount": 8
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:24.263Z",
+  "lastUpdated": "2026-12-04T22:57:17.158Z",
   "fundamentals": {
-    "trailingPE": 17.344322,
-    "forwardPE": 9.24662,
-    "marketCap": 3635647744,
-    "dividendYield": 0.17,
+    "trailingPE": 17.637363,
+    "forwardPE": 9.402846,
+    "marketCap": 3697073920,
+    "dividendYield": 0.16530001,
     "dividendRate": 8,
     "payoutRatio": 2.9197,
-    "beta": 0.425,
-    "priceToBook": 0.69435275,
+    "beta": 0.414,
+    "priceToBook": 0.7060842,
     "enterpriseToEbitda": null,
     "profitMargins": 0.47932997,
     "returnOnEquity": 0.048010003,

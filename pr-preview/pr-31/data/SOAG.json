@@ -3,11 +3,11 @@
   "name": "SPAREBANK 1 ØSTFOLD AKERSHUS",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 462.95,
-  "previousClose": 458.5,
-  "dayHigh": 462.95,
-  "dayLow": 462.95,
-  "volume": 16,
+  "currentPrice": 462,
+  "previousClose": 448.1,
+  "dayHigh": 460,
+  "dayLow": 454.95,
+  "volume": 6105,
   "fiftyTwoWeekHigh": 476.35,
   "fiftyTwoWeekLow": 420,
   "prices": [
@@ -10062,6 +10062,18 @@
     {
       "date": "2026-12-01",
       "close": 462.95
+    },
+    {
+      "date": "2026-12-02",
+      "close": 462.95
+    },
+    {
+      "date": "2026-12-03",
+      "close": 448.05
+    },
+    {
+      "date": "2026-12-04",
+      "close": 462
     }
   ],
   "dividends": [
@@ -10114,16 +10126,16 @@
       "amount": 24.5
     }
   ],
-  "lastUpdated": "2026-12-02T13:29:17.680Z",
+  "lastUpdated": "2026-12-04T22:59:30.402Z",
   "fundamentals": {
-    "trailingPE": 10.403371,
-    "forwardPE": 9.924965,
-    "marketCap": 5735150592,
-    "dividendYield": 0.0529,
+    "trailingPE": 10.405405,
+    "forwardPE": 9.904598,
+    "marketCap": 5723381760,
+    "dividendYield": 0.0547,
     "dividendRate": 24.5,
     "payoutRatio": 0.5344,
-    "beta": 0.098,
-    "priceToBook": 1.1548574,
+    "beta": 0.097,
+    "priceToBook": 1.1524875,
     "enterpriseToEbitda": null,
     "profitMargins": 0.44877997,
     "returnOnEquity": 0.11423001,

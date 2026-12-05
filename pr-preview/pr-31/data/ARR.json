@@ -3,11 +3,11 @@
   "name": "ARRIBATEC GROUP ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 5.14,
-  "previousClose": 4.33,
-  "dayHigh": 5.14,
-  "dayLow": 4.68,
-  "volume": 657571,
+  "currentPrice": 5.42,
+  "previousClose": 4.59,
+  "dayHigh": 5.44,
+  "dayLow": 4.9,
+  "volume": 708665,
   "fiftyTwoWeekHigh": 10.448,
   "fiftyTwoWeekLow": 4.19,
   "prices": [
@@ -10069,7 +10069,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 5.14
+      "close": 5
+    },
+    {
+      "date": "2026-12-03",
+      "close": 4.92
+    },
+    {
+      "date": "2026-12-04",
+      "close": 5.42
     }
   ],
   "dividends": [
@@ -10082,17 +10090,17 @@
       "amount": 1
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:14.922Z",
+  "lastUpdated": "2026-12-04T22:58:16.535Z",
   "fundamentals": {
-    "trailingPE": 12.849999,
-    "forwardPE": 7.1388884,
-    "marketCap": 339793632,
-    "dividendYield": 0.2132,
+    "trailingPE": 13.219513,
+    "forwardPE": 7.5277777,
+    "marketCap": 358303808,
+    "dividendYield": 0.2033,
     "dividendRate": 1,
     "payoutRatio": 2.5,
-    "beta": 1.227,
-    "priceToBook": 1.4198896,
-    "enterpriseToEbitda": 7.642,
+    "beta": 1.231,
+    "priceToBook": 1.4972377,
+    "enterpriseToEbitda": 8.012,
     "profitMargins": 0.04646,
     "returnOnEquity": 0.10055,
     "revenueGrowth": -0.041,
