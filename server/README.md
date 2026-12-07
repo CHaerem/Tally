@@ -41,7 +41,9 @@ lagret. Det er Tallys opprinnelige idé, nå på serveren.
       'https://finance.<tailnet>/ledger/import?format=nordnet-pdf&account=Nordnet%20ASK&dry_run=1'
   ```
   Uten `dry_run` lagres hendelsene. Samme fil to ganger gir ingen duplikater.
-  CSV-eksporten (`format=nordnet-csv`) virker på samme måte.
+  CSV-eksporten (`format=nordnet-csv`) virker på samme måte, og det samme
+  gjør sikkerhetskopien fra den gamle Tally-appen (`format=tally-json`), så
+  det som bare ligger i en nettleser, kan flyttes hjem.
 - **Navngi papirene:** `POST /ledger/instrument` (key = ISIN, symbol =
   Yahoo-symbolet, f.eks. `0P0000XXXX.IR` for et fond). Uten symbol er
   verdien ukjent, og det står som en advarsel.

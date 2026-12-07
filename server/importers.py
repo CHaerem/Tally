@@ -9,6 +9,7 @@ personnummer i eksporten blir aldri med.
                 transaksjonseksport (PDF med én seksjon per sluttseddel
                 eller kontanthendelse). Python har ingen PDF-leser i
                 standardbiblioteket, så teksten lages der fila er.
+  tally_json    sikkerhetskopien fra den gamle Tally-PWA-en (LedgerState v2).
   nordnet_csv   Nordnets CSV-eksport av transaksjoner og notaer (UTF-16,
                 tabulator). Formatet er Nordnets kjente, men IKKE prøvd mot
                 eierens egen fil ennå.
@@ -270,4 +271,49 @@ def nordnet_csv(data, account=None):
     return events, warnings
 
 
-IMPORTERS = {"nordnet-pdf": nordnet_pdf, "nordnet-csv": nordnet_csv}
+# --- Tally-PWA-en, sikkerhetskopien («Eksporter» i den gamle appen) -----------
+
+def tally_json(data, account=None):
+    """Den gamle PWA-ens hovedbok (LedgerState v2, tally-backup-*.json), så
+    det som bare finnes i en nettleser, kan flyttes hjem. Der er beløpet på
+    handler uten fortegn og kurtasjen egen; her er beløpet kontantbeløpet."""
+    import json
+    state = json.loads(data if isinstance(data, str) else _decode(data))
+    accounts = {a["id"]: a.get("name") or a["id"] for a in state.get("accounts", [])}
+    inst = {i["isin"]: i for i in state.get("instruments", [])}
+    events, warnings = [], []
+    for e in state.get("events", []):
+        t = e.get("type")
+        acct = account or accounts.get(e.get("accountId")) or "Tally"
+        i = inst.get(e.get("isin") or "", {})
+        ticker = i.get("ticker") or ""
+        ev = {"date": (e.get("date") or "")[:10], "account": acct, "isin": e.get("isin"),
+              "symbol": (ticker if "." in ticker else ticker + ".OL") if ticker else None,
+              "name": i.get("name"), "currency": "NOK", "source": "tally-pwa",
+              "ext_id": e.get("id"), "note": e.get("notes") or e.get("description")}
+        amount = float(e.get("amount") or 0)
+        fee = float(e.get("fee") or 0)
+        if t in ("TRADE_BUY", "TRADE_SELL"):
+            ev.update(type="BUY" if t == "TRADE_BUY" else "SELL", units=e.get("quantity"),
+                      price=e.get("pricePerShare"), fee=e.get("fee"),
+                      amount=-(amount + fee) if t == "TRADE_BUY" else amount - fee)
+        elif t == "DIVIDEND":
+            ev.update(type="DIVIDEND", amount=amount, units=e.get("quantity"))
+            if e.get("withholdingTax"):
+                events.append({**ev, "type": "TAX", "amount": -abs(float(e["withholdingTax"])),
+                               "ext_id": f"{e.get('id')}:skatt"})
+        elif t == "FEE":
+            ev.update(type="FEE", amount=-abs(amount), isin=None, symbol=None, name=None)
+        elif t in ("CASH_IN", "CASH_OUT"):
+            ev.update(type=t, amount=abs(amount) if t == "CASH_IN" else -abs(amount),
+                      isin=None, symbol=None, name=None)
+        else:
+            warnings.append(f"ukjent hendelsestype «{t}» ble hoppet over")
+            continue
+        if e.get("source") == "AUTO":
+            ev["note"] = (ev["note"] or "") + " (utbytte registrert automatisk av PWA-en)"
+        events.append(ev)
+    return events, warnings
+
+
+IMPORTERS = {"nordnet-pdf": nordnet_pdf, "nordnet-csv": nordnet_csv, "tally-json": tally_json}

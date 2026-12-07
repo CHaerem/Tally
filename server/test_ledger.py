@@ -221,6 +221,34 @@ class Nordnet(unittest.TestCase):
         self.assertEqual(events[0]["date"], "2026-03-02")
         self.assertTrue(any("UKJENT TYPE" in w for w in warnings))
 
+    def test_tally_pwa_sikkerhetskopi(self):
+        import json
+        state = {"version": 2, "accounts": [{"id": "a1", "name": "Min ASK", "type": "ASK"}],
+                 "instruments": [{"isin": "NO0000000001", "ticker": "AAA", "name": "Aksje A"},
+                                 {"isin": "NO0000000002", "ticker": "0P0000TEST.IR", "name": "Fond"}],
+                 "events": [
+                     {"id": "e1", "accountId": "a1", "date": "2025-01-02", "type": "TRADE_BUY",
+                      "isin": "NO0000000001", "quantity": 10, "pricePerShare": 100, "fee": 29,
+                      "amount": 1000, "source": "MANUAL"},
+                     {"id": "e2", "accountId": "a1", "date": "2025-02-02", "type": "TRADE_SELL",
+                      "isin": "NO0000000001", "quantity": 5, "pricePerShare": 120, "fee": 29,
+                      "amount": 600, "source": "MANUAL"},
+                     {"id": "e3", "accountId": "a1", "date": "2025-03-02", "type": "DIVIDEND",
+                      "isin": "NO0000000001", "quantity": 5, "perShare": 2, "amount": 10, "source": "AUTO"},
+                     {"id": "e4", "accountId": "a1", "date": "2025-01-01", "type": "TRADE_BUY",
+                      "isin": "NO0000000002", "quantity": 1, "pricePerShare": 50, "amount": 50,
+                      "source": "MANUAL"}]}
+        events, warnings = importers.tally_json(json.dumps(state))
+        self.assertEqual(warnings, [])
+        by = {e["ext_id"]: e for e in events}
+        self.assertEqual(by["e1"]["amount"], -1029)
+        self.assertEqual(by["e2"]["amount"], 571)
+        self.assertEqual(by["e1"]["symbol"], "AAA.OL")
+        self.assertEqual(by["e4"]["symbol"], "0P0000TEST.IR")
+        self.assertEqual(by["e1"]["account"], "Min ASK")
+        p = ledger.portfolio(events, {}, D)
+        self.assertEqual(p["realized"][0]["gain"], 571 - 514.5)
+
     def test_tall(self):
         self.assertEqual(importers.no_number("12 345,67"), 12345.67)
         self.assertEqual(importers.no_number("-99,99 NOK"), -99.99)
