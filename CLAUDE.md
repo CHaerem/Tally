@@ -8,6 +8,30 @@ This file provides guidance to Claude Code when working with this repository.
 
 The core value proposition: calculate historical investment returns more accurately than banks and brokers, based on real transaction data.
 
+## Direction (Dec 2026): Tally becomes the owner's whole finance service
+
+The owner decided on 7 Dec 2026 that Tally owns all of his personal finance
+tooling, not just the portfolio PWA. The server that reads his banks over
+PSD2 moved here from the Homelab repo as `server/` (Python, SQLite in a
+volume, runs in his homelab cluster; see `server/README.md`). The PWA below
+is the old client-only version; most of it will be rewritten, keeping the
+ideas: event-sourced ledger, XIRR, FIFO, dividends, VPS/CSV import and
+data-quality warnings.
+
+Rules that hold through the redesign:
+
+- **This repo is public. Code here, data never.** No real transactions,
+  balances, holdings, account numbers, names or exports in commits, issues
+  or PRs. Test data is invented. `scripts/data-guard.sh` runs in CI.
+- **Code computes, the agent interprets.** Numbers that must be the same
+  every time (summaries, returns, net worth) come from the server, not
+  from a model. The owner uses Tally mostly through Claude.
+- **Read-only towards banks.** Nothing may initiate payments or trades.
+- **No personal investment advice** in features or text; facts and
+  calculations only.
+- The server image is `ghcr.io/chaerem/tally:sha-<commit>`, built by
+  `.github/workflows/server.yml` on main. Homelab pins the tag.
+
 ## Development Commands
 
 ```bash

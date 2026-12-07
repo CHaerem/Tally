@@ -1,0 +1,1341 @@
+"""banksync: skrivebeskyttet innsyn i egne bankkontoer via PSD2 (Enable Banking).
+
+Eierens ønske 7. des. 2026: Claude skal ha varig oversikt over
+privatøkonomien uten å klikke rundt i nettbanken. PSD2 (kontoinformasjon,
+AIS) gir saldo og transaksjoner etter ett BankID-samtykke som varer opptil
+180 dager. Enable Banking er aggregatoren: én API for de norske bankene,
+gratis i «begrenset modus» der bare egne, koblede kontoer kan leses.
+
+Tjenesten kan bare LESE. AIS-samtykket gir ingen betalingsrett, og koden
+kaller aldri betalingsendepunktene.
+
+Alt som er personlig, bor i volumet (DATA_DIR), aldri i repoet:
+
+  key.pem / cert.pem  nøkkelparet appen signerer med. Lages ved første
+                      start; den offentlige halvdelen limes inn hos Enable
+                      Banking, den private forlater aldri volumet.
+  config.json         app-ID-en og samtykkene (session_id, bank, utløp).
+  finance.db          SQLite: kontoer, saldoer over tid og transaksjoner.
+
+Flatene (server-rendret HTML uten JavaScript, og JSON for agenter):
+
+  GET  /                 status, oppsett og «koble til bank»
+  POST /app-id           lagre app-ID-en fra Enable Banking
+  POST /connect          start BankID-samtykke for en bank
+  GET  /callback         Enable Banking sender brukeren hit etter BankID
+  POST /fetch            hent nå
+  POST /forget           glem et samtykke (og trekk det tilbake hos banken)
+  POST /holding          legg inn en verdi PSD2 ikke dekker (fond, pensjon,
+                         lån) som ikke regnes ut, f.eks. bolig og bil
+  POST /holding/delete   fjern en feilført verdi (date, source, kind)
+  POST /position         andeler i et fond eller en aksje (source, kind,
+                         symbol, units, monthly: fast innskudd i kr per
+                         måned); verdien regnes ut daglig
+  POST /loan             et lån med nedbetalingsplan (source, kind, balance,
+                         date, rate, payment, fee, method); restgjelden
+                         regnes ut daglig
+  POST /position/delete, /loan/delete   fjern (source, kind)
+  POST /value            verdsett nå
+  POST /rule             kategoriregel (pattern, category, field: any,
+                         counterparty eller text, priority, note)
+  POST /rule/delete      (id)
+  POST /category         kategoriens type (name, type: forbruk, inntekt,
+                         sparing, overføring)
+  POST /override         kategori for én transaksjon (account, id, category;
+                         tom category fjerner den)
+  POST /fact             husstandsfakta (key, value, note; tom value fjerner)
+  GET  /api/status       samtykker, utløp og siste henting
+  GET  /api/accounts     kontoene med siste saldo
+  GET  /api/balances     saldohistorikk (?account=, ?from=)
+  GET  /api/transactions transaksjoner (?account=, ?from=, ?to=, ?raw=1 tar
+                         med bankens eget svar, f.eks. transaksjonskoder)
+  GET  /api/holdings     verdiene utenfor PSD2, utregnet og innlagt (?from=)
+  GET  /api/positions    andelene som verdsettes automatisk
+  GET  /api/loans        lånene som nedbetales automatisk
+  GET  /api/summary      månedssammendrag (?month=ÅÅÅÅ-MM): inntekt, forbruk,
+                         sparing og overføringer per kategori, med
+                         transaksjonene bak hvert tall
+  GET  /api/transactions/categorized   som /api/transactions, med kategori
+                         og hvorfor (regel, overstyring, egen overføring)
+  GET  /api/recurring    faste trekk: mottaker, månedlig/årlig, siste beløp,
+                         endring i prosent, neste ventet og status
+                         (aktiv, uteblitt, avsluttet)
+  GET  /api/anomalies    avvik i en måned (?month=): doble trekk, gebyrer,
+                         uvanlig store kjøp og nye mottakere
+  GET  /api/networth     formuen ved hvert månedsskifte (?from=), med delene
+  GET  /api/rules, /api/categories, /api/overrides, /api/facts
+  GET  /api/events       hendelsesloggen: hvem endret hva (?from=)
+  GET  /api/setup        det som ikke er hemmelig ved oppsettet: offentlig
+                         nøkkel, redirect-URL og om app-ID-en er satt, så en
+                         agent kan registrere appen hos Enable Banking
+  GET  /healthz          grønn så lenge prosessen svarer
+
+Verdsetting (eieren, 7. des. 2026: «trenger jo ikke så ofte oppdatering»):
+fond og aksjer er andeler × siste kurs fra Yahoo Finance (chart v8, uten
+nøkkel), lån er restgjeld rullet fram etter nedbetalingsplanen. Hver dag
+skrives resultatet som en rad i holdings, så historikken bygger seg selv.
+Den manuelle runden trengs da bare ved kjøp, salg og den årlige kontrollen
+mot skattemeldingen. Hvilke papirer og lån som finnes, står i volumet,
+aldri i koden.
+
+Henting skjer én gang i døgnet (FETCH_HOUR, lokal tid) og ved oppstart hvis
+forrige er over et døgn gammel. PSD2 tillater bare fire bakgrunnskall per
+konto i døgnet, så oftere er ikke et alternativ.
+"""
+
+import datetime as dt
+import hashlib
+import html
+import json
+import os
+import re
+import secrets
+import sqlite3
+import sys
+import threading
+import time
+import traceback
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from zoneinfo import ZoneInfo
+
+import jwt
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import NameOID
+
+API = os.environ.get("ENABLE_BANKING_API", "https://api.enablebanking.com")
+DATA = os.environ.get("DATA_DIR", "/data")
+PORT = int(os.environ.get("PORT", "8080"))
+COUNTRY = os.environ.get("COUNTRY", "NO")
+FETCH_HOUR = int(os.environ.get("FETCH_HOUR", "6"))
+TZ = ZoneInfo(os.environ.get("TZ", "Europe/Oslo"))
+# Første henting går så langt tilbake banken vil gi; deretter overlapper
+# hver henting de siste dagene, fordi reserverte transaksjoner bokføres
+# senere og kan endre seg.
+HISTORY_DAYS = int(os.environ.get("HISTORY_DAYS", "730"))
+OVERLAP_DAYS = 10
+
+lock = threading.Lock()
+
+
+# --- lagring -----------------------------------------------------------------
+
+
+def path(name):
+    return os.path.join(DATA, name)
+
+
+def load_config():
+    try:
+        with open(path("config.json")) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {"app_id": "", "sessions": [], "pending": {}}
+
+
+def save_config(cfg):
+    tmp = path("config.json.tmp")
+    with open(tmp, "w") as f:
+        json.dump(cfg, f, indent=2)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path("config.json"))
+
+
+def db():
+    con = sqlite3.connect(path("finance.db"))
+    con.row_factory = sqlite3.Row
+    con.executescript(
+        """
+        -- `key` er kontoens varige nøkkel (account_key). `uid` er Enable
+        -- Bankings id i gjeldende samtykke, og den byttes ved hver fornyelse.
+        CREATE TABLE IF NOT EXISTS accounts (
+            key TEXT PRIMARY KEY, uid TEXT, session_id TEXT, bank TEXT, name TEXT,
+            iban TEXT, currency TEXT, product TEXT, raw TEXT);
+        CREATE TABLE IF NOT EXISTS balances (
+            account TEXT, fetched_at TEXT, balance_type TEXT, amount REAL,
+            currency TEXT, reference_date TEXT,
+            PRIMARY KEY (account, fetched_at, balance_type));
+        CREATE TABLE IF NOT EXISTS transactions (
+            account TEXT, id TEXT, booking_date TEXT, value_date TEXT,
+            amount REAL, currency TEXT, status TEXT, counterparty TEXT,
+            text TEXT, raw TEXT, first_seen TEXT,
+            PRIMARY KEY (account, id));
+        CREATE INDEX IF NOT EXISTS tx_date ON transactions (booking_date);
+        CREATE TABLE IF NOT EXISTS holdings (
+            date TEXT, source TEXT, kind TEXT, value REAL, currency TEXT,
+            note TEXT, entered_at TEXT,
+            PRIMARY KEY (date, source, kind));
+        -- Grunnlaget for den daglige verdsettingen (value_all). `symbol` er
+        -- Yahoo-symbolet, f.eks. 0P000134K7.IR for et fond.
+        CREATE TABLE IF NOT EXISTS positions (
+            source TEXT, kind TEXT, symbol TEXT, units REAL, note TEXT,
+            updated_at TEXT, PRIMARY KEY (source, kind));
+        -- `balance` er restgjelden (positiv) dagen etter terminen på `date`.
+        -- `payment` er hele terminbeløpet, `fee` gebyret i det. Annuitet:
+        -- avdraget er payment - fee - renter. Serie: payment - fee er avdraget.
+        CREATE TABLE IF NOT EXISTS loans (
+            source TEXT, kind TEXT, balance REAL, date TEXT, rate REAL,
+            payment REAL, fee REAL, method TEXT, note TEXT, updated_at TEXT,
+            PRIMARY KEY (source, kind));
+        -- Kategoriene og hva slags penger de er. `type` er forbruk, inntekt,
+        -- sparing eller overføring; bare forbruk og inntekt telles som det.
+        CREATE TABLE IF NOT EXISTS categories (name TEXT PRIMARY KEY, type TEXT);
+        -- Regler: et regulært uttrykk (uten hensyn til store og små bokstaver)
+        -- mot `field`: counterparty, text eller begge (any). Lavest `priority`
+        -- vinner, så en smal regel kan gå foran en bred. Storebrand og DNB
+        -- fyller nesten aldri ut motparten; teksten er det sikre feltet.
+        CREATE TABLE IF NOT EXISTS rules (
+            id INTEGER PRIMARY KEY, pattern TEXT, category TEXT, priority INTEGER,
+            note TEXT, created_by TEXT, created_at TEXT, field TEXT DEFAULT 'any');
+        -- Kategori satt for én transaksjon; går foran reglene.
+        CREATE TABLE IF NOT EXISTS overrides (
+            account TEXT, id TEXT, category TEXT, note TEXT, created_by TEXT,
+            created_at TEXT, PRIMARY KEY (account, id));
+        -- Husstandsfakta som alle analyser skal bruke likt, f.eks.
+        -- eierandel i boligen eller hvordan et lån er delt.
+        CREATE TABLE IF NOT EXISTS facts (
+            key TEXT PRIMARY KEY, value TEXT, note TEXT, updated_by TEXT, updated_at TEXT);
+        -- Alt som endres gjennom skjemaene og API-et, med hvem som gjorde det.
+        -- Bare tillegg: en angring er en ny hendelse, ikke en sletting.
+        CREATE TABLE IF NOT EXISTS events (
+            at TEXT, actor TEXT, action TEXT, payload TEXT);
+        """
+    )
+    # Kolonner lagt til etter at tabellen fantes i volumet (CREATE TABLE IF
+    # NOT EXISTS endrer ikke en eksisterende tabell).
+    cols = {r[1] for r in con.execute("PRAGMA table_info(positions)")}
+    if "monthly" not in cols:
+        # Fast månedlig innskudd i kroner (f.eks. arbeidsgivers pensjonsinnskudd).
+        # Regnes om til andeler med dagens kurs for hver måned siden andelene
+        # sist ble lagt inn, så verdien ikke sakker etter mellom årsrundene.
+        con.execute("ALTER TABLE positions ADD COLUMN monthly REAL DEFAULT 0")
+    return con
+
+
+def log_event(con, actor, action, payload):
+    con.execute("INSERT INTO events VALUES (?,?,?,?)",
+                (dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), actor, action,
+                 json.dumps(payload, ensure_ascii=False)))
+
+
+def delete_holding(date, source, kind):
+    """Fjern én rad fra holdings, f.eks. en feilført verdi.
+
+    Bare rader lagt inn for hånd kan slettes; PSD2-dataene er urørt."""
+    con = db()
+    n = con.execute("DELETE FROM holdings WHERE date = ? AND source = ? AND kind = ?",
+                    (date, source, kind)).rowcount
+    con.commit()
+    con.close()
+    return n
+
+
+def ensure_keys():
+    """Lager nøkkelparet ved første start. Enable Banking godtar at vi gir
+    bare den offentlige halvdelen, så den private lages her og blir her."""
+    if os.path.exists(path("key.pem")):
+        return
+    key = rsa.generate_private_key(public_exponent=65537, key_size=4096)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "banksync")])
+    now = dt.datetime.now(dt.timezone.utc)
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - dt.timedelta(days=1))
+        .not_valid_after(now + dt.timedelta(days=3650))
+        .sign(key, hashes.SHA256())
+    )
+    with open(path("key.pem.tmp"), "wb") as f:
+        f.write(
+            key.private_bytes(
+                serialization.Encoding.PEM,
+                serialization.PrivateFormat.PKCS8,
+                serialization.NoEncryption(),
+            )
+        )
+    os.chmod(path("key.pem.tmp"), 0o600)
+    with open(path("cert.pem"), "wb") as f:
+        f.write(cert.public_bytes(serialization.Encoding.PEM))
+    with open(path("public.pem"), "wb") as f:
+        f.write(
+            key.public_key().public_bytes(
+                serialization.Encoding.PEM,
+                serialization.PublicFormat.SubjectPublicKeyInfo,
+            )
+        )
+    os.replace(path("key.pem.tmp"), path("key.pem"))
+
+
+# --- kategorier ---------------------------------------------------------------
+
+CATEGORY_TYPES = ("forbruk", "inntekt", "sparing", "overføring")
+# Hvor langt fra hverandre to bokføringer av samme overføring kan ligge.
+TRANSFER_DAYS = 3
+
+
+def own_transfers(txs):
+    """Par av transaksjoner mellom to av eierens egne kontoer: samme beløp med
+    motsatt fortegn innen TRANSFER_DAYS dager. Det fanger overføringer og
+    innbetaling av en koblet kredittkortregning, som ellers ville blitt telt
+    som forbruk to ganger (først kjøpene, så regningen). Gir et sett med
+    (account, id)."""
+    by_amount = {}
+    for t in txs:
+        by_amount.setdefault(round(abs(t["amount"]), 2), []).append(t)
+    pairs = set()
+    for group in by_amount.values():
+        out = sorted((t for t in group if t["amount"] < 0), key=lambda t: t["booking_date"] or "")
+        inn = sorted((t for t in group if t["amount"] > 0), key=lambda t: t["booking_date"] or "")
+        used = set()
+        for o in out:
+            for i in inn:
+                key = (i["account"], i["id"])
+                if key in used or i["account"] == o["account"]:
+                    continue
+                if not (o["booking_date"] and i["booking_date"]):
+                    continue
+                gap = abs((dt.date.fromisoformat(o["booking_date"])
+                           - dt.date.fromisoformat(i["booking_date"])).days)
+                if gap <= TRANSFER_DAYS:
+                    used.add(key)
+                    pairs.add((o["account"], o["id"]))
+                    pairs.add(key)
+                    break
+    return pairs
+
+
+def categorize(con, txs):
+    """Kategori for hver transaksjon, og hvorfor: en overstyring, en regel
+    eller en egen overføring. Regnes ut på nytt hver gang, så en ny regel
+    gjelder hele historikken likt. Endrer `txs` (dicts) på stedet."""
+    rules = [(re.compile(r["pattern"], re.I), r) for r in
+             con.execute("SELECT * FROM rules ORDER BY priority, id").fetchall()]
+    over = {(r["account"], r["id"]): r["category"] for r in con.execute("SELECT * FROM overrides")}
+    types = {r["name"]: r["type"] for r in con.execute("SELECT * FROM categories")}
+    transfers = own_transfers(txs)
+    for t in txs:
+        key = (t["account"], t["id"])
+        cat, why = None, None
+        if key in over:
+            cat, why = over[key], "overstyrt"
+        elif key in transfers:
+            cat, why = "Egen overføring", "egen overføring"
+        else:
+            fields = {"counterparty": t.get("counterparty") or "", "text": t.get("text") or ""}
+            fields["any"] = f"{fields['counterparty']} {fields['text']}"
+            for rx, r in rules:
+                if rx.search(fields.get(r["field"] or "any", fields["any"])):
+                    cat, why = r["category"], f"regel {r['id']}"
+                    break
+        t["category"] = cat
+        t["category_reason"] = why
+        t["category_type"] = ("overføring" if why == "egen overføring"
+                              else types.get(cat, "inntekt" if t["amount"] > 0 else "forbruk"))
+    return txs
+
+
+def load_transactions(con, start="", end="9999"):
+    rows = con.execute(
+        """SELECT account, id, booking_date, value_date, amount, currency, status, counterparty, text
+           FROM transactions WHERE booking_date >= ? AND booking_date <= ?
+           ORDER BY booking_date DESC""", (start, end)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def month_summary(con, month):
+    """Ferdig regnet månedssammendrag: inntekt, forbruk og sparing per
+    kategori, med transaksjonene bak hvert tall, så svaret kan spores.
+    Overføringene i måneden matches mot et vindu rundt den, så et par som
+    krysser månedsskiftet ikke blir forbruk."""
+    first = dt.date.fromisoformat(month + "-01")
+    last = (first.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
+    pad = dt.timedelta(days=TRANSFER_DAYS)
+    txs = categorize(con, load_transactions(con, (first - pad).isoformat(), (last + pad).isoformat()))
+    txs = [t for t in txs if first.isoformat() <= (t["booking_date"] or "") <= last.isoformat()]
+    out = {"month": month, "totals": {k: 0.0 for k in CATEGORY_TYPES}, "categories": {},
+           "uncategorized": []}
+    for t in txs:
+        typ = t["category_type"]
+        out["totals"][typ] = round(out["totals"][typ] + t["amount"], 2)
+        name = t["category"] or ("Ukategorisert inn" if t["amount"] > 0 else "Ukategorisert")
+        c = out["categories"].setdefault(name, {"type": typ, "sum": 0.0, "count": 0, "transactions": []})
+        c["sum"] = round(c["sum"] + t["amount"], 2)
+        c["count"] += 1
+        c["transactions"].append([t["account"], t["id"]])
+        if t["category"] is None:
+            out["uncategorized"].append({k: t[k] for k in ("account", "id", "booking_date", "amount",
+                                                           "counterparty", "text")})
+    out["totals"]["netto"] = round(out["totals"]["inntekt"] + out["totals"]["forbruk"], 2)
+    return out
+
+
+# --- faste trekk, avvik og formue ---------------------------------------------
+
+_NOISE = re.compile(r"notanr.*|betalingsdato.*|kurs [\d.,]+.*|\b(usd|eur|sek|nok)\b.*|[\d*#.,:/-]+")
+
+
+def merchant_key(t):
+    """Et stabilt navn på mottakeren, så samme abonnement kjennes igjen fra
+    måned til måned: tekst uten notanr, datoer, beløp og sifre."""
+    raw = (t.get("text") or t.get("counterparty") or "").lower()
+    words = _NOISE.sub(" ", raw).split()
+    return " ".join(words[:4])
+
+
+def recurring(con, today=None):
+    """Faste trekk funnet i historikken: samme mottaker i minst tre ulike
+    måneder med jevnt mellomrom (månedlig), eller to ganger med et år
+    imellom (årlig). Gir siste beløp, endring mot før og når neste ventes,
+    så en prisøkning eller et trekk som uteble kan meldes."""
+    today = today or dt.datetime.now(TZ).date()
+    start = (today - dt.timedelta(days=800)).isoformat()  # årlige trekk trenger over ett år
+    txs = categorize(con, load_transactions(con, start))
+    groups = {}
+    for t in txs:
+        if t["amount"] >= 0 or t["category_type"] == "overføring" or not t["booking_date"]:
+            continue
+        k = merchant_key(t)
+        if k:
+            groups.setdefault(k, []).append(t)
+    out = []
+    for k, ts in groups.items():
+        ts.sort(key=lambda t: t["booking_date"])
+        days = [dt.date.fromisoformat(t["booking_date"]) for t in ts]
+        months = {d.strftime("%Y-%m") for d in days}
+        gaps = [(b - a).days for a, b in zip(days, days[1:])]
+        cadence = None
+        if len(months) >= 3 and gaps and sorted(gaps)[len(gaps) // 2] in range(25, 36):
+            cadence, every = "månedlig", 30
+        elif len(ts) >= 2 and any(330 <= g <= 400 for g in gaps):
+            cadence, every = "årlig", 365
+        if not cadence:
+            continue
+        last = ts[-1]
+        before = sorted(abs(t["amount"]) for t in ts[:-1])
+        typical = before[len(before) // 2] if before else abs(last["amount"])
+        expected = days[-1] + dt.timedelta(days=every)
+        out.append({
+            "merchant": k, "cadence": cadence, "count": len(ts), "category": last["category"],
+            "last_date": last["booking_date"], "last_amount": last["amount"],
+            "typical_amount": -typical,
+            "change_pct": round((abs(last["amount"]) - typical) / typical * 100, 1) if typical else 0,
+            "next_expected": expected.isoformat(),
+            # Uteblitt: over ti dager på overtid. Over 60 dager: trolig sagt opp.
+            "status": ("avsluttet" if (today - expected).days > 60
+                       else "uteblitt" if (today - expected).days > 10 else "aktiv"),
+            "transactions": [[t["account"], t["id"]] for t in ts],
+        })
+    return sorted(out, key=lambda r: r["last_amount"])
+
+
+FEE = re.compile(r"gebyr|\bfee\b|purre|forsinkelsesrente|termingebyr|årsavgift", re.I)
+
+
+def anomalies(con, month):
+    """Det en månedssjekk bør nevne: doble trekk (samme konto, beløp og
+    mottaker innen to dager), gebyrer, uvanlig store kjøp (over 95-persentilen
+    for de siste tolv månedene) og nye mottakere med beløp over medianen."""
+    first = dt.date.fromisoformat(month + "-01")
+    last = (first.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
+    txs = categorize(con, load_transactions(con, (first - dt.timedelta(days=365)).isoformat(),
+                                            (last + dt.timedelta(days=TRANSFER_DAYS)).isoformat()))
+    spend = [t for t in txs if t["amount"] < 0 and t["category_type"] in ("forbruk", None)]
+    now = [t for t in spend if first.isoformat() <= t["booking_date"] <= last.isoformat()]
+    earlier = [t for t in spend if t["booking_date"] < first.isoformat()]
+    amounts = sorted(abs(t["amount"]) for t in earlier) or [0]
+    p95 = amounts[int(len(amounts) * 0.95) - 1 if len(amounts) > 1 else 0]
+    median = amounts[len(amounts) // 2]
+    seen = {merchant_key(t) for t in earlier}
+
+    def brief(t, why):
+        return {"why": why, "account": t["account"], "id": t["id"], "booking_date": t["booking_date"],
+                "amount": t["amount"], "text": t["text"], "category": t["category"]}
+    out = []
+    by = {}
+    for t in now:
+        by.setdefault((t["account"], t["amount"], merchant_key(t)), []).append(t)
+    for group in by.values():
+        group.sort(key=lambda t: t["booking_date"])
+        for a, b in zip(group, group[1:]):
+            if (dt.date.fromisoformat(b["booking_date"]) - dt.date.fromisoformat(a["booking_date"])).days <= 2:
+                out.append(brief(b, "dobbelt trekk"))
+    for t in txs:
+        if (first.isoformat() <= (t["booking_date"] or "") <= last.isoformat() and t["amount"] < 0
+                and FEE.search(f"{t.get('text') or ''} {t.get('counterparty') or ''}")):
+            out.append(brief(t, "gebyr"))
+    for t in now:
+        if p95 and abs(t["amount"]) > p95:
+            out.append(brief(t, "uvanlig stort"))
+        elif merchant_key(t) not in seen and abs(t["amount"]) > median:
+            out.append(brief(t, "ny mottaker"))
+    return {"month": month, "p95": p95, "items": out}
+
+
+BALANCE_PREF = ("CLBD", "ITBD", "XPCD", "ITAV", "CLAV", "OTHR")
+
+
+def net_worth(con, dates):
+    """Formuen på hver dato: siste saldo per konto og siste verdi per rad i
+    holdings fram til datoen. Hver del står i svaret, så fortegnet på et
+    kredittkort (bankene rapporterer ulikt) kan sjekkes. Husstandsfakta
+    brukes ikke her; holdings-radene er allerede eierens andel."""
+    out = []
+    for d in dates:
+        end = d + "T23:59:59"
+        parts = []
+        for a in con.execute("SELECT key, bank, name FROM accounts").fetchall():
+            rows = con.execute(
+                """SELECT balance_type, amount FROM balances WHERE account = ? AND fetched_at =
+                   (SELECT max(fetched_at) FROM balances WHERE account = ? AND fetched_at <= ?)""",
+                (a["key"], a["key"], end)).fetchall()
+            if not rows:
+                continue
+            by = {r["balance_type"]: r["amount"] for r in rows}
+            typ = next((b for b in BALANCE_PREF if b in by), next(iter(by)))
+            parts.append({"kind": "konto", "name": f"{a['bank']} {a['name'] or ''}".strip(),
+                          "value": by[typ], "balance_type": typ})
+        for h in con.execute(
+                """SELECT source, kind, value FROM holdings h WHERE date = (SELECT max(date) FROM holdings
+                   WHERE source = h.source AND kind = h.kind AND date <= ?)""", (d,)).fetchall():
+            parts.append({"kind": "utenfor PSD2", "name": f"{h['source']}: {h['kind']}", "value": h["value"]})
+        out.append({"date": d, "total": round(sum(p["value"] for p in parts), 2), "parts": parts})
+    return out
+
+
+def month_ends(start, today):
+    d, out = dt.date.fromisoformat(start[:7] + "-01"), []
+    while d <= today:
+        nxt = (d.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+        out.append(min(nxt - dt.timedelta(days=1), today).isoformat())
+        d = nxt
+    return out
+
+
+# --- verdsetting --------------------------------------------------------------
+
+QUOTE_API = os.environ.get("QUOTE_API", "https://query1.finance.yahoo.com/v8/finance/chart/")
+
+
+def fetch_price(symbol):
+    """Siste kurs: (kurs, dato, valuta). Yahoo svarer 429 uten User-Agent.
+    Fondskursene (Morningstar via Yahoo) henger 1–4 dager etter, og det
+    holder for en formuesoversikt."""
+    req = urllib.request.Request(
+        QUOTE_API + urllib.parse.quote(symbol) + "?range=5d&interval=1d",
+        headers={"User-Agent": "Mozilla/5.0 (banksync)"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        meta = json.load(r)["chart"]["result"][0]["meta"]
+    day = dt.datetime.fromtimestamp(meta["regularMarketTime"], TZ).date().isoformat()
+    return float(meta["regularMarketPrice"]), day, meta.get("currency") or "NOK"
+
+
+def add_months(d, n):
+    y, m = divmod(d.month - 1 + n, 12)
+    y += d.year
+    m += 1
+    for day in (d.day, 30, 29, 28):
+        try:
+            return dt.date(y, m, day)
+        except ValueError:
+            continue
+
+
+def loan_balance(balance, start, rate, payment, fee, method, today):
+    """Restgjelden i dag, med terminer på samme dag i måneden som `start`.
+    `rate` er nominell årsrente i prosent. Gir (restgjeld, terminer)."""
+    start = dt.date.fromisoformat(start)
+    n = 0
+    while add_months(start, n + 1) <= today and balance > 0:
+        n += 1
+        interest = balance * rate / 100 / 12
+        principal = payment - fee - (interest if method == "annuitet" else 0)
+        balance = max(0.0, balance - principal)
+    return round(balance, 2), n
+
+
+def value_all():
+    """Verdsetter andelene og lånene og skriver dagens rad i holdings. Én
+    feil (et symbol Yahoo ikke kjenner) stopper ikke de andre."""
+    today = dt.datetime.now(TZ).date()
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    errors = []
+    con = db()
+    rows = []
+    for p in con.execute("SELECT * FROM positions").fetchall():
+        try:
+            price, day, cur = fetch_price(p["symbol"])
+            units, extra = p["units"], ""
+            if p["monthly"]:
+                since = dt.date.fromisoformat(p["updated_at"][:10])
+                n = 0
+                while add_months(since, n + 1) <= today:
+                    n += 1
+                if n:
+                    units += n * p["monthly"] / price
+                    extra = f" + {n} mnd à {p['monthly']:g} kr"
+            rows.append((p["source"], p["kind"], units * price, cur,
+                         f"auto: {p['units']:g} × {price:g} ({day}){extra}"))
+        except Exception as e:  # noqa: BLE001 - vises på siden
+            errors.append(f"{p['source']} {p['kind']}: {e}")
+    for lo in con.execute("SELECT * FROM loans").fetchall():
+        bal, n = loan_balance(lo["balance"], lo["date"], lo["rate"], lo["payment"],
+                              lo["fee"] or 0, lo["method"], today)
+        rows.append((lo["source"], lo["kind"], -bal, "NOK",
+                     f"auto: {lo['balance']:.0f} per {lo['date']}, {n} terminer à {lo['payment']:g}, {lo['rate']:g} %"))
+    for source, kind, value, cur, note in rows:
+        con.execute("INSERT OR REPLACE INTO holdings VALUES (?,?,?,?,?,?,?)",
+                    (today.isoformat(), source, kind, round(value, 2), cur, note, now))
+    con.commit()
+    con.close()
+    with lock:
+        cfg = load_config()
+        cfg["valuation"] = {"at": now, "errors": errors}
+        save_config(cfg)
+    for e in errors:
+        print(f"verdsetting feilet: {e}", file=sys.stderr)
+    return errors
+
+
+def number(s):
+    return float(str(s).replace(" ", "").replace("\u00a0", "").replace(",", "."))
+
+
+# --- Enable Banking ----------------------------------------------------------
+
+
+class ApiError(Exception):
+    def __init__(self, status, body):
+        super().__init__(f"HTTP {status}: {body[:300]}")
+        self.status = status
+        self.body = body
+
+
+def token(app_id):
+    with open(path("key.pem"), "rb") as f:
+        key = f.read()
+    now = int(time.time())
+    return jwt.encode(
+        {"iss": "enablebanking.com", "aud": "api.enablebanking.com",
+         "iat": now, "exp": now + 3600},
+        key, algorithm="RS256", headers={"kid": app_id},
+    )
+
+
+def api(method, url, body=None, query=None):
+    cfg = load_config()
+    if not cfg.get("app_id"):
+        raise ApiError(0, "app-ID-en mangler (steg 2 på forsiden)")
+    if query:
+        url += "?" + urllib.parse.urlencode({k: v for k, v in query.items() if v})
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(API + url, data=data, method=method)
+    req.add_header("Authorization", "Bearer " + token(cfg["app_id"]))
+    req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        raise ApiError(e.code, e.read().decode(errors="replace")) from None
+
+
+_aspsps = {"at": 0, "list": []}
+
+
+def aspsps():
+    if time.time() - _aspsps["at"] > 86400:
+        res = api("GET", "/aspsps", query={"country": COUNTRY, "psu_type": "personal"})
+        _aspsps["list"] = sorted(res.get("aspsps", []), key=lambda a: a["name"].lower())
+        _aspsps["at"] = time.time()
+    return _aspsps["list"]
+
+
+def account_key(a):
+    """Samme konto får ny uid ved hvert nytt samtykke. Enable Banking sier at
+    identification_hash er stabil på tvers av samtykker (FAQ «how to match
+    accounts across sessions»), så den er nøkkelen saldoer og transaksjoner
+    lagres under. Uten den: IBAN eller annet kontonummer, og bare som siste
+    utvei uid."""
+    if a.get("identification_hash"):
+        return "h:" + a["identification_hash"]
+    ident = a.get("account_id") or {}
+    if ident.get("iban"):
+        return "iban:" + ident["iban"]
+    other = ident.get("other") or {}
+    if other.get("identification"):
+        return f"{other.get('scheme_name', 'other')}:{other['identification']}"
+    return "uid:" + a["uid"]
+
+
+def amount(obj, indicator=None):
+    a = float(obj["amount"])
+    return -abs(a) if indicator == "DBIT" else a
+
+
+def tx_id(t):
+    for k in ("entry_reference", "transaction_id"):
+        if t.get(k):
+            return t[k]
+    # Uten id fra banken: innholdet selv. Reserverte transaksjoner kan
+    # dermed dukke opp to ganger (reservert og bokført); status skiller dem.
+    return "h:" + hashlib.sha256(json.dumps(t, sort_keys=True).encode()).hexdigest()[:32]
+
+
+def counterparty(t):
+    side = "creditor" if t.get("credit_debit_indicator") == "DBIT" else "debtor"
+    p = t.get(side) or {}
+    return p.get("name") or ""
+
+
+def fetch_transactions(uid, start, today):
+    """Henter transaksjoner fra `start`. Banken bestemmer hvor langt tilbake
+    den gir: Nordea avviser alt eldre enn 540 dager med 422
+    WRONG_TRANSACTIONS_PERIOD (7. des. 2026) og oppgir tidligste lovlige
+    dato i svaret. Da prøves den datoen, og deretter kortere vinduer."""
+    tries = [start]
+    while True:
+        try:
+            out, key = [], None
+            while True:
+                res = api("GET", f"/accounts/{uid}/transactions",
+                          query={"date_from": tries[-1].isoformat(), "continuation_key": key})
+                out.extend(res.get("transactions", []))
+                key = res.get("continuation_key")
+                if not key:
+                    return out
+        except ApiError as e:
+            if e.status != 422 or "WRONG_TRANSACTIONS_PERIOD" not in str(e) or len(tries) > 4:
+                raise
+            dates = sorted({dt.date.fromisoformat(d) for d in re.findall(r"\d{4}-\d{2}-\d{2}", e.body)
+                            if tries[-1] < dt.date.fromisoformat(d) <= today})
+            fallback = [today - dt.timedelta(days=n) for n in (540, 365, 180, 90)]
+            nxt = next((d for d in dates[-1:] + fallback if d > tries[-1]), None)
+            if nxt is None:
+                raise
+            print(f"banken avviste {tries[-1]}, prøver fra {nxt}", file=sys.stderr)
+            tries.append(nxt)
+
+
+def fetch_all(reason):
+    """Henter saldo og transaksjoner for alle kontoer i alle gyldige
+    samtykker. Hver konto lagres for seg, så en feil på én konto ikke ruller
+    tilbake de andre; feilene lagres og vises."""
+    with lock:
+        cfg = load_config()
+        now = dt.datetime.now(dt.timezone.utc)
+        con = db()
+        for s in cfg["sessions"]:
+            if s.get("valid_until") and s["valid_until"] < now.isoformat():
+                s["error"] = "samtykket er utløpt"
+                continue
+            errors = []
+            for acc in s["accounts"]:
+                uid, akey = acc["uid"], acc["key"]
+                try:
+                    bal = api("GET", f"/accounts/{uid}/balances")
+                    for b in bal.get("balances", []):
+                        con.execute(
+                            "INSERT OR REPLACE INTO balances VALUES (?,?,?,?,?,?)",
+                            (akey, now.isoformat(timespec="seconds"),
+                             b.get("balance_type", ""), amount(b["balance_amount"]),
+                             b["balance_amount"].get("currency"), b.get("reference_date")),
+                        )
+                    last = con.execute(
+                        "SELECT max(booking_date) FROM transactions WHERE account=?", (akey,)
+                    ).fetchone()[0]
+                    start = (
+                        dt.date.fromisoformat(last) - dt.timedelta(days=OVERLAP_DAYS)
+                        if last else now.date() - dt.timedelta(days=HISTORY_DAYS)
+                    )
+                    for t in fetch_transactions(uid, start, now.date()):
+                        con.execute(
+                            """INSERT INTO transactions VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                               ON CONFLICT(account, id) DO UPDATE SET
+                               booking_date=excluded.booking_date, value_date=excluded.value_date,
+                               amount=excluded.amount, status=excluded.status, raw=excluded.raw""",
+                            (akey, tx_id(t), t.get("booking_date") or t.get("transaction_date"),
+                             t.get("value_date"),
+                             amount(t["transaction_amount"], t.get("credit_debit_indicator")),
+                             t["transaction_amount"].get("currency"), t.get("status"),
+                             counterparty(t), " ".join(t.get("remittance_information") or []),
+                             json.dumps(t), now.isoformat(timespec="seconds")),
+                        )
+                    con.commit()
+                except Exception as e:  # noqa: BLE001 - vises på siden
+                    con.rollback()
+                    errors.append(str(e))
+                    print(f"henting feilet for en konto i {s.get('bank')}: {e}", file=sys.stderr)
+            if len(errors) < len(s["accounts"]) or not s["accounts"]:
+                s["last_fetch"] = now.isoformat(timespec="seconds")
+            if errors:
+                s["error"] = f"{len(errors)} av {len(s['accounts'])} kontoer feilet: {errors[0]}"
+            else:
+                s.pop("error", None)
+        cfg["last_run"] = {"at": now.isoformat(timespec="seconds"), "reason": reason}
+        save_config(cfg)
+        con.close()
+
+
+def scheduler():
+    while True:
+        try:
+            cfg = load_config()
+            last = (cfg.get("last_run") or {}).get("at")
+            now = dt.datetime.now(TZ)
+            due = not last or (
+                dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(last)
+                > dt.timedelta(hours=23)
+                and now.hour >= FETCH_HOUR
+            )
+            if cfg.get("sessions") and due:
+                fetch_all("daglig")
+            last_v = (load_config().get("valuation") or {}).get("at")
+            if now.hour >= FETCH_HOUR and (not last_v or dt.datetime.now(dt.timezone.utc)
+                                           - dt.datetime.fromisoformat(last_v) > dt.timedelta(hours=23)):
+                value_all()
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+        time.sleep(600)
+
+
+# --- web ---------------------------------------------------------------------
+
+CSS = """body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#222}
+h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:2rem}code,pre{background:#f3f3f3;border-radius:4px}
+pre{padding:.6rem;overflow-x:auto;font-size:12px}table{border-collapse:collapse;width:100%}
+td,th{text-align:left;padding:.25rem .5rem;border-bottom:1px solid #eee}.feil{color:#b00}
+.ok{color:#070}form{display:inline}button{padding:.3rem .8rem}"""
+
+
+def esc(s):
+    return html.escape(str(s if s is not None else ""))
+
+
+def base_url(h):
+    # Adressen eieren nådde siden på, som Tailscale-proxyen gir videre. Den
+    # står ikke i repoet (tailnet-navnet er ikke en verdi for vanlige filer);
+    # BASE_URL overstyrer hvis proxyen en dag ikke sender Host videre.
+    if os.environ.get("BASE_URL"):
+        return os.environ["BASE_URL"].rstrip("/")
+    host = h.headers.get("X-Forwarded-Host") or h.headers.get("Host", "")
+    return f"https://{host}"
+
+
+def same_origin(headers):
+    """Skjemaene har ingen innlogging (tailnettet er porten, SPEC §2.4), så en
+    side på nettet skal ikke kunne poste hit fra eierens nettleser.
+    Sec-Fetch-Site er nettleserens eget svar og kan ikke settes av en side;
+    der den mangler, sammenlignes Origin med vertsnavnet. Origin «null» (som
+    Safari sendte med Referrer-Policy no-referrer, 7. des. 2026) godtas ikke,
+    derfor er policyen same-origin."""
+    site = headers.get("Sec-Fetch-Site")
+    if site:
+        return site in ("same-origin", "none")
+    origin = headers.get("Origin")
+    if origin is None:
+        return True
+    return urllib.parse.urlparse(origin).netloc == (
+        headers.get("X-Forwarded-Host") or headers.get("Host"))
+
+
+def is_owner(h):
+    """Oppsett og samtykke er eierens (Dots gjennomgang av #319). Tailscale
+    Serve, som ingress-proxyen bygger på, setter Tailscale-User-Login bare for
+    en persons enheter, aldri for taggede maskiner (setet på mac-1, nodene),
+    og stripper headeren hvis klienten sender den selv. Inn til poden slipper
+    bare proxyen (networkpolicy.yaml), så ingen annen vei kan sette den.
+    SETUP_FROM_ANY=on er reserven hvis proxyen en dag ikke setter den."""
+    return bool(h.headers.get("Tailscale-User-Login")) or os.environ.get("SETUP_FROM_ANY") == "on"
+
+
+def page(h):
+    cfg = load_config()
+    out = [f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+           f"<title>Økonomi</title><style>{CSS}</style><h1>Økonomi: bankinnsyn (kun lesing)</h1>"]
+
+    con = db()
+    rows = con.execute(
+        """SELECT a.key, a.bank, a.name, a.iban, b.amount, b.currency, b.balance_type, b.fetched_at
+           FROM accounts a LEFT JOIN balances b ON b.account = a.key AND b.fetched_at =
+             (SELECT max(fetched_at) FROM balances WHERE account = a.key)
+           ORDER BY a.bank, a.name"""
+    ).fetchall()
+    con.close()
+    if cfg["sessions"]:
+        out.append("<h2>Samtykker</h2><table><tr><th>Bank</th><th>Gyldig til</th><th>Sist hentet</th><th></th></tr>")
+        for s in cfg["sessions"]:
+            status = f"<span class=feil>{esc(s['error'])}</span>" if s.get("error") else esc(s.get("last_fetch", "ikke ennå"))
+            out.append(
+                f"<tr><td>{esc(s['bank'])}</td><td>{esc((s.get('valid_until') or '')[:10])}</td><td>{status}</td>"
+                + (f"<td><form method=post action=/forget><input type=hidden name=session value='{esc(s['session_id'])}'>"
+                   f"<button>Glem</button></form></td>" if is_owner(h) else "<td></td>")
+                + "</tr>"
+            )
+        out.append("</table>")
+        if is_owner(h):
+            out.append("<p><form method=post action=/fetch><button>Hent nå</button></form></p>")
+    if rows:
+        out.append("<h2>Kontoer</h2><table><tr><th>Konto</th><th>Saldo</th><th>Type</th></tr>")
+        seen = set()
+        for r in rows:
+            if (r["key"], r["balance_type"]) in seen:
+                continue
+            seen.add((r["key"], r["balance_type"]))
+            amt = f"{r['amount']:,.2f} {r['currency']}".replace(",", " ") if r["amount"] is not None else ""
+            out.append(f"<tr><td>{esc(r['name'] or r['iban'])}</td><td>{esc(amt)}</td><td>{esc(r['balance_type'])}</td></tr>")
+        out.append("</table>")
+
+    con = db()
+    hold = con.execute(
+        """SELECT * FROM holdings h WHERE date = (SELECT max(date) FROM holdings
+           WHERE source = h.source AND kind = h.kind) ORDER BY source, kind""").fetchall()
+    con.close()
+    out.append("<h2>Utenfor PSD2</h2>")
+    if hold:
+        out.append("<table><tr><th>Kilde</th><th>Hva</th><th>Verdi</th><th>Dato</th></tr>")
+        for r in hold:
+            verdi = f"{r['value']:,.0f} {r['currency']}".replace(",", " ")
+            out.append(f"<tr><td>{esc(r['source'])}</td><td>{esc(r['kind'])}</td>"
+                       f"<td>{esc(verdi)}</td><td>{esc(r['date'])}</td>"
+                       "<td><form method=post action=/holding/delete>"
+                       f"<input type=hidden name=date value='{esc(r['date'])}'>"
+                       f"<input type=hidden name=source value='{esc(r['source'])}'>"
+                       f"<input type=hidden name=kind value='{esc(r['kind'])}'>"
+                       "<button>Slett</button></form></td></tr>")
+        out.append("</table>")
+    out.append(
+        "<form method=post action=/holding><p>Dato <input name=date type=date required> "
+        "Kilde <input name=source required size=12> Hva <input name=kind required size=14 "
+        "placeholder='ASK, fond, pensjon, lån'> Verdi <input name=value required size=10 inputmode=decimal> "
+        "<input name=currency value=NOK size=4> Merknad <input name=note size=16> "
+        "<button>Lagre</button></p></form><p>Lån og gjeld legges inn som negativ verdi.</p>")
+    out.append(valuation_section())
+
+    if not is_owner(h):
+        out.append("<h2>Oppsett</h2><p>Oppsett, samtykker og henting gjøres bare fra eierens "
+                   "egne enheter. Herfra kan du lese JSON og legge inn verdier utenfor PSD2.</p>")
+        out.append("<p>JSON: <a href=/api/status>/api/status</a>, <a href=/api/accounts>/api/accounts</a>, "
+                   "<a href=/api/transactions>/api/transactions</a>, <a href=/api/balances>/api/balances</a>, "
+                   "<a href=/api/holdings>/api/holdings</a></p>")
+        return "".join(out)
+
+    with open(path("public.pem")) as f:
+        pub = f.read()
+    with open(path("cert.pem")) as f:
+        cert = f.read()
+    cb = base_url(h) + "/callback"
+    out.append(
+        "<h2>Oppsett</h2><ol>"
+        "<li>Lag en konto på <a href='https://enablebanking.com/sign-in'>enablebanking.com</a>, "
+        "og under <i>API applications</i> en <b>Production</b>-applikasjon der du gir egen offentlig nøkkel. "
+        f"Redirect-URL: <code>{esc(cb)}</code>. Personvern- og vilkårs-URL kan være "
+        f"<code>{esc(base_url(h))}/</code> (sjekkes ikke i begrenset modus). Velg <i>Link accounts</i> "
+        "og koble kontoene dine med BankID.<details><summary>Offentlig nøkkel</summary>"
+        f"<pre>{esc(pub)}</pre></details><details><summary>Samme nøkkel som sertifikat</summary><pre>{esc(cert)}</pre></details></li>"
+        "<li><form method=post action=/app-id>App-ID (UUID): "
+        f"<input name=app_id size=38 value='{esc(cfg.get('app_id', ''))}'> <button>Lagre</button></form></li>"
+    )
+    if cfg.get("app_id"):
+        try:
+            banks = aspsps()
+            opts = "".join(f"<option>{esc(a['name'])}</option>" for a in banks)
+            out.append(
+                "<li><form method=post action=/connect>Bank: "
+                f"<select name=bank>{opts}</select> <button>Koble til med BankID</button></form></li>"
+            )
+        except Exception as e:  # noqa: BLE001
+            out.append(f"<li class=feil>Fikk ikke banklista: {esc(e)}</li>")
+    out.append("</ol><p>JSON for agenter: <a href=/api/status>/api/status</a>, "
+               "<a href=/api/accounts>/api/accounts</a>, <a href=/api/transactions>/api/transactions</a>, "
+               "<a href=/api/balances>/api/balances</a>, <a href=/api/holdings>/api/holdings</a></p>")
+    return "".join(out)
+
+
+def valuation_section():
+    cfg = load_config()
+    con = db()
+    pos = con.execute("SELECT * FROM positions ORDER BY source, kind").fetchall()
+    loans = con.execute("SELECT * FROM loans ORDER BY source, kind").fetchall()
+    con.close()
+    v = cfg.get("valuation") or {}
+    out = ["<h2>Verdsettes automatisk</h2>",
+           f"<p>Sist verdsatt: {esc(v.get('at', 'ikke ennå'))} "
+           "<form method=post action=/value><button>Verdsett nå</button></form></p>"]
+    for e in v.get("errors") or []:
+        out.append(f"<p class=feil>{esc(e)}</p>")
+
+    def delete(action, r):
+        return (f"<td><form method=post action={action}>"
+                f"<input type=hidden name=source value='{esc(r['source'])}'>"
+                f"<input type=hidden name=kind value='{esc(r['kind'])}'>"
+                "<button>Slett</button></form></td>")
+    if pos:
+        out.append("<table><tr><th>Kilde</th><th>Hva</th><th>Symbol</th><th>Andeler</th></tr>")
+        for r in pos:
+            out.append(f"<tr><td>{esc(r['source'])}</td><td>{esc(r['kind'])}</td>"
+                       f"<td>{esc(r['symbol'])}</td><td>{r['units']:g}</td>{delete('/position/delete', r)}</tr>")
+        out.append("</table>")
+    out.append(
+        "<form method=post action=/position><p>Kilde <input name=source required size=12> "
+        "Hva <input name=kind required size=14> Yahoo-symbol <input name=symbol required size=14> "
+        "Andeler <input name=units required size=8 inputmode=decimal> "
+        "Månedlig innskudd (kr) <input name=monthly value=0 size=6 inputmode=decimal> Merknad <input name=note size=16> "
+        "<button>Lagre</button></p></form>")
+    if loans:
+        out.append("<table><tr><th>Kilde</th><th>Hva</th><th>Restgjeld</th><th>Per</th><th>Rente</th><th>Termin</th></tr>")
+        for r in loans:
+            rest = f"{r['balance']:,.0f}".replace(",", " ")
+            out.append(f"<tr><td>{esc(r['source'])}</td><td>{esc(r['kind'])}</td>"
+                       f"<td>{rest}</td><td>{esc(r['date'])}</td>"
+                       f"<td>{esc(r['rate'])} %</td><td>{esc(r['payment'])} ({esc(r['method'])})</td>"
+                       f"{delete('/loan/delete', r)}</tr>")
+        out.append("</table>")
+    out.append(
+        "<form method=post action=/loan><p>Kilde <input name=source required size=12> "
+        "Hva <input name=kind required size=14> Restgjeld <input name=balance required size=10 inputmode=decimal> "
+        "etter termin <input name=date type=date required> Rente % <input name=rate required size=5 inputmode=decimal> "
+        "Terminbeløp <input name=payment required size=8 inputmode=decimal> "
+        "herav gebyr <input name=fee value=0 size=4 inputmode=decimal> "
+        "<select name=method><option>annuitet</option><option>serie</option></select> "
+        "<button>Lagre</button></p></form><p>Restgjelden er positiv her; den lagres som negativ verdi.</p>")
+    return "".join(out)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        # Stier og spørringer kan inneholde engangskoder; logg bare metode og status.
+        pass
+
+    def send(self, code, body, ctype="text/html; charset=utf-8", headers=None):
+        b = body.encode() if isinstance(body, str) else body
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(b)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "same-origin")
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(b)
+
+    def redirect(self, to):
+        self.send(303, "", headers={"Location": to})
+
+    def json(self, obj):
+        self.send(200, json.dumps(obj, ensure_ascii=False, indent=1), "application/json; charset=utf-8")
+
+    def form(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        return {k: v[0] for k, v in urllib.parse.parse_qs(self.rfile.read(n).decode()).items()}
+
+    def same_origin(self):
+        return same_origin(self.headers)
+
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path)
+        q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        try:
+            if u.path == "/healthz":
+                return self.send(200, "ok", "text/plain")
+            if u.path == "/":
+                return self.send(200, page(self))
+            if u.path == "/callback":
+                return self.callback(q)
+            if u.path == "/api/setup":
+                cfg = load_config()
+                with open(path("public.pem")) as f:
+                    pub = f.read()
+                with open(path("cert.pem")) as f:
+                    cert = f.read()
+                return self.json({
+                    "redirect_url": base_url(self) + "/callback",
+                    "base_url": base_url(self),
+                    "public_key": pub,
+                    "certificate": cert,
+                    "app_id_set": bool(cfg.get("app_id")),
+                    "owner": is_owner(self),
+                })
+            if u.path == "/api/status":
+                cfg = load_config()
+                return self.json({
+                    "last_run": cfg.get("last_run"),
+                    "valuation": cfg.get("valuation"),
+                    "sessions": [{k: s.get(k) for k in ("bank", "valid_until", "last_fetch", "error", "accounts")}
+                                 for s in cfg["sessions"]],
+                })
+            con = db()
+            if u.path == "/api/accounts":
+                rows = con.execute(
+                    """SELECT a.key AS account, a.bank, a.name, a.iban, a.currency, a.product,
+                              b.balance_type, b.amount, b.reference_date, b.fetched_at
+                       FROM accounts a LEFT JOIN balances b ON b.account = a.key AND b.fetched_at =
+                         (SELECT max(fetched_at) FROM balances WHERE account = a.key)""").fetchall()
+                return self.json([dict(r) for r in rows])
+            if u.path == "/api/balances":
+                rows = con.execute(
+                    "SELECT * FROM balances WHERE (?1 IS NULL OR account=?1) AND fetched_at >= ?2 ORDER BY fetched_at",
+                    (q.get("account"), q.get("from", ""))).fetchall()
+                return self.json([dict(r) for r in rows])
+            if u.path == "/api/transactions":
+                rows = con.execute(
+                    f"""SELECT account, id, booking_date, value_date, amount, currency, status, counterparty, text
+                       {', raw' if q.get('raw') == '1' else ''}
+                       FROM transactions WHERE (?1 IS NULL OR account=?1)
+                       AND booking_date >= ?2 AND booking_date <= ?3 ORDER BY booking_date DESC""",
+                    (q.get("account"), q.get("from", ""), q.get("to", "9999"))).fetchall()
+                return self.json([dict(r) for r in rows])
+            if u.path == "/api/transactions/categorized":
+                txs = categorize(con, load_transactions(con, q.get("from", ""), q.get("to", "9999")))
+                return self.json(txs)
+            if u.path == "/api/summary":
+                month = q.get("month") or dt.datetime.now(TZ).strftime("%Y-%m")
+                if not re.fullmatch(r"\d{4}-\d{2}", month):
+                    return self.send(400, "month er ÅÅÅÅ-MM", "text/plain")
+                return self.json(month_summary(con, month))
+            if u.path == "/api/recurring":
+                return self.json(recurring(con))
+            if u.path == "/api/anomalies":
+                month = q.get("month") or dt.datetime.now(TZ).strftime("%Y-%m")
+                if not re.fullmatch(r"\d{4}-\d{2}", month):
+                    return self.send(400, "month er ÅÅÅÅ-MM", "text/plain")
+                return self.json(anomalies(con, month))
+            if u.path == "/api/networth":
+                today = dt.datetime.now(TZ).date()
+                start = q.get("from") or (today - dt.timedelta(days=365)).isoformat()
+                return self.json(net_worth(con, month_ends(start, today)))
+            if u.path in ("/api/rules", "/api/categories", "/api/facts", "/api/overrides"):
+                table = u.path.rsplit("/", 1)[1]
+                return self.json([dict(r) for r in con.execute(f"SELECT * FROM {table}")])
+            if u.path == "/api/events":
+                rows = con.execute("SELECT * FROM events WHERE at >= ? ORDER BY at",
+                                   (q.get("from", ""),)).fetchall()
+                return self.json([dict(r) for r in rows])
+            if u.path in ("/api/positions", "/api/loans"):
+                table = u.path.rsplit("/", 1)[1]
+                rows = con.execute(f"SELECT * FROM {table} ORDER BY source, kind").fetchall()
+                return self.json([dict(r) for r in rows])
+            if u.path == "/api/holdings":
+                rows = con.execute("SELECT * FROM holdings WHERE date >= ? ORDER BY date, source, kind",
+                                   (q.get("from", ""),)).fetchall()
+                return self.json([dict(r) for r in rows])
+            return self.send(404, "finnes ikke", "text/plain")
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc()
+            return self.send(500, f"feil: {esc(e)}", "text/plain")
+
+    def do_POST(self):
+        if not self.same_origin():
+            return self.send(403, "feil opphav", "text/plain")
+        f = self.form()
+        if self.path in ("/app-id", "/connect", "/fetch", "/forget") and not is_owner(self):
+            return self.send(403, "bare fra eierens egne enheter", "text/plain")
+        try:
+            if self.path == "/app-id":
+                with lock:
+                    cfg = load_config()
+                    cfg["app_id"] = f.get("app_id", "").strip()
+                    save_config(cfg)
+                _aspsps["at"] = 0
+                return self.redirect("/")
+            if self.path == "/connect":
+                bank = next(a for a in aspsps() if a["name"] == f["bank"])
+                seconds = int(bank.get("maximum_consent_validity") or 90 * 86400)
+                until = dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=seconds - 3600)
+                state = secrets.token_urlsafe(24)
+                res = api("POST", "/auth", {
+                    "access": {"valid_until": until.isoformat()},
+                    "aspsp": {"name": bank["name"], "country": bank["country"]},
+                    "state": state,
+                    "redirect_url": base_url(self) + "/callback",
+                    "psu_type": "personal",
+                })
+                with lock:
+                    cfg = load_config()
+                    cfg.setdefault("pending", {})[state] = {"bank": bank["name"], "at": time.time()}
+                    save_config(cfg)
+                return self.redirect(res["url"])
+            if self.path == "/holding":
+                value = float(f["value"].replace(" ", "").replace("\u00a0", "").replace(",", "."))
+                dt.date.fromisoformat(f["date"])
+                con = db()
+                con.execute(
+                    "INSERT OR REPLACE INTO holdings VALUES (?,?,?,?,?,?,?)",
+                    (f["date"], f["source"].strip(), f["kind"].strip(), value,
+                     (f.get("currency") or "NOK").strip().upper(), f.get("note", ""),
+                     dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")),
+                )
+                con.commit()
+                con.close()
+                self.log(f)
+                return self.redirect("/")
+            if self.path in ("/rule", "/rule/delete", "/category", "/override", "/fact"):
+                return self.annotate(f)
+            if self.path == "/position":
+                with db() as con:
+                    con.execute("INSERT OR REPLACE INTO positions (source, kind, symbol, units, note,"
+                                " updated_at, monthly) VALUES (?,?,?,?,?,?,?)",
+                                (f["source"].strip(), f["kind"].strip(), f["symbol"].strip(),
+                                 number(f["units"]), f.get("note", ""),
+                                 dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                                 number(f.get("monthly") or 0)))
+                self.log(f)
+                return self.redirect("/")
+            if self.path == "/loan":
+                if f.get("method", "annuitet") not in ("annuitet", "serie"):
+                    return self.send(400, "method er annuitet eller serie", "text/plain")
+                dt.date.fromisoformat(f["date"])
+                with db() as con:
+                    con.execute("INSERT OR REPLACE INTO loans VALUES (?,?,?,?,?,?,?,?,?,?)",
+                                (f["source"].strip(), f["kind"].strip(), abs(number(f["balance"])),
+                                 f["date"], number(f["rate"]), number(f["payment"]),
+                                 number(f.get("fee") or 0), f.get("method", "annuitet"),
+                                 f.get("note", ""),
+                                 dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")))
+                self.log(f)
+                return self.redirect("/")
+            if self.path in ("/position/delete", "/loan/delete"):
+                table = "positions" if self.path.startswith("/position") else "loans"
+                with db() as con:
+                    con.execute(f"DELETE FROM {table} WHERE source = ? AND kind = ?",
+                                (f["source"], f["kind"]))
+                self.log(f)
+                return self.redirect("/")
+            if self.path == "/value":
+                threading.Thread(target=value_all, daemon=True).start()
+                return self.redirect("/")
+            if self.path == "/holding/delete":
+                delete_holding(f["date"], f["source"], f["kind"])
+                self.log(f)
+                return self.redirect("/")
+            if self.path == "/fetch":
+                threading.Thread(target=fetch_all, args=("manuelt",), daemon=True).start()
+                return self.redirect("/")
+            if self.path == "/forget":
+                sid = f.get("session", "")
+                try:
+                    api("DELETE", f"/sessions/{sid}")
+                except ApiError as e:
+                    print(f"tilbaketrekking feilet: {e}", file=sys.stderr)
+                with lock:
+                    cfg = load_config()
+                    cfg["sessions"] = [s for s in cfg["sessions"] if s["session_id"] != sid]
+                    save_config(cfg)
+                return self.redirect("/")
+            return self.send(404, "finnes ikke", "text/plain")
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc()
+            return self.send(500, f"feil: {esc(e)}", "text/plain")
+
+    def log(self, f):
+        with db() as con:
+            log_event(con, self.actor(), self.path.lstrip("/"), f)
+
+    def actor(self):
+        return self.headers.get("Tailscale-User-Login") or "tailnett"
+
+    def annotate(self, f):
+        """Det en agent eller eieren kan rette: regler, kategorier,
+        overstyringer og husstandsfakta. Ingen av dem rører bankdataene, og
+        hver endring står i hendelsesloggen (/api/events)."""
+        now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+        who = self.actor()
+        with db() as con:
+            if self.path == "/rule":
+                re.compile(f["pattern"])  # et ugyldig uttrykk avvises før det lagres
+                if f.get("field", "any") not in ("any", "counterparty", "text"):
+                    return self.send(400, "field er any, counterparty eller text", "text/plain")
+                cur = con.execute(
+                    "INSERT INTO rules (pattern, category, priority, note, created_by, created_at, field)"
+                    " VALUES (?,?,?,?,?,?,?)",
+                    (f["pattern"], f["category"].strip(), int(f.get("priority") or 100),
+                     f.get("note", ""), who, now, f.get("field", "any")))
+                log_event(con, who, "rule", {"id": cur.lastrowid, **f})
+            elif self.path == "/rule/delete":
+                con.execute("DELETE FROM rules WHERE id = ?", (int(f["id"]),))
+                log_event(con, who, "rule/delete", f)
+            elif self.path == "/category":
+                if f["type"] not in CATEGORY_TYPES:
+                    return self.send(400, "type er " + ", ".join(CATEGORY_TYPES), "text/plain")
+                con.execute("INSERT OR REPLACE INTO categories VALUES (?,?)", (f["name"].strip(), f["type"]))
+                log_event(con, who, "category", f)
+            elif self.path == "/override":
+                if f.get("category"):
+                    con.execute("INSERT OR REPLACE INTO overrides VALUES (?,?,?,?,?,?)",
+                                (f["account"], f["id"], f["category"].strip(), f.get("note", ""), who, now))
+                else:
+                    con.execute("DELETE FROM overrides WHERE account = ? AND id = ?", (f["account"], f["id"]))
+                log_event(con, who, "override", f)
+            elif self.path == "/fact":
+                if f.get("value", "") == "":
+                    con.execute("DELETE FROM facts WHERE key = ?", (f["key"],))
+                else:
+                    con.execute("INSERT OR REPLACE INTO facts VALUES (?,?,?,?,?)",
+                                (f["key"].strip(), f["value"], f.get("note", ""), who, now))
+                log_event(con, who, "fact", f)
+        return self.redirect("/") if "text/html" in (self.headers.get("Accept") or "") else self.json({"ok": True})
+
+    def callback(self, q):
+        if q.get("error"):
+            return self.send(400, f"Banken svarte: {esc(q.get('error'))} {esc(q.get('error_description'))}")
+        with lock:
+            cfg = load_config()
+            pending = cfg.get("pending", {}).pop(q.get("state", ""), None)
+            save_config(cfg)
+        if not pending:
+            return self.send(400, "Ukjent eller brukt samtykke. Start på nytt fra forsiden.")
+        res = api("POST", "/sessions", {"code": q["code"]})
+        store_session(pending["bank"], res)
+        threading.Thread(target=fetch_all, args=("nytt samtykke",), daemon=True).start()
+        return self.redirect("/")
+
+
+def store_session(bank, res):
+    """Lagrer et nytt samtykke. Kontoene knyttes til sin varige nøkkel, så en
+    fornyelse fortsetter historikken i stedet for å starte en ny konto."""
+    con = db()
+    accounts = []
+    for a in res.get("accounts", []):
+        key = account_key(a)
+        accounts.append({"uid": a["uid"], "key": key})
+        con.execute(
+            "INSERT OR REPLACE INTO accounts VALUES (?,?,?,?,?,?,?,?,?)",
+            (key, a["uid"], res["session_id"], bank, a.get("name"),
+             (a.get("account_id") or {}).get("iban"), a.get("currency"),
+             a.get("product") or a.get("cash_account_type"), json.dumps(a)),
+        )
+    con.commit()
+    con.close()
+    with lock:
+        cfg = load_config()
+        # Et nytt samtykke for samme bank erstatter det gamle (fornyelse).
+        cfg["sessions"] = [s for s in cfg["sessions"] if s["bank"] != bank]
+        cfg["sessions"].append({
+            "session_id": res["session_id"],
+            "bank": bank,
+            "valid_until": (res.get("access") or {}).get("valid_until"),
+            "accounts": accounts,
+        })
+        # Gamle, uavsluttede forsøk ryddes etter en time.
+        cfg["pending"] = {k: v for k, v in cfg.get("pending", {}).items() if time.time() - v["at"] < 3600}
+        save_config(cfg)
+
+
+def main():
+    os.makedirs(DATA, exist_ok=True)
+    os.umask(0o077)
+    ensure_keys()
+    db().close()
+    threading.Thread(target=scheduler, daemon=True).start()
+    print(f"banksync lytter på :{PORT}", flush=True)
+    ThreadingHTTPServer(("", PORT), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

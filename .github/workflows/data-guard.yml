@@ -1,0 +1,19 @@
+name: data-guard
+
+# Repoet er offentlig. Koden kan ligge her, dataene aldri: de bor i
+# volumet til serveren hjemme. Denne sjekken stopper de vanlige måtene
+# data kan snike seg inn på.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/data-guard.sh

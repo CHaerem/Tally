@@ -1,0 +1,5 @@
+# Det eneste serveren trenger utenfor standardbiblioteket. Låst, så imaget
+# er det samme bygget hver gang; Renovate foreslår nye versjoner.
+PyJWT==2.15.1
+cryptography==51.0.1
+tzdata==2026.6
