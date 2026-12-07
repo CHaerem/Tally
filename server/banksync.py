@@ -63,6 +63,20 @@ Flatene (server-rendret HTML uten JavaScript, og JSON for agenter):
   GET  /api/anomalies    avvik i en måned (?month=): doble trekk, gebyrer,
                          uvanlig store kjøp og nye mottakere
   GET  /api/networth     formuen ved hvert månedsskifte (?from=), med delene
+  POST /ledger/event     en hendelse i investeringshovedboka (date, account,
+                         type, isin, symbol, name, units, price, fee, amount;
+                         typene og fortegnene står i ledger.py)
+  POST /ledger/void      annuller en feilført hendelse (id); den slettes ikke
+  POST /ledger/instrument  Yahoo-symbol og navn for et papir (key = ISIN)
+  POST /ledger/import    meglereksport som kropp: ?format=nordnet-csv eller
+                         nordnet-pdf (teksten fra pdftotext -layout),
+                         ?account=, ?dry_run=1 viser uten å lagre
+  GET  /api/ledger       hendelsene (?account=, ?include_void=1)
+  GET  /api/portfolio    beholdning per papir og konto, kostpris (FIFO),
+                         verdi, urealisert og realisert gevinst, utbytte,
+                         årlig avkastning (XIRR) og datakvalitetsvarsler
+  GET  /api/gains        realisert gevinst, utbytte og skatt per år (?year=)
+  GET  /api/instruments, /api/prices (?symbol=)
   GET  /api/rules, /api/categories, /api/overrides, /api/facts
   GET  /api/events       hendelsesloggen: hvem endret hva (?from=)
   GET  /api/setup        det som ikke er hemmelig ved oppsettet: offentlig
@@ -106,6 +120,9 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
+
+import importers
+import ledger
 
 API = os.environ.get("ENABLE_BANKING_API", "https://api.enablebanking.com")
 DATA = os.environ.get("DATA_DIR", "/data")
@@ -203,6 +220,26 @@ def db():
         -- Bare tillegg: en angring er en ny hendelse, ikke en sletting.
         CREATE TABLE IF NOT EXISTS events (
             at TEXT, actor TEXT, action TEXT, payload TEXT);
+        -- Investeringshovedboka (ledger.py): én rad per hendelse på en
+        -- megler- eller fondskonto. Beholdning og avkastning lagres aldri,
+        -- de regnes ut. En feilført hendelse annulleres (voided_at), den
+        -- slettes ikke. (source, ext_id) gjør en import idempotent.
+        CREATE TABLE IF NOT EXISTS ledger (
+            id INTEGER PRIMARY KEY, date TEXT, account TEXT, type TEXT,
+            isin TEXT, symbol TEXT, name TEXT, units REAL, price REAL,
+            amount REAL, fee REAL, currency TEXT, source TEXT, ext_id TEXT,
+            note TEXT, created_by TEXT, created_at TEXT, voided_at TEXT,
+            UNIQUE (source, ext_id));
+        CREATE INDEX IF NOT EXISTS ledger_date ON ledger (date);
+        -- Papirene: Yahoo-symbolet settes én gang per papir, ikke per hendelse.
+        CREATE TABLE IF NOT EXISTS instruments (
+            key TEXT PRIMARY KEY, symbol TEXT, name TEXT, note TEXT,
+            updated_by TEXT, updated_at TEXT);
+        -- Kurs per dag, også omregnet til NOK, så avkastningen kan regnes
+        -- uten nett og historikken bygger seg selv.
+        CREATE TABLE IF NOT EXISTS prices (
+            symbol TEXT, date TEXT, price REAL, currency TEXT, price_nok REAL,
+            fetched_at TEXT, PRIMARY KEY (symbol, date));
         """
     )
     # Kolonner lagt til etter at tabellen fantes i volumet (CREATE TABLE IF
@@ -589,6 +626,15 @@ def value_all():
                               lo["fee"] or 0, lo["method"], today)
         rows.append((lo["source"], lo["kind"], -bal, "NOK",
                      f"auto: {lo['balance']:.0f} per {lo['date']}, {n} terminer à {lo['payment']:g}, {lo['rate']:g} %"))
+    price_ledger(con, errors)
+    con.commit()
+    p = portfolio_now(con)
+    for a in p["accounts"]:
+        if a["value"] or a["unvalued"]:
+            note = f"auto: hovedboka, {sum(1 for h in p['holdings'] if h['account'] == a['account'] and h['units'] > 0)} papirer"
+            if a["unvalued"]:
+                note += f", {a['unvalued']} uten kurs"
+            rows.append((a["account"], "verdipapirer", a["value"], "NOK", note))
     for source, kind, value, cur, note in rows:
         con.execute("INSERT OR REPLACE INTO holdings VALUES (?,?,?,?,?,?,?)",
                     (today.isoformat(), source, kind, round(value, 2), cur, note, now))
@@ -605,6 +651,110 @@ def value_all():
 
 def number(s):
     return float(str(s).replace(" ", "").replace("\u00a0", "").replace(",", "."))
+
+
+# --- investeringshovedboka ---------------------------------------------------
+
+LEDGER_FIELDS = ("date", "account", "type", "isin", "symbol", "name", "units", "price",
+                 "amount", "fee", "currency", "source", "ext_id", "note")
+
+
+def load_ledger(con, include_void=False):
+    """Hendelsene, med symbolet fra instruments der hendelsen mangler det."""
+    syms = {r["key"]: r for r in con.execute("SELECT * FROM instruments")}
+    out = []
+    for r in con.execute("SELECT * FROM ledger" + ("" if include_void else " WHERE voided_at IS NULL")
+                         + " ORDER BY date, id"):
+        e = dict(r)
+        i = syms.get(ledger.key(e))
+        if i:
+            e["symbol"] = i["symbol"] or e["symbol"]
+            e["name"] = e["name"] or i["name"]
+        out.append(e)
+    return out
+
+
+def check_event(e):
+    """Avviser en hendelse som ikke kan regnes på, før den lagres."""
+    if e.get("type") not in ledger.TYPES:
+        raise ValueError("type er en av " + ", ".join(ledger.TYPES))
+    dt.date.fromisoformat(e["date"])
+    if not (e.get("account") or "").strip():
+        raise ValueError("account mangler")
+    if e["type"] in ledger.SECURITY_TYPES and not ledger.key(e):
+        raise ValueError("isin, symbol eller name trengs for " + e["type"])
+    if e["type"] in ("BUY", "SELL", "TRANSFER_IN", "TRANSFER_OUT", "SPLIT") and not e.get("units"):
+        raise ValueError("units trengs for " + e["type"])
+    if e["type"] in ("BUY", "SELL") and e.get("amount") is None and e.get("price") is None:
+        raise ValueError("amount eller price trengs for " + e["type"])
+    if e["type"] in ("DIVIDEND", "RETURN_OF_CAPITAL", "TAX", "FEE", "INTEREST", "CASH_IN", "CASH_OUT") \
+            and e.get("amount") is None:
+        raise ValueError("amount trengs for " + e["type"])
+
+
+def insert_events(con, events, actor):
+    """Lagrer hendelser; en (source, ext_id) som finnes fra før, hoppes over.
+    Gir (nye, duplikater)."""
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    new = dup = 0
+    for e in events:
+        check_event(e)
+        cur = con.execute(
+            "INSERT OR IGNORE INTO ledger (" + ", ".join(LEDGER_FIELDS) + ", created_by, created_at)"
+            " VALUES (" + ",".join("?" * (len(LEDGER_FIELDS) + 2)) + ")",
+            tuple(e.get(f) for f in LEDGER_FIELDS) + (actor, now))
+        if cur.rowcount:
+            new += 1
+        else:
+            dup += 1
+    return new, dup
+
+
+def price_map(con):
+    """Siste kurs i NOK per symbol: {symbol: {price, date, currency}}."""
+    out = {}
+    for r in con.execute("""SELECT * FROM prices p WHERE date = (SELECT max(date) FROM prices
+                              WHERE symbol = p.symbol) AND price_nok IS NOT NULL"""):
+        out[r["symbol"]] = {"price": r["price_nok"], "date": r["date"], "currency": r["currency"]}
+    return out
+
+
+def fx_to_nok(cur, cache):
+    """Kurs fra `cur` til NOK. Yahoo oppgir britiske kurser i pence (GBp)."""
+    if cur in (None, "", "NOK"):
+        return 1.0
+    if cur == "GBp":
+        return fx_to_nok("GBP", cache) / 100
+    if cur not in cache:
+        cache[cur] = fetch_price(f"{cur}NOK=X")[0]
+    return cache[cur]
+
+
+def price_ledger(con, errors):
+    """Henter dagens kurs for alle papirene i hovedboka og lagrer den."""
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    fx = {}
+    syms = sorted({e["symbol"] for e in load_ledger(con) if e.get("symbol")})
+    for sym in syms:
+        try:
+            price, day, cur = fetch_price(sym)
+            con.execute("INSERT OR REPLACE INTO prices VALUES (?,?,?,?,?,?)",
+                        (sym, day, price, cur, price * fx_to_nok(cur, fx), now))
+        except Exception as e:  # noqa: BLE001 - vises på siden
+            errors.append(f"kurs {sym}: {e}")
+
+
+def portfolio_now(con):
+    today = dt.datetime.now(TZ).date()
+    p = ledger.portfolio(load_ledger(con), price_map(con), today)
+    # Samme konto verdsatt to steder ville telt dobbelt i formuen.
+    accounts = {a["account"] for a in p["accounts"]}
+    for r in con.execute("SELECT source, kind FROM positions"):
+        if r["source"] in accounts:
+            p["warnings"].append({"level": "advarsel", "events": [],
+                                  "message": f"«{r['source']} {r['kind']}» verdsettes også som andeler "
+                                             "(positions); slett den når hovedboka dekker kontoen"})
+    return p
 
 
 # --- Enable Banking ----------------------------------------------------------
@@ -917,6 +1067,7 @@ def page(h):
         "<input name=currency value=NOK size=4> Merknad <input name=note size=16> "
         "<button>Lagre</button></p></form><p>Lån og gjeld legges inn som negativ verdi.</p>")
     out.append(valuation_section())
+    out.append(ledger_section())
 
     if not is_owner(h):
         out.append("<h2>Oppsett</h2><p>Oppsett, samtykker og henting gjøres bare fra eierens "
@@ -1005,6 +1156,53 @@ def valuation_section():
         "herav gebyr <input name=fee value=0 size=4 inputmode=decimal> "
         "<select name=method><option>annuitet</option><option>serie</option></select> "
         "<button>Lagre</button></p></form><p>Restgjelden er positiv her; den lagres som negativ verdi.</p>")
+    return "".join(out)
+
+
+def kr(x):
+    return "" if x is None else f"{x:,.0f}".replace(",", " ")
+
+
+def pct(x):
+    return "" if x is None else f"{x * 100:.1f} %"
+
+
+def ledger_section():
+    con = db()
+    p = portfolio_now(con)
+    con.close()
+    out = ["<h2>Investeringer (hovedboka)</h2>"]
+    if p["holdings"]:
+        out.append("<table><tr><th>Konto</th><th>Papir</th><th>Andeler</th><th>Verdi</th>"
+                   "<th>Urealisert</th><th>Utbytte</th><th>Årlig avk.</th></tr>")
+        for h in p["holdings"]:
+            if h["units"] <= 0 and not h["realized"]:
+                continue
+            out.append(f"<tr><td>{esc(h['account'])}</td><td>{esc(h['name'] or h['key'])}</td>"
+                       f"<td>{h['units']:g}</td><td>{kr(h['value'])}</td><td>{kr(h['unrealized'])}</td>"
+                       f"<td>{kr(h['dividends'])}</td><td>{pct(h['xirr'])}</td></tr>")
+        t = p["total"]
+        out.append(f"<tr><th>Totalt</th><th></th><th></th><th>{kr(t['value'])}</th><th></th>"
+                   f"<th>{kr(t['dividends'])}</th><th>{pct(t['xirr'])}</th></tr></table>")
+    for w in p["warnings"]:
+        out.append(f"<p class={'feil' if w['level'] == 'feil' else 'info'}>{esc(w['message'])}</p>")
+    types = "".join(f"<option>{t}</option>" for t in ledger.TYPES)
+    out.append(
+        "<form method=post action=/ledger/event><p>Dato <input name=date type=date required> "
+        "Konto <input name=account required size=12> "
+        f"<select name=type>{types}</select> ISIN <input name=isin size=12> "
+        "Navn <input name=name size=14> Antall <input name=units size=8 inputmode=decimal> "
+        "Kurs <input name=price size=8 inputmode=decimal> Kurtasje <input name=fee size=6 inputmode=decimal> "
+        "Beløp (kjøp negativt) <input name=amount size=10 inputmode=decimal> "
+        "<button>Før</button></p></form>"
+        "<form method=post action=/ledger/import enctype=multipart/form-data><p>Importer "
+        "<select name=format><option>nordnet-csv</option><option>nordnet-pdf</option></select> "
+        "<input type=file name=file required> <label><input type=checkbox name=dry_run value=1 checked> "
+        "bare vis</label> <button>Les inn</button></p></form>"
+        "<form method=post action=/ledger/instrument><p>Yahoo-symbol for et papir: ISIN <input name=key required size=12> "
+        "Symbol <input name=symbol size=14> Navn <input name=name size=14> <button>Lagre</button></p></form>"
+        "<p>JSON: <a href=/api/portfolio>/api/portfolio</a>, <a href=/api/ledger>/api/ledger</a>, "
+        "<a href=/api/gains>/api/gains</a></p>")
     return "".join(out)
 
 
@@ -1125,6 +1323,21 @@ class Handler(BaseHTTPRequestHandler):
                 rows = con.execute("SELECT * FROM holdings WHERE date >= ? ORDER BY date, source, kind",
                                    (q.get("from", ""),)).fetchall()
                 return self.json([dict(r) for r in rows])
+            if u.path == "/api/ledger":
+                ev = load_ledger(con, include_void=q.get("include_void") == "1")
+                if q.get("account"):
+                    ev = [e for e in ev if e["account"] == q["account"]]
+                return self.json(ev)
+            if u.path == "/api/portfolio":
+                return self.json(portfolio_now(con))
+            if u.path == "/api/gains":
+                return self.json(ledger.gains_by_year(load_ledger(con), q.get("year")))
+            if u.path == "/api/instruments":
+                return self.json([dict(r) for r in con.execute("SELECT * FROM instruments ORDER BY key")])
+            if u.path == "/api/prices":
+                rows = con.execute("SELECT * FROM prices WHERE (?1 IS NULL OR symbol = ?1) ORDER BY symbol, date",
+                                   (q.get("symbol"),)).fetchall()
+                return self.json([dict(r) for r in rows])
             return self.send(404, "finnes ikke", "text/plain")
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
@@ -1133,6 +1346,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.same_origin():
             return self.send(403, "feil opphav", "text/plain")
+        if self.path.split("?")[0] == "/ledger/import":
+            return self.ledger_import()
         f = self.form()
         if self.path in ("/app-id", "/connect", "/fetch", "/forget") and not is_owner(self):
             return self.send(403, "bare fra eierens egne enheter", "text/plain")
@@ -1177,6 +1392,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.redirect("/")
             if self.path in ("/rule", "/rule/delete", "/category", "/override", "/fact"):
                 return self.annotate(f)
+            if self.path in ("/ledger/event", "/ledger/void", "/ledger/instrument"):
+                return self.ledger_post(f)
             if self.path == "/position":
                 with db() as con:
                     con.execute("INSERT OR REPLACE INTO positions (source, kind, symbol, units, note,"
@@ -1232,6 +1449,95 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
             return self.send(500, f"feil: {esc(e)}", "text/plain")
+
+    def done(self, obj):
+        """Skjema fra siden får en redirect, agenter får JSON."""
+        if "text/html" in (self.headers.get("Accept") or ""):
+            return self.redirect("/")
+        return self.json(obj)
+
+    def ledger_post(self, f):
+        """Føre, annullere og navngi i hovedboka. Alt står i hendelsesloggen."""
+        who = self.actor()
+        now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+        with db() as con:
+            if self.path == "/ledger/event":
+                e = {k: (f.get(k) or "").strip() or None for k in LEDGER_FIELDS}
+                for k in ("units", "price", "amount", "fee"):
+                    if e[k] is not None:
+                        e[k] = number(e[k])
+                e["type"] = (e["type"] or "").upper()
+                e["source"] = e["source"] or "manuell"
+                e["ext_id"] = e["ext_id"] or secrets.token_hex(8)
+                e["currency"] = e["currency"] or "NOK"
+                try:
+                    check_event(e)
+                except (ValueError, KeyError) as err:
+                    return self.send(400, f"ugyldig hendelse: {err}", "text/plain")
+                insert_events(con, [e], who)
+                rid = con.execute("SELECT id FROM ledger WHERE source = ? AND ext_id = ?",
+                                  (e["source"], e["ext_id"])).fetchone()[0]
+                log_event(con, who, "ledger/event", {"id": rid, **{k: v for k, v in e.items() if v is not None}})
+                return self.done({"ok": True, "id": rid})
+            if self.path == "/ledger/void":
+                n = con.execute("UPDATE ledger SET voided_at = ? WHERE id = ? AND voided_at IS NULL",
+                                (now, int(f["id"]))).rowcount
+                log_event(con, who, "ledger/void", f)
+                return self.done({"ok": bool(n)})
+            if self.path == "/ledger/instrument":
+                k = f["key"].strip()
+                con.execute("INSERT OR REPLACE INTO instruments VALUES (?,?,?,?,?,?)",
+                            (k, (f.get("symbol") or "").strip() or None, (f.get("name") or "").strip() or None,
+                             f.get("note", ""), who, now))
+                log_event(con, who, "ledger/instrument", f)
+                return self.done({"ok": True})
+        return self.send(404, "finnes ikke", "text/plain")
+
+    def ledger_import(self):
+        """Leser inn en meglereksport. Kroppen er filinnholdet (curl
+        --data-binary @fil), eller et skjema med fila. ?format=nordnet-pdf
+        (teksten fra pdftotext -layout) eller nordnet-csv; ?account= setter
+        kontonavnet; ?dry_run=1 viser hendelsene uten å lagre dem."""
+        q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
+        n = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(n)
+        ctype = self.headers.get("Content-Type") or ""
+        if ctype.startswith("multipart/form-data"):
+            import email.parser
+            import email.policy
+            msg = email.parser.BytesParser(policy=email.policy.HTTP).parsebytes(
+                b"Content-Type: " + ctype.encode() + b"\r\n\r\n" + body)
+            for part in msg.iter_parts():
+                name = part.get_param("name", header="content-disposition")
+                if name == "file":
+                    body = part.get_payload(decode=True) or b""
+                elif name in ("format", "account", "dry_run"):
+                    q.setdefault(name, part.get_content().strip())
+        fmt = q.get("format", "")
+        if fmt not in importers.IMPORTERS:
+            return self.send(400, "format er en av " + ", ".join(importers.IMPORTERS), "text/plain")
+        data = body.decode("utf-8", "replace") if fmt.endswith("-pdf") else body
+        try:
+            events, warnings = importers.IMPORTERS[fmt](data, q.get("account") or None)
+        except Exception as err:  # noqa: BLE001
+            traceback.print_exc()
+            return self.send(400, f"kunne ikke lese fila: {esc(err)}", "text/plain")
+        if q.get("dry_run") == "1":
+            return self.json({"events": events, "warnings": warnings})
+        who = self.actor()
+        bad = []
+        with db() as con:
+            good = []
+            for e in events:
+                try:
+                    check_event(e)
+                    good.append(e)
+                except (ValueError, KeyError) as err:
+                    bad.append(f"{e.get('type')} {e.get('date')}: {err}")
+            new, dup = insert_events(con, good, who)
+            log_event(con, who, "ledger/import", {"format": fmt, "new": new, "duplicates": dup,
+                                                  "skipped": len(bad), "warnings": len(warnings)})
+        return self.done({"new": new, "duplicates": dup, "skipped": bad, "warnings": warnings})
 
     def log(self, f):
         with db() as con:

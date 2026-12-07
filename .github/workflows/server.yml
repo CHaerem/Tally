@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r server/requirements.txt
-      - run: python3 server/test_banksync.py
+      - run: python3 -m unittest discover -s server -p "test_*.py"
 
   # Imaget bygges i hver PR, men publiseres bare fra main. Homelab pinner
   # en sha-tagg, så en ny versjon i klusteret er en PR der

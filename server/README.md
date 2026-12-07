@@ -18,11 +18,45 @@ kontonumre i CI. Testdata er oppdiktet.
 
 ```bash
 pip install -r server/requirements.txt
-python3 server/test_banksync.py          # testene, uten nett
+python3 -m unittest discover -s server -p 'test_*.py'   # testene, uten nett
 DATA_DIR=/tmp/tally python3 server/banksync.py   # lokalt på :8080
 ```
 
 Endepunktene står i toppen av `banksync.py`.
+
+## Investeringshovedboka
+
+Fond og aksjer føres som hendelser (`ledger.py`): kjøp, salg, utbytte,
+tilbakebetaling av innbetalt kapital, skatt, gebyr, rente, innskudd, uttak,
+splitt og flytting. Beholdningen, kostprisen (FIFO), urealisert og
+realisert gevinst og årlig avkastning (XIRR) regnes ut hver gang, aldri
+lagret. Det er Tallys opprinnelige idé, nå på serveren.
+
+- **Les inn en Nordnet-eksport.** PDF-en (Transaksjoner → Eksporter) gjøres
+  om til tekst der fila er, og sendes som kropp. Se alltid først med
+  `dry_run=1`, og les advarslene:
+  ```bash
+  pdftotext -layout transaction-export.pdf - |
+    curl -s --data-binary @- -H 'Sec-Fetch-Site: same-origin' \
+      'https://finance.<tailnet>/ledger/import?format=nordnet-pdf&account=Nordnet%20ASK&dry_run=1'
+  ```
+  Uten `dry_run` lagres hendelsene. Samme fil to ganger gir ingen duplikater.
+  CSV-eksporten (`format=nordnet-csv`) virker på samme måte.
+- **Navngi papirene:** `POST /ledger/instrument` (key = ISIN, symbol =
+  Yahoo-symbolet, f.eks. `0P0000XXXX.IR` for et fond). Uten symbol er
+  verdien ukjent, og det står som en advarsel.
+- **Rett feil** med `POST /ledger/void` (id) og før hendelsen på nytt.
+  Ingenting slettes.
+- **`/api/portfolio`** er svaret på «hvordan går det med investeringene»:
+  per papir, per konto og totalt, med `warnings` (salg uten kjøp, manglende
+  kurs, negativ kontantsaldo, kurs eldre enn en uke). Les advarslene før du
+  bruker tallene. `xirr_account` krever at innskuddene er ført;
+  `xirr_securities` regner bare på papirene.
+- **`/api/gains?year=`** er grunnlag å kontrollere skattemeldingen mot, ikke
+  en skatteberegning (ASK, fritaksmetoden og skjermingsfradrag er ikke med).
+- Når hovedboka dekker en konto, skal den gamle andelsraden for samme konto
+  (`/api/positions`) slettes, ellers telles verdien to ganger. Tjenesten
+  varsler om det.
 
 ## For AI-agenter
 

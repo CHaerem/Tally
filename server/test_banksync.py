@@ -316,5 +316,73 @@ class Oppsett(Base):
         self.assertNotIn("PRIVATE", pub)
 
 
+class Hovedbok(Base):
+    """Investeringshovedboka gjennom HTTP, slik en agent bruker den."""
+
+    def setUp(self):
+        super().setUp()
+        import threading
+        from http.server import ThreadingHTTPServer
+        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), self.bs.Handler)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.srv.server_port}"
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+        super().tearDown()
+
+    def call(self, path, data=None, form=None):
+        import json
+        import urllib.parse
+        import urllib.request
+        body = urllib.parse.urlencode(form).encode() if form is not None else data
+        req = urllib.request.Request(self.url + path, data=body,
+                                     headers={"Sec-Fetch-Site": "same-origin", "Accept": "application/json"})
+        with urllib.request.urlopen(req) as r:
+            return json.load(r)
+
+    def test_fore_importere_verdsette_og_annullere(self):
+        import urllib.error
+        r = self.call("/ledger/event", form={"date": "2025-01-02", "account": "Megler ASK", "type": "buy",
+                                             "isin": "NO0000000001", "name": "Aksje A", "units": "10",
+                                             "amount": "-1 000,00", "fee": "29"})
+        self.assertTrue(r["ok"])
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.call("/ledger/event", form={"date": "2025-01-02", "account": "Megler ASK", "type": "SELL",
+                                             "isin": "NO0000000001"})
+        self.assertEqual(cm.exception.code, 400)
+        # Symbolet settes én gang per papir.
+        self.call("/ledger/instrument", form={"key": "NO0000000001", "symbol": "AAA.OL"})
+        # Import: først bare vis, så lagre, så samme fil igjen (idempotent).
+        csv = ("Id\tBokføringsdag\tHandelsdag\tPortefølje\tTransaksjonstype\tVerdipapir\tISIN\t"
+               "Antall\tKurs\tTotale Avgifter\tBeløp\n"
+               "1\t2025-02-01\t2025-02-01\t1\tINNSKUDD\t\t\t\t\t\t500\n").encode("utf-8")
+        dry = self.call("/ledger/import?format=nordnet-csv&account=Megler%20ASK&dry_run=1", data=csv)
+        self.assertEqual(len(dry["events"]), 1)
+        self.assertEqual(self.count("SELECT count(*) FROM ledger"), 1)
+        r = self.call("/ledger/import?format=nordnet-csv&account=Megler%20ASK", data=csv)
+        self.assertEqual((r["new"], r["duplicates"]), (1, 0))
+        r = self.call("/ledger/import?format=nordnet-csv&account=Megler%20ASK", data=csv)
+        self.assertEqual((r["new"], r["duplicates"]), (0, 1))
+        # Verdsetting: kursen hentes for symbolet og hovedboka blir en rad i holdings.
+        self.bs.fetch_price = lambda sym: (120.0, "2026-12-01", "NOK")
+        self.bs.value_all()
+        p = self.call("/api/portfolio")
+        self.assertEqual(p["holdings"][0]["value"], 1200)
+        self.assertEqual(p["accounts"][0]["cash"], -500)
+        hold = self.call("/api/holdings")
+        self.assertEqual([(h["source"], h["kind"], h["value"]) for h in hold],
+                         [("Megler ASK", "verdipapirer", 1200)])
+        # Annullering: hendelsen står, men telles ikke.
+        first = self.call("/api/ledger")[0]["id"]
+        self.call("/ledger/void", form={"id": str(first)})
+        self.assertEqual(len(self.call("/api/ledger")), 1)
+        self.assertEqual(len(self.call("/api/ledger?include_void=1")), 2)
+        actions = [e["action"] for e in self.call("/api/events")]
+        self.assertEqual(actions, ["ledger/event", "ledger/instrument", "ledger/import", "ledger/import",
+                                   "ledger/void"])
+
+
 if __name__ == "__main__":
     unittest.main()
