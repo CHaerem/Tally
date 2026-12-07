@@ -3,11 +3,11 @@
   "name": "PEXIP HOLDING",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 73.7,
-  "previousClose": 73.7,
-  "dayHigh": 75.8,
-  "dayLow": 73.7,
-  "volume": 30393,
+  "currentPrice": 77.3,
+  "previousClose": 90,
+  "dayHigh": 78,
+  "dayLow": 75.8,
+  "volume": 306333,
   "fiftyTwoWeekHigh": 85.9,
   "fiftyTwoWeekLow": 59.3,
   "prices": [
@@ -6609,7 +6609,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 73.7
+      "close": 73.3
+    },
+    {
+      "date": "2026-12-03",
+      "close": 75.8
+    },
+    {
+      "date": "2026-12-04",
+      "close": 77.3
     }
   ],
   "dividends": [
@@ -6626,17 +6634,17 @@
       "amount": 4
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:54.214Z",
+  "lastUpdated": "2026-12-06T08:24:07.630Z",
   "fundamentals": {
-    "trailingPE": 23.1761,
-    "forwardPE": 20.538801,
-    "marketCap": 7705254400,
-    "dividendYield": 0.0533,
+    "trailingPE": 24.462025,
+    "forwardPE": 21.542055,
+    "marketCap": 8081631232,
+    "dividendYield": 0.0517,
     "dividendRate": 4,
     "payoutRatio": 1.3436,
-    "beta": 1.57,
-    "priceToBook": 5.8675857,
-    "enterpriseToEbitda": 175.61,
+    "beta": 1.535,
+    "priceToBook": 6.154198,
+    "enterpriseToEbitda": 181.03,
     "profitMargins": 0.22257,
     "returnOnEquity": 0.23883,
     "revenueGrowth": 0.249,

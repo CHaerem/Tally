@@ -3,11 +3,11 @@
   "name": "Vår Energi ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 45.47,
-  "previousClose": 43.56,
-  "dayHigh": 45.77,
-  "dayLow": 45.19,
-  "volume": 3435687,
+  "currentPrice": 44.31,
+  "previousClose": 28,
+  "dayHigh": 44.7,
+  "dayLow": 44.18,
+  "volume": 5421623,
   "fiftyTwoWeekHigh": 59.28,
   "fiftyTwoWeekLow": 31.06,
   "prices": [
@@ -4829,7 +4829,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 45.47
+      "close": 45.26
+    },
+    {
+      "date": "2026-12-03",
+      "close": 44.9
+    },
+    {
+      "date": "2026-12-04",
+      "close": 44.31
     }
   ],
   "dividends": [
@@ -4910,17 +4918,17 @@
       "amount": 1.37
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:19.228Z",
+  "lastUpdated": "2026-12-06T08:23:25.400Z",
   "fundamentals": {
-    "trailingPE": 7.8127146,
-    "forwardPE": 8.023327,
-    "marketCap": 124826509312,
-    "dividendYield": 0.12189999,
+    "trailingPE": 7.884342,
+    "forwardPE": 7.5362716,
+    "marketCap": 121642024960,
+    "dividendYield": 0.123500004,
     "dividendRate": 5.47,
     "payoutRatio": 0.8608,
-    "beta": -0.498,
-    "priceToBook": 77.05578,
-    "enterpriseToEbitda": 11.316,
+    "beta": -0.391,
+    "priceToBook": 75.08998,
+    "enterpriseToEbitda": 11.174,
     "profitMargins": 0.1272,
     "returnOnEquity": 1.12372,
     "revenueGrowth": 0.686,

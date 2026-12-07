@@ -3,34 +3,14 @@
   "name": "Sea1 Offshore Inc.",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 26.65,
-  "previousClose": 25.45,
+  "currentPrice": 26.4,
+  "previousClose": 180,
   "dayHigh": 26.8,
-  "dayLow": 26.2,
-  "volume": 62429,
+  "dayLow": 26.05,
+  "volume": 154524,
   "fiftyTwoWeekHigh": 36.35,
-  "fiftyTwoWeekLow": 21.25,
+  "fiftyTwoWeekLow": 22,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 180
-    },
-    {
-      "date": "2016-11-29",
-      "close": 179
-    },
-    {
-      "date": "2016-11-30",
-      "close": 180
-    },
-    {
-      "date": "2016-12-01",
-      "close": 180
-    },
-    {
-      "date": "2016-12-02",
-      "close": 180
-    },
     {
       "date": "2016-12-05",
       "close": 180
@@ -10065,7 +10045,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 26.65
+      "close": 26.75
+    },
+    {
+      "date": "2026-12-03",
+      "close": 26.6
+    },
+    {
+      "date": "2026-12-04",
+      "close": 26.4
     }
   ],
   "dividends": [
@@ -10082,17 +10070,17 @@
       "amount": 4
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:59.550Z",
+  "lastUpdated": "2026-12-06T08:24:13.998Z",
   "fundamentals": {
-    "trailingPE": 4.9535313,
-    "forwardPE": 6.887185,
-    "marketCap": 4091940352,
+    "trailingPE": 4.953096,
+    "forwardPE": 6.8225775,
+    "marketCap": 4053554432,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.402,
-    "priceToBook": 0.99448925,
-    "enterpriseToEbitda": 40.834,
+    "beta": 0.42,
+    "priceToBook": 0.9851601,
+    "enterpriseToEbitda": 41.2,
     "profitMargins": 0.2851,
     "returnOnEquity": 0.20094,
     "revenueGrowth": 0.257,

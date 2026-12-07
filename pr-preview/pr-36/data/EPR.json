@@ -3,34 +3,14 @@
   "name": "EUROPRIS",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 84.4,
-  "previousClose": 84.6,
-  "dayHigh": 84.8,
-  "dayLow": 83.9,
-  "volume": 173090,
+  "currentPrice": 85.1,
+  "previousClose": 35,
+  "dayHigh": 85.7,
+  "dayLow": 84.9,
+  "volume": 125641,
   "fiftyTwoWeekHigh": 102.2,
   "fiftyTwoWeekLow": 79.6,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 36
-    },
-    {
-      "date": "2016-11-29",
-      "close": 34.7
-    },
-    {
-      "date": "2016-11-30",
-      "close": 36.3
-    },
-    {
-      "date": "2016-12-01",
-      "close": 35.5
-    },
-    {
-      "date": "2016-12-02",
-      "close": 35
-    },
     {
       "date": "2016-12-05",
       "close": 36.5
@@ -10069,7 +10049,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 84.4
+      "close": 84.2
+    },
+    {
+      "date": "2026-12-03",
+      "close": 85
+    },
+    {
+      "date": "2026-12-04",
+      "close": 85.1
     }
   ],
   "dividends": [
@@ -10114,17 +10102,17 @@
       "amount": 3.75
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:20.776Z",
+  "lastUpdated": "2026-12-06T08:23:27.319Z",
   "fundamentals": {
-    "trailingPE": 16.324951,
-    "forwardPE": 12.857035,
-    "marketCap": 13812864000,
-    "dividendYield": 0.0448,
+    "trailingPE": 16.621094,
+    "forwardPE": 12.963668,
+    "marketCap": 13927425024,
+    "dividendYield": 0.044099998,
     "dividendRate": 3.75,
     "payoutRatio": 0.7353,
-    "beta": 0.5,
-    "priceToBook": 3.4077604,
-    "enterpriseToEbitda": 12.162,
+    "beta": 0.476,
+    "priceToBook": 3.4360237,
+    "enterpriseToEbitda": 12.313,
     "profitMargins": 0.055409998,
     "returnOnEquity": 0.20981,
     "revenueGrowth": -0.016,
