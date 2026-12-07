@@ -3,34 +3,14 @@
   "name": "SpareBank 1 Sør-Norge ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 231.5,
-  "previousClose": 233,
-  "dayHigh": 233,
-  "dayLow": 231,
-  "volume": 84802,
+  "currentPrice": 232.5,
+  "previousClose": 56.25,
+  "dayHigh": 234.5,
+  "dayLow": 231.5,
+  "volume": 407602,
   "fiftyTwoWeekHigh": 241,
-  "fiftyTwoWeekLow": 181.6,
+  "fiftyTwoWeekLow": 183,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 55
-    },
-    {
-      "date": "2016-11-29",
-      "close": 54.75
-    },
-    {
-      "date": "2016-11-30",
-      "close": 56
-    },
-    {
-      "date": "2016-12-01",
-      "close": 56.5
-    },
-    {
-      "date": "2016-12-02",
-      "close": 56.25
-    },
     {
       "date": "2016-12-05",
       "close": 57.5
@@ -10069,7 +10049,15 @@
     },
     {
       "date": "2026-12-02",
+      "close": 232.5
+    },
+    {
+      "date": "2026-12-03",
       "close": 231.5
+    },
+    {
+      "date": "2026-12-04",
+      "close": 232.5
     }
   ],
   "dividends": [
@@ -10114,16 +10102,16 @@
       "amount": 12
     }
   ],
-  "lastUpdated": "2026-12-02T13:29:14.920Z",
+  "lastUpdated": "2026-12-06T08:25:42.699Z",
   "fundamentals": {
-    "trailingPE": 13.641721,
-    "forwardPE": 12.31776,
-    "marketCap": 85257977856,
-    "dividendYield": 0.0517,
+    "trailingPE": 13.700648,
+    "forwardPE": 12.370969,
+    "marketCap": 85626257408,
+    "dividendYield": 0.051599998,
     "dividendRate": 12,
     "payoutRatio": 0.7061,
-    "beta": 0.532,
-    "priceToBook": 1.6840161,
+    "beta": 0.521,
+    "priceToBook": 1.6912905,
     "enterpriseToEbitda": null,
     "profitMargins": 0.49533,
     "returnOnEquity": 0.12159,
