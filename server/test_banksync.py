@@ -316,6 +316,34 @@ class Oppsett(Base):
         self.assertNotIn("PRIVATE", pub)
 
 
+class Maal(Base):
+    def test_framdrift_tempo_og_framskriving(self):
+        import datetime as dt
+        today = dt.date(2026, 12, 7)
+        series = [((dt.date(2025, 12, 1) - dt.timedelta(days=1)).isoformat(), 100000.0)]
+        series += [(f"2026-{m:02d}-28", 100000.0 + 10000 * m) for m in range(1, 12)]
+        series.append((today.isoformat(), 220000.0))
+        g = self.bs.goal_progress({"name": "Investert", "target": 1000000, "match": "",
+                                   "target_date": "2030-12-31", "note": ""}, series, today)
+        self.assertEqual(g["current"], 220000)
+        self.assertEqual(g["remaining"], 780000)
+        self.assertEqual(g["pace_12m"], 10000)  # fra 100 000 for et år siden
+        self.assertEqual(g["months_to_target"], 78)
+        self.assertEqual(g["projected_date"], "2033-06-07")
+        self.assertEqual(g["needed_per_month"], round(780000 / 48, 2))
+
+    def test_maal_teller_bare_delene_som_matcher(self):
+        con = self.bs.db()
+        con.execute("INSERT INTO holdings VALUES ('2026-11-15', 'Megler', 'ASK', 5000, 'NOK', '', 'x')")
+        con.execute("INSERT INTO holdings VALUES ('2026-11-15', 'Bolig', 'Leilighet', 90000, 'NOK', '', 'x')")
+        con.execute("INSERT INTO goals VALUES ('Investert', 10000, 'ASK', NULL, '', 'test', 'x')")
+        con.commit()
+        g = self.bs.goals_now(con)[0]
+        con.close()
+        self.assertEqual(g["current"], 5000)
+        self.assertEqual(g["progress"], 0.5)
+
+
 class Hovedbok(Base):
     """Investeringshovedboka gjennom HTTP, slik en agent bruker den."""
 
@@ -367,6 +395,7 @@ class Hovedbok(Base):
         self.assertEqual((r["new"], r["duplicates"]), (0, 1))
         # Verdsetting: kursen hentes for symbolet og hovedboka blir en rad i holdings.
         self.bs.fetch_price = lambda sym: (120.0, "2026-12-01", "NOK")
+        self.bs.search_symbol = lambda isin: self.fail("symbolet er satt, ingen søk")
         self.bs.value_all()
         p = self.call("/api/portfolio")
         self.assertEqual(p["holdings"][0]["value"], 1200)
@@ -379,9 +408,18 @@ class Hovedbok(Base):
         self.call("/ledger/void", form={"id": str(first)})
         self.assertEqual(len(self.call("/api/ledger")), 1)
         self.assertEqual(len(self.call("/api/ledger?include_void=1")), 2)
-        actions = [e["action"] for e in self.call("/api/events")]
+        # Et fond uten symbol slås opp på ISIN én gang, og funnet lagres.
+        self.call("/ledger/event", form={"date": "2025-03-01", "account": "Megler ASK", "type": "BUY",
+                                         "isin": "SE0000000001", "name": "Fond", "units": "1", "amount": "-100"})
+        self.bs.search_symbol = lambda isin: "0P0000TEST.IR"
+        self.bs.value_all()
+        self.bs.search_symbol = lambda isin: self.fail("søket skal ikke gjentas")
+        self.bs.value_all()
+        inst = {i["key"]: i["symbol"] for i in self.call("/api/instruments")}
+        self.assertEqual(inst["SE0000000001"], "0P0000TEST.IR")
+        actions = [e["action"] for e in self.call("/api/events") if e["actor"] != "auto"]
         self.assertEqual(actions, ["ledger/event", "ledger/instrument", "ledger/import", "ledger/import",
-                                   "ledger/void"])
+                                   "ledger/void", "ledger/event"])
 
 
 if __name__ == "__main__":

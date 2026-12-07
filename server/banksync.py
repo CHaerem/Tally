@@ -77,6 +77,12 @@ Flatene (server-rendret HTML uten JavaScript, og JSON for agenter):
                          årlig avkastning (XIRR) og datakvalitetsvarsler
   GET  /api/gains        realisert gevinst, utbytte og skatt per år (?year=)
   GET  /api/instruments, /api/prices (?symbol=)
+  POST /goal             et mål (name, target, match: regulært uttrykk mot
+                         delene i /api/networth, tomt = hele formuen,
+                         target_date, note); tom target fjerner det
+  GET  /api/goals        framdrift: nå, igjen, faktisk tempo per måned
+                         (12 og 6 mnd), lineær framskriving og hva som
+                         trengs per måned for å nå måldatoen
   GET  /api/rules, /api/categories, /api/overrides, /api/facts
   GET  /api/events       hendelsesloggen: hvem endret hva (?from=)
   GET  /api/setup        det som ikke er hemmelig ved oppsettet: offentlig
@@ -97,6 +103,7 @@ forrige er over et døgn gammel. PSD2 tillater bare fire bakgrunnskall per
 konto i døgnet, så oftere er ikke et alternativ.
 """
 
+import contextlib
 import datetime as dt
 import hashlib
 import html
@@ -237,6 +244,12 @@ def db():
             updated_by TEXT, updated_at TEXT);
         -- Kurs per dag, også omregnet til NOK, så avkastningen kan regnes
         -- uten nett og historikken bygger seg selv.
+        -- Mål som data (eieren, 7. des. 2026: Munger-målet). `match` er et
+        -- regulært uttrykk mot navnene på delene i /api/networth («kilde:
+        -- hva» eller «bank konto»); tomt betyr hele formuen.
+        CREATE TABLE IF NOT EXISTS goals (
+            name TEXT PRIMARY KEY, target REAL, match TEXT, target_date TEXT,
+            note TEXT, updated_by TEXT, updated_at TEXT);
         CREATE TABLE IF NOT EXISTS prices (
             symbol TEXT, date TEXT, price REAL, currency TEXT, price_nok REAL,
             fetched_at TEXT, PRIMARY KEY (symbol, date));
@@ -251,6 +264,18 @@ def db():
         # sist ble lagt inn, så verdien ikke sakker etter mellom årsrundene.
         con.execute("ALTER TABLE positions ADD COLUMN monthly REAL DEFAULT 0")
     return con
+
+
+@contextlib.contextmanager
+def tx():
+    """Én skrivetransaksjon: commit ved suksess, rollback ved feil, og
+    tilkoblingen lukkes uansett (sqlite3 sin egen `with` lukker den ikke)."""
+    con = db()
+    try:
+        with con:
+            yield con
+    finally:
+        con.close()
 
 
 def log_event(con, actor, action, payload):
@@ -546,6 +571,59 @@ def net_worth(con, dates):
     return out
 
 
+def goal_progress(goal, series, today):
+    """Framdrift mot et mål ut fra verdiene ved månedsskiftene (`series`:
+    [(dato, verdi)], eldst først, siste er i dag). Tempoet er den faktiske
+    endringen per måned over de siste 12 (og 6) månedene, og framskrivingen
+    er lineær: ingen antatt avkastning, ingen råd."""
+    current = series[-1][1] if series else 0.0
+    target = goal["target"]
+    out = {"name": goal["name"], "target": target, "match": goal["match"] or "",
+           "target_date": goal["target_date"], "note": goal["note"],
+           "current": round(current, 2), "progress": round(current / target, 4) if target else None,
+           "remaining": round(max(0.0, target - current), 2),
+           "series": [{"date": d, "value": round(v, 2)} for d, v in series]}
+
+    def pace(months):
+        past = [v for d, v in series if d <= add_months(today, -months).isoformat()]
+        return (current - past[-1]) / months if past else None
+
+    out["pace_12m"] = round(pace(12), 2) if pace(12) is not None else None
+    out["pace_6m"] = round(pace(6), 2) if pace(6) is not None else None
+    p = out["pace_12m"] if out["pace_12m"] is not None else out["pace_6m"]
+    if out["remaining"] == 0:
+        out["months_to_target"], out["projected_date"] = 0, today.isoformat()
+    elif p and p > 0:
+        m = out["remaining"] / p
+        out["months_to_target"] = round(m, 1)
+        out["projected_date"] = add_months(today, int(m + 0.999)).isoformat()
+    else:
+        out["months_to_target"] = out["projected_date"] = None
+    if goal["target_date"] and out["remaining"]:
+        end = dt.date.fromisoformat(goal["target_date"])
+        months = (end.year - today.year) * 12 + end.month - today.month
+        out["needed_per_month"] = round(out["remaining"] / months, 2) if months > 0 else None
+    else:
+        out["needed_per_month"] = None
+    return out
+
+
+def goals_now(con, today=None):
+    today = today or dt.datetime.now(TZ).date()
+    dates = [add_months(today.replace(day=1), -i) - dt.timedelta(days=1) for i in range(24, 0, -1)]
+    dates = [d.isoformat() for d in dates] + [today.isoformat()]
+    nw = net_worth(con, dates)
+    out = []
+    for g in con.execute("SELECT * FROM goals ORDER BY name").fetchall():
+        rx = re.compile(g["match"] or ".*", re.I)
+        series = [(n["date"], sum(p["value"] for p in n["parts"] if rx.search(p["name"]))) for n in nw]
+        # Månedene før det fantes data, gir ingen tempo.
+        while len(series) > 1 and series[0][1] == 0:
+            series.pop(0)
+        out.append(goal_progress(g, series, today))
+    return out
+
+
 def month_ends(start, today):
     d, out = dt.date.fromisoformat(start[:7] + "-01"), []
     while d <= today:
@@ -571,6 +649,22 @@ def fetch_price(symbol):
         meta = json.load(r)["chart"]["result"][0]["meta"]
     day = dt.datetime.fromtimestamp(meta["regularMarketTime"], TZ).date().isoformat()
     return float(meta["regularMarketPrice"]), day, meta.get("currency") or "NOK"
+
+
+SEARCH_API = os.environ.get("SEARCH_API", "https://query1.finance.yahoo.com/v1/finance/search")
+
+
+def search_symbol(isin):
+    """Yahoo-symbolet for en ISIN, eller None. Fond får Morningstar-ID-en
+    (0P….IR). Bare et entydig treff godtas, så et feil papir aldri
+    verdsettes stille."""
+    req = urllib.request.Request(
+        SEARCH_API + "?" + urllib.parse.urlencode({"q": isin, "quotesCount": 5, "newsCount": 0}),
+        headers={"User-Agent": "Mozilla/5.0 (tally)"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        quotes = [q for q in json.load(r).get("quotes", []) if q.get("symbol")]
+    syms = {q["symbol"] for q in quotes}
+    return syms.pop() if len(syms) == 1 else None
 
 
 def add_months(d, n):
@@ -734,6 +828,22 @@ def price_ledger(con, errors):
     """Henter dagens kurs for alle papirene i hovedboka og lagrer den."""
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     fx = {}
+    # Papirer uten symbol slås opp på ISIN én gang. Treffet lagres som et
+    # vanlig instrument (med hvem som satte det), så det kan rettes.
+    known = {r["key"] for r in con.execute("SELECT key FROM instruments")}
+    for e in load_ledger(con):
+        isin = e.get("isin")
+        if isin and not e.get("symbol") and isin not in known:
+            known.add(isin)
+            try:
+                sym = search_symbol(isin)
+            except Exception as err:  # noqa: BLE001
+                errors.append(f"symbolsøk {isin}: {err}")
+                continue
+            con.execute("INSERT OR REPLACE INTO instruments VALUES (?,?,?,?,?,?)",
+                        (isin, sym, e.get("name"), "funnet med Yahoo-søk på ISIN" if sym
+                         else "Yahoo-søket ga ikke ett entydig treff", "auto", now))
+            log_event(con, "auto", "ledger/instrument", {"key": isin, "symbol": sym})
     syms = sorted({e["symbol"] for e in load_ledger(con) if e.get("symbol")})
     for sym in syms:
         try:
@@ -1068,6 +1178,7 @@ def page(h):
         "<button>Lagre</button></p></form><p>Lån og gjeld legges inn som negativ verdi.</p>")
     out.append(valuation_section())
     out.append(ledger_section())
+    out.append(goals_section())
 
     if not is_owner(h):
         out.append("<h2>Oppsett</h2><p>Oppsett, samtykker og henting gjøres bare fra eierens "
@@ -1206,6 +1317,25 @@ def ledger_section():
     return "".join(out)
 
 
+def goals_section():
+    con = db()
+    goals = goals_now(con)
+    con.close()
+    out = ["<h2>Mål</h2>"]
+    if goals:
+        out.append("<table><tr><th>Mål</th><th>Nå</th><th>Mål</th><th>Andel</th><th>Tempo/mnd</th><th>Anslått</th></tr>")
+        for g in goals:
+            out.append(f"<tr><td>{esc(g['name'])}</td><td>{kr(g['current'])}</td><td>{kr(g['target'])}</td>"
+                       f"<td>{pct(g['progress'])}</td><td>{kr(g['pace_12m'] if g['pace_12m'] is not None else g['pace_6m'])}</td>"
+                       f"<td>{esc(g['projected_date'] or '')}</td></tr>")
+        out.append("</table><p>Anslaget er faktisk tempo framskrevet lineært, uten antatt avkastning.</p>")
+    out.append("<form method=post action=/goal><p>Navn <input name=name required size=14> "
+               "Mål <input name=target size=10 inputmode=decimal> "
+               "Teller (regulært uttrykk mot delene i formuen, tomt = alt) <input name=match size=18> "
+               "Innen <input name=target_date type=date> <button>Lagre</button></p></form>")
+    return "".join(out)
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         # Stier og spørringer kan inneholde engangskoder; logg bare metode og status.
@@ -1239,6 +1369,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        con = None
         try:
             if u.path == "/healthz":
                 return self.send(200, "ok", "text/plain")
@@ -1323,6 +1454,8 @@ class Handler(BaseHTTPRequestHandler):
                 rows = con.execute("SELECT * FROM holdings WHERE date >= ? ORDER BY date, source, kind",
                                    (q.get("from", ""),)).fetchall()
                 return self.json([dict(r) for r in rows])
+            if u.path == "/api/goals":
+                return self.json(goals_now(con))
             if u.path == "/api/ledger":
                 ev = load_ledger(con, include_void=q.get("include_void") == "1")
                 if q.get("account"):
@@ -1342,6 +1475,9 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
             return self.send(500, f"feil: {esc(e)}", "text/plain")
+        finally:
+            if con is not None:
+                con.close()
 
     def do_POST(self):
         if not self.same_origin():
@@ -1392,10 +1528,24 @@ class Handler(BaseHTTPRequestHandler):
                 return self.redirect("/")
             if self.path in ("/rule", "/rule/delete", "/category", "/override", "/fact"):
                 return self.annotate(f)
+            if self.path == "/goal":
+                with tx() as con:
+                    if (f.get("target") or "").strip() == "":
+                        con.execute("DELETE FROM goals WHERE name = ?", (f["name"],))
+                    else:
+                        re.compile(f.get("match") or "")
+                        if f.get("target_date"):
+                            dt.date.fromisoformat(f["target_date"])
+                        con.execute("INSERT OR REPLACE INTO goals VALUES (?,?,?,?,?,?,?)",
+                                    (f["name"].strip(), number(f["target"]), f.get("match", ""),
+                                     f.get("target_date") or None, f.get("note", ""), self.actor(),
+                                     dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")))
+                    log_event(con, self.actor(), "goal", f)
+                return self.done({"ok": True})
             if self.path in ("/ledger/event", "/ledger/void", "/ledger/instrument"):
                 return self.ledger_post(f)
             if self.path == "/position":
-                with db() as con:
+                with tx() as con:
                     con.execute("INSERT OR REPLACE INTO positions (source, kind, symbol, units, note,"
                                 " updated_at, monthly) VALUES (?,?,?,?,?,?,?)",
                                 (f["source"].strip(), f["kind"].strip(), f["symbol"].strip(),
@@ -1408,7 +1558,7 @@ class Handler(BaseHTTPRequestHandler):
                 if f.get("method", "annuitet") not in ("annuitet", "serie"):
                     return self.send(400, "method er annuitet eller serie", "text/plain")
                 dt.date.fromisoformat(f["date"])
-                with db() as con:
+                with tx() as con:
                     con.execute("INSERT OR REPLACE INTO loans VALUES (?,?,?,?,?,?,?,?,?,?)",
                                 (f["source"].strip(), f["kind"].strip(), abs(number(f["balance"])),
                                  f["date"], number(f["rate"]), number(f["payment"]),
@@ -1419,7 +1569,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.redirect("/")
             if self.path in ("/position/delete", "/loan/delete"):
                 table = "positions" if self.path.startswith("/position") else "loans"
-                with db() as con:
+                with tx() as con:
                     con.execute(f"DELETE FROM {table} WHERE source = ? AND kind = ?",
                                 (f["source"], f["kind"]))
                 self.log(f)
@@ -1460,7 +1610,7 @@ class Handler(BaseHTTPRequestHandler):
         """Føre, annullere og navngi i hovedboka. Alt står i hendelsesloggen."""
         who = self.actor()
         now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-        with db() as con:
+        with tx() as con:
             if self.path == "/ledger/event":
                 e = {k: (f.get(k) or "").strip() or None for k in LEDGER_FIELDS}
                 for k in ("units", "price", "amount", "fee"):
@@ -1526,7 +1676,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"events": events, "warnings": warnings})
         who = self.actor()
         bad = []
-        with db() as con:
+        with tx() as con:
             good = []
             for e in events:
                 try:
@@ -1540,7 +1690,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.done({"new": new, "duplicates": dup, "skipped": bad, "warnings": warnings})
 
     def log(self, f):
-        with db() as con:
+        with tx() as con:
             log_event(con, self.actor(), self.path.lstrip("/"), f)
 
     def actor(self):
@@ -1552,7 +1702,7 @@ class Handler(BaseHTTPRequestHandler):
         hver endring står i hendelsesloggen (/api/events)."""
         now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         who = self.actor()
-        with db() as con:
+        with tx() as con:
             if self.path == "/rule":
                 re.compile(f["pattern"])  # et ugyldig uttrykk avvises før det lagres
                 if f.get("field", "any") not in ("any", "counterparty", "text"):
