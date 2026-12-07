@@ -396,3 +396,26 @@ def gains_by_year(events, year=None):
     if year:
         out = [b for b in out if b["year"] == str(year)]
     return out
+
+
+def value_at(events, series, day):
+    """Verdien per konto på en tidligere dato: hendelsene fram til dagen,
+    ganger siste kurs på eller før dagen. `series` er {symbol: [(dato,
+    kurs i NOK)]} sortert på dato. Gir ({konto: verdi}, {konto: papirer uten
+    kurs}). Brukes til å fylle formuen bakover, så målene får et tempo fra
+    første dag i stedet for etter et år."""
+    import bisect
+    day = day if isinstance(day, str) else day.isoformat()
+    pos, _, _ = replay([e for e in events if e["date"] <= day])
+    values, missing = {}, {}
+    for (account, _k), p in pos.items():
+        units = sum(lot["units"] for lot in p["lots"])
+        if units <= EPS:
+            continue
+        s = series.get(p["symbol"]) or []
+        i = bisect.bisect_right([d for d, _ in s], day)
+        if not p["symbol"] or i == 0:
+            missing[account] = missing.get(account, 0) + 1
+            continue
+        values[account] = values.get(account, 0.0) + units * s[i - 1][1]
+    return values, missing

@@ -31,6 +31,11 @@ class Base(unittest.TestCase):
         self.bank = {}
         self.bs.api = self.fake_api
 
+        # Ingen test skal nå Yahoo; de som trenger kurs, setter sin egen.
+        def offline(*a, **k):
+            raise OSError("ingen nett i testene")
+        self.bs.fetch_price = self.bs.fetch_history = self.bs.search_symbol = offline
+
     def tearDown(self):
         self.dir.cleanup()
 
@@ -424,6 +429,37 @@ class Hovedbok(HttpBase):
         actions = [e["action"] for e in self.call("/api/events") if e["actor"] != "auto"]
         self.assertEqual(actions, ["ledger/event", "ledger/instrument", "ledger/import", "ledger/import",
                                    "ledger/void", "ledger/event"])
+
+
+class Historikk(Base):
+    def test_formuen_fylles_bakover_med_historiske_kurser(self):
+        con = self.bs.db()
+        self.bs.insert_events(con, [
+            {"date": "2026-08-15", "account": "Megler ASK", "type": "BUY", "isin": "NO0000000001",
+             "symbol": "AAA.OL", "units": 10, "amount": -1000, "source": "t", "ext_id": "1"},
+            {"date": "2026-10-10", "account": "Megler ASK", "type": "BUY", "isin": "NO0000000001",
+             "symbol": "AAA.OL", "units": 10, "amount": -1200, "source": "t", "ext_id": "2"}], "test")
+        # En verdi lagt inn for hånd går foran den utregnede.
+        con.execute("INSERT INTO holdings VALUES ('2026-09-30', 'Megler ASK', 'verdipapirer', 1, 'NOK', 'hånd', 'x')")
+        con.commit()
+        self.bs.fetch_history = lambda sym, years=10: (
+            [("2026-08-01", 100.0), ("2026-09-01", 110.0), ("2026-10-01", 120.0), ("2026-11-01", 130.0)], "NOK")
+        errors = []
+        self.bs.backfill_history(con, errors)
+        con.commit()
+        rows = {r["date"]: r["value"] for r in con.execute(
+            "SELECT date, value FROM holdings WHERE source = 'Megler ASK' ORDER BY date")}
+        con.close()
+        self.assertEqual(errors, [])
+        self.assertEqual(rows["2026-08-31"], 1000)   # 10 × 100
+        self.assertEqual(rows["2026-09-30"], 1)      # håndført rad står
+        self.assertEqual(rows["2026-10-31"], 2400)   # 20 × 120
+        self.assertEqual(rows["2026-11-30"], 2600)   # 20 × 130
+        # Historikken hentes ikke på nytt.
+        self.bs.fetch_history = lambda *a, **k: self.fail("hentet på nytt")
+        con = self.bs.db()
+        self.bs.backfill_history(con, errors)
+        con.close()
 
 
 class Mcp(HttpBase):

@@ -669,6 +669,20 @@ def search_symbol(isin):
     return syms.pop() if len(syms) == 1 else None
 
 
+def fetch_history(symbol, years=10):
+    """Månedskurser bakover: [(dato, sluttkurs)] og valutaen. Brukes én gang
+    per papir, til å fylle formuen bakover."""
+    req = urllib.request.Request(
+        QUOTE_API + urllib.parse.quote(symbol) + f"?range={years}y&interval=1mo",
+        headers={"User-Agent": "Mozilla/5.0 (tally)"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        res = json.load(r)["chart"]["result"][0]
+    closes = res["indicators"]["quote"][0].get("close") or []
+    out = [(dt.datetime.fromtimestamp(t, TZ).date().isoformat(), c)
+           for t, c in zip(res.get("timestamp") or [], closes) if c is not None]
+    return out, res["meta"].get("currency") or "NOK"
+
+
 def add_months(d, n):
     y, m = divmod(d.month - 1 + n, 12)
     y += d.year
@@ -723,6 +737,7 @@ def value_all():
         rows.append((lo["source"], lo["kind"], -bal, "NOK",
                      f"auto: {lo['balance']:.0f} per {lo['date']}, {n} terminer à {lo['payment']:g}, {lo['rate']:g} %"))
     price_ledger(con, errors)
+    backfill_history(con, errors)
     con.commit()
     p = portfolio_now(con)
     for a in p["accounts"]:
@@ -854,6 +869,67 @@ def price_ledger(con, errors):
                         (sym, day, price, cur, price * fx_to_nok(cur, fx), now))
         except Exception as e:  # noqa: BLE001 - vises på siden
             errors.append(f"kurs {sym}: {e}")
+
+
+def backfill_history(con, errors):
+    """Fyller formuen bakover for hovedboka: verdien ved hvert månedsskifte
+    siden første hendelse, med historiske kurser. Rader som finnes, røres
+    ikke, så en verdi lagt inn for hånd eller fra den daglige verdsettingen
+    går foran. Kurshistorikken hentes én gang per papir."""
+    events = load_ledger(con)
+    if not events:
+        return
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    first = {}
+    for e in events:
+        if e.get("symbol"):
+            first[e["symbol"]] = min(first.get(e["symbol"], e["date"]), e["date"])
+    with lock:
+        cfg = load_config()
+    fetched = cfg.get("history_fetched") or {}
+    for sym, start in first.items():
+        have = con.execute("SELECT min(date) FROM prices WHERE symbol = ?", (sym,)).fetchone()[0]
+        # Ett forsøk i måneden holder for et papir som er yngre enn kjøpet.
+        if (have and have <= start) or fetched.get(sym, "") > (dt.date.today() - dt.timedelta(days=30)).isoformat():
+            continue
+        fetched[sym] = dt.date.today().isoformat()
+        try:
+            hist, cur = fetch_history(sym)
+            fx = {}
+            if cur not in ("NOK", None, ""):
+                base = "GBP" if cur == "GBp" else cur
+                fxh, _ = fetch_history(f"{base}NOK=X")
+                fx = dict(fxh)
+            for d, c in hist:
+                rate = 1.0 if not fx else (fx.get(d) or next((v for k, v in sorted(fx.items(), reverse=True)
+                                                             if k <= d), None))
+                if rate is None:
+                    continue
+                if cur == "GBp":
+                    rate /= 100
+                con.execute("INSERT OR IGNORE INTO prices VALUES (?,?,?,?,?,?)",
+                            (sym, d, c, cur, c * rate, now))
+        except Exception as err:  # noqa: BLE001
+            errors.append(f"kurshistorikk {sym}: {err}")
+    with lock:
+        cfg = load_config()
+        cfg["history_fetched"] = fetched
+        save_config(cfg)
+    series = {}
+    for r in con.execute("SELECT symbol, date, price_nok FROM prices WHERE price_nok IS NOT NULL ORDER BY date"):
+        series.setdefault(r["symbol"], []).append((r["date"], r["price_nok"]))
+    today = dt.datetime.now(TZ).date()
+    start = min(e["date"] for e in events)
+    for d in month_ends(start, today):
+        if d >= today.isoformat():
+            continue
+        values, missing = ledger.value_at(events, series, d)
+        for account, value in values.items():
+            note = "auto: hovedboka, historisk kurs"
+            if missing.get(account):
+                note += f", {missing[account]} papirer uten kurs"
+            con.execute("INSERT OR IGNORE INTO holdings VALUES (?,?,?,?,?,?,?)",
+                        (d, account, "verdipapirer", round(value, 2), "NOK", note, now))
 
 
 def portfolio_now(con):
