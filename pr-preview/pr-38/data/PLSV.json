@@ -3,11 +3,11 @@
   "name": "PARATUS ENERGY SERVICES LTD.",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 50.6,
-  "previousClose": 49.55,
-  "dayHigh": 52,
-  "dayLow": 50.5,
-  "volume": 250225,
+  "currentPrice": 50.2,
+  "previousClose": 60,
+  "dayHigh": 51,
+  "dayLow": 49.8,
+  "volume": 119834,
   "fiftyTwoWeekHigh": 54,
   "fiftyTwoWeekLow": 41.34,
   "prices": [
@@ -2457,33 +2457,41 @@
     },
     {
       "date": "2026-12-02",
-      "close": 50.6
+      "close": 50.2
+    },
+    {
+      "date": "2026-12-03",
+      "close": 50.2
+    },
+    {
+      "date": "2026-12-04",
+      "close": 50.2
     }
   ],
   "dividends": [
     {
       "date": "2024-09-12",
-      "amount": 2.16
+      "amount": 2.18
     },
     {
       "date": "2024-12-03",
-      "amount": 2.16
+      "amount": 2.18
     },
     {
       "date": "2025-03-11",
-      "amount": 2.16
+      "amount": 2.18
     },
     {
       "date": "2025-06-03",
-      "amount": 2.16
+      "amount": 2.18
     },
     {
       "date": "2025-09-02",
-      "amount": 2.16
+      "amount": 2.18
     },
     {
       "date": "2025-12-02",
-      "amount": 2.16
+      "amount": 2.18
     },
     {
       "date": "2026-03-05",
@@ -2502,17 +2510,17 @@
       "amount": 2.15
     }
   ],
-  "lastUpdated": "2026-12-02T13:29:08.684Z",
+  "lastUpdated": "2026-12-06T08:25:35.103Z",
   "fundamentals": {
-    "trailingPE": 13.638813,
-    "forwardPE": 8.86829,
-    "marketCap": 8234393600,
-    "dividendYield": 0.15640001,
-    "dividendRate": 8.41,
+    "trailingPE": 13.604336,
+    "forwardPE": 8.798185,
+    "marketCap": 8169299968,
+    "dividendYield": 0.1659,
+    "dividendRate": 8.33,
     "payoutRatio": 1.6875999,
-    "beta": 0.716,
-    "priceToBook": 11.469656,
-    "enterpriseToEbitda": 93.739,
+    "beta": 0.589,
+    "priceToBook": 11.378986,
+    "enterpriseToEbitda": 87.773,
     "profitMargins": 0.35836,
     "returnOnEquity": 0.66963995,
     "revenueGrowth": null,

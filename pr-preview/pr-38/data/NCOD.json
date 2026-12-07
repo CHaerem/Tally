@@ -3,11 +3,11 @@
   "name": "NORCOD",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 18.8,
-  "previousClose": 19.45,
+  "currentPrice": 18.85,
+  "previousClose": 48.123,
   "dayHigh": 18.9,
-  "dayLow": 18.8,
-  "volume": 3982,
+  "dayLow": 17.5,
+  "volume": 21063,
   "fiftyTwoWeekHigh": 29,
   "fiftyTwoWeekLow": 9,
   "prices": [
@@ -6177,21 +6177,29 @@
     },
     {
       "date": "2026-12-02",
-      "close": 18.8
+      "close": 18.05
+    },
+    {
+      "date": "2026-12-03",
+      "close": 18.75
+    },
+    {
+      "date": "2026-12-04",
+      "close": 18.85
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-02T13:29:00.594Z",
+  "lastUpdated": "2026-12-06T08:25:25.315Z",
   "fundamentals": {
     "trailingPE": null,
     "forwardPE": null,
-    "marketCap": 1489429504,
+    "marketCap": 1493390848,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.492,
-    "priceToBook": 5.679758,
-    "enterpriseToEbitda": 48.014,
+    "beta": 0.541,
+    "priceToBook": 5.6948643,
+    "enterpriseToEbitda": 47.923,
     "profitMargins": -0.34534,
     "returnOnEquity": -0.49978,
     "revenueGrowth": 1.431,

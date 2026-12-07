@@ -3,11 +3,11 @@
   "name": "CONSTELLATION OIL SERVICES HOLD",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 115,
-  "previousClose": 114,
-  "dayHigh": 116,
-  "dayLow": 114,
-  "volume": 506521,
+  "currentPrice": 116,
+  "previousClose": 106.2,
+  "dayHigh": 117,
+  "dayLow": 115,
+  "volume": 1171060,
   "fiftyTwoWeekHigh": 149,
   "fiftyTwoWeekLow": 109,
   "prices": [
@@ -1761,7 +1761,15 @@
     },
     {
       "date": "2026-12-02",
+      "close": 117
+    },
+    {
+      "date": "2026-12-03",
       "close": 115
+    },
+    {
+      "date": "2026-12-04",
+      "close": 116
     }
   ],
   "dividends": [
@@ -1779,20 +1787,20 @@
     },
     {
       "date": "2026-11-25",
-      "amount": 7.15
+      "amount": 7.23
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:21.082Z",
+  "lastUpdated": "2026-12-06T08:24:38.988Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 8.82472,
-    "marketCap": 10021758976,
-    "dividendYield": 0.1364,
-    "dividendRate": 15.42,
+    "forwardPE": 8.472558,
+    "marketCap": 10108904448,
+    "dividendYield": 0.1331,
+    "dividendRate": 15.44,
     "payoutRatio": null,
     "beta": null,
-    "priceToBook": 0.62875736,
-    "enterpriseToEbitda": 27.238,
+    "priceToBook": 0.63422483,
+    "enterpriseToEbitda": 27.92,
     "profitMargins": -0.13137001,
     "returnOnEquity": -0.06577,
     "revenueGrowth": 0.605,
