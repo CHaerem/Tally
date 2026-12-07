@@ -3,34 +3,14 @@
   "name": "TGS ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 134.5,
-  "previousClose": 123.9,
-  "dayHigh": 136.2,
-  "dayLow": 133,
-  "volume": 877096,
+  "currentPrice": 139,
+  "previousClose": 174,
+  "dayHigh": 139.6,
+  "dayLow": 136.3,
+  "volume": 239329,
   "fiftyTwoWeekHigh": 159.9,
   "fiftyTwoWeekLow": 84.65,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 164.1
-    },
-    {
-      "date": "2016-11-29",
-      "close": 160.9
-    },
-    {
-      "date": "2016-11-30",
-      "close": 167.3
-    },
-    {
-      "date": "2016-12-01",
-      "close": 175.2
-    },
-    {
-      "date": "2016-12-02",
-      "close": 174
-    },
     {
       "date": "2016-12-05",
       "close": 175.1
@@ -10058,6 +10038,26 @@
     {
       "date": "2026-11-27",
       "close": 133.4
+    },
+    {
+      "date": "2026-11-30",
+      "close": 134.5
+    },
+    {
+      "date": "2026-12-01",
+      "close": 137.6
+    },
+    {
+      "date": "2026-12-02",
+      "close": 139.5
+    },
+    {
+      "date": "2026-12-03",
+      "close": 139.5
+    },
+    {
+      "date": "2026-12-04",
+      "close": 139
     }
   ],
   "dividends": [
@@ -10222,17 +10222,17 @@
       "amount": 1.45
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:37.692Z",
+  "lastUpdated": "2026-12-06T08:24:20.479Z",
   "fundamentals": {
-    "trailingPE": 38.53868,
-    "forwardPE": 10.648037,
-    "marketCap": 26463686656,
-    "dividendYield": 0.0435,
+    "trailingPE": 39.82808,
+    "forwardPE": 11.004291,
+    "marketCap": 27349088256,
+    "dividendYield": 0.0421,
     "dividendRate": 5.85,
     "payoutRatio": 1.7006,
-    "beta": -0.012,
-    "priceToBook": 1.4299566,
-    "enterpriseToEbitda": 47.81,
+    "beta": 0.011,
+    "priceToBook": 1.4777989,
+    "enterpriseToEbitda": 49.375,
     "profitMargins": 0.05351,
     "returnOnEquity": 0.03662,
     "revenueGrowth": 0.009,

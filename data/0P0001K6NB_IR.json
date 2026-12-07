@@ -3,8 +3,8 @@
   "name": "0P0001K6NB.IR",
   "currency": "NOK",
   "exchange": "ISE",
-  "currentPrice": 145.848,
-  "previousClose": 144.79,
+  "currentPrice": 158.57,
+  "previousClose": 100,
   "dayHigh": null,
   "dayLow": null,
   "volume": null,
@@ -5602,10 +5602,26 @@
     {
       "date": "2026-11-27",
       "close": 150.09
+    },
+    {
+      "date": "2026-11-30",
+      "close": 156.58
+    },
+    {
+      "date": "2026-12-01",
+      "close": 156.47
+    },
+    {
+      "date": "2026-12-02",
+      "close": 156.17
+    },
+    {
+      "date": "2026-12-03",
+      "close": 158.57
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-01T06:24:26.997Z",
+  "lastUpdated": "2026-12-06T08:26:20.823Z",
   "fundamentals": {
     "trailingPE": null,
     "forwardPE": null,

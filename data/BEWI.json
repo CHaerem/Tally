@@ -3,11 +3,11 @@
   "name": "BEWI",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 19.24,
-  "previousClose": 18.14,
-  "dayHigh": 19.26,
-  "dayLow": 18.66,
-  "volume": 46325,
+  "currentPrice": 18.42,
+  "previousClose": 23.4,
+  "dayHigh": 18.6,
+  "dayLow": 18.42,
+  "volume": 43932,
   "fiftyTwoWeekHigh": 23.95,
   "fiftyTwoWeekLow": 13.3,
   "prices": [
@@ -6298,6 +6298,26 @@
     {
       "date": "2026-11-27",
       "close": 18.64
+    },
+    {
+      "date": "2026-11-30",
+      "close": 19.24
+    },
+    {
+      "date": "2026-12-01",
+      "close": 19.98
+    },
+    {
+      "date": "2026-12-02",
+      "close": 18.5
+    },
+    {
+      "date": "2026-12-03",
+      "close": 18.42
+    },
+    {
+      "date": "2026-12-04",
+      "close": 18.42
     }
   ],
   "dividends": [
@@ -6308,19 +6328,23 @@
     {
       "date": "2022-11-10",
       "amount": 1.1
+    },
+    {
+      "date": "2026-12-02",
+      "amount": 1.15
     }
   ],
-  "lastUpdated": "2026-12-01T06:21:50.969Z",
+  "lastUpdated": "2026-12-06T08:23:28.750Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 17.141207,
-    "marketCap": 4550688768,
+    "forwardPE": 16.410656,
+    "marketCap": 4356740608,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": 69.2937,
-    "beta": 1.296,
-    "priceToBook": 0.9065208,
-    "enterpriseToEbitda": 62.154,
+    "beta": 1.243,
+    "priceToBook": 0.8678853,
+    "enterpriseToEbitda": 59.721,
     "profitMargins": -0.0185,
     "returnOnEquity": -0.01314,
     "revenueGrowth": 0.118,

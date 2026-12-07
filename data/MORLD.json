@@ -3,12 +3,12 @@
   "name": "MORELD ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 29.1,
-  "previousClose": 27.4,
-  "dayHigh": 29.4,
-  "dayLow": 28.55,
-  "volume": 620744,
-  "fiftyTwoWeekHigh": 29.4,
+  "currentPrice": 29.5,
+  "previousClose": 13.95,
+  "dayHigh": 29.5,
+  "dayLow": 28.7,
+  "volume": 375754,
+  "fiftyTwoWeekHigh": 29.5,
   "fiftyTwoWeekLow": 15.48,
   "prices": [
     {
@@ -1950,6 +1950,26 @@
     {
       "date": "2026-11-27",
       "close": 28.55
+    },
+    {
+      "date": "2026-11-30",
+      "close": 29.1
+    },
+    {
+      "date": "2026-12-01",
+      "close": 29.2
+    },
+    {
+      "date": "2026-12-02",
+      "close": 29.45
+    },
+    {
+      "date": "2026-12-03",
+      "close": 28.7
+    },
+    {
+      "date": "2026-12-04",
+      "close": 29.5
     }
   ],
   "dividends": [
@@ -1982,17 +2002,17 @@
       "amount": 0.5
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:34.395Z",
+  "lastUpdated": "2026-12-06T08:25:22.531Z",
   "fundamentals": {
-    "trailingPE": 18.1875,
-    "forwardPE": 10.584128,
-    "marketCap": 5140069376,
-    "dividendYield": 0.0687,
+    "trailingPE": 18.910257,
+    "forwardPE": 10.729614,
+    "marketCap": 5207761408,
+    "dividendYield": 0.0678,
     "dividendRate": 2,
     "payoutRatio": 1.15,
     "beta": null,
-    "priceToBook": 7.139352,
-    "enterpriseToEbitda": 24.397,
+    "priceToBook": 7.2374873,
+    "enterpriseToEbitda": 24.65,
     "profitMargins": 0.03452,
     "returnOnEquity": 0.37653,
     "revenueGrowth": 0.069,

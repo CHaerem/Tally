@@ -3,34 +3,14 @@
   "name": "BLUENORD ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 508,
-  "previousClose": 507,
-  "dayHigh": 513,
-  "dayLow": 507,
-  "volume": 73309,
+  "currentPrice": 503,
+  "previousClose": 104,
+  "dayHigh": 511,
+  "dayLow": 503,
+  "volume": 56809,
   "fiftyTwoWeekHigh": 638,
   "fiftyTwoWeekLow": 399.5,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 98
-    },
-    {
-      "date": "2016-11-29",
-      "close": 96
-    },
-    {
-      "date": "2016-11-30",
-      "close": 98.5
-    },
-    {
-      "date": "2016-12-01",
-      "close": 102.5
-    },
-    {
-      "date": "2016-12-02",
-      "close": 104
-    },
     {
       "date": "2016-12-05",
       "close": 104
@@ -10058,6 +10038,26 @@
     {
       "date": "2026-11-27",
       "close": 507
+    },
+    {
+      "date": "2026-11-30",
+      "close": 508
+    },
+    {
+      "date": "2026-12-01",
+      "close": 515
+    },
+    {
+      "date": "2026-12-02",
+      "close": 517
+    },
+    {
+      "date": "2026-12-03",
+      "close": 510
+    },
+    {
+      "date": "2026-12-04",
+      "close": 503
     }
   ],
   "dividends": [
@@ -10082,17 +10082,17 @@
       "amount": 66.82
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:04.174Z",
+  "lastUpdated": "2026-12-06T08:23:43.535Z",
   "fundamentals": {
-    "trailingPE": 523.7113,
-    "forwardPE": 7.0881414,
-    "marketCap": 12988138496,
-    "dividendYield": 0.13149999,
+    "trailingPE": 518.5567,
+    "forwardPE": 7.0183764,
+    "marketCap": 12860302336,
+    "dividendYield": 0.1328,
     "dividendRate": 66.82,
     "payoutRatio": 17.4484,
-    "beta": -0.251,
+    "beta": -0.169,
     "priceToBook": null,
-    "enterpriseToEbitda": 18.557,
+    "enterpriseToEbitda": 18.388,
     "profitMargins": 0.042140003,
     "returnOnEquity": 0.116510004,
     "revenueGrowth": 0.376,

@@ -3,34 +3,14 @@
   "name": "JINHUI SHIPPING AND TRANSPORTAT",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 6.72,
-  "previousClose": 6.7,
-  "dayHigh": 6.8,
-  "dayLow": 6.66,
-  "volume": 109581,
+  "currentPrice": 6.54,
+  "previousClose": 7.354,
+  "dayHigh": 6.72,
+  "dayLow": 6.54,
+  "volume": 50015,
   "fiftyTwoWeekHigh": 7.5,
   "fiftyTwoWeekLow": 5.22,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 7.19
-    },
-    {
-      "date": "2016-11-29",
-      "close": 7.15
-    },
-    {
-      "date": "2016-11-30",
-      "close": 7.49
-    },
-    {
-      "date": "2016-12-01",
-      "close": 7.4
-    },
-    {
-      "date": "2016-12-02",
-      "close": 7.35
-    },
     {
       "date": "2016-12-05",
       "close": 8.23
@@ -10058,6 +10038,26 @@
     {
       "date": "2026-11-27",
       "close": 6.8
+    },
+    {
+      "date": "2026-11-30",
+      "close": 6.72
+    },
+    {
+      "date": "2026-12-01",
+      "close": 6.72
+    },
+    {
+      "date": "2026-12-02",
+      "close": 6.68
+    },
+    {
+      "date": "2026-12-03",
+      "close": 6.68
+    },
+    {
+      "date": "2026-12-04",
+      "close": 6.54
     }
   ],
   "dividends": [
@@ -10071,7 +10071,7 @@
     },
     {
       "date": "2021-08-30",
-      "amount": 0.29
+      "amount": 0.3
     },
     {
       "date": "2022-05-23",
@@ -10079,38 +10079,38 @@
     },
     {
       "date": "2022-08-30",
-      "amount": 0.29
+      "amount": 0.3
     },
     {
       "date": "2023-05-25",
-      "amount": 0.39
+      "amount": 0.4
     },
     {
       "date": "2025-05-30",
-      "amount": 0.29
+      "amount": 0.3
     },
     {
       "date": "2026-05-28",
       "amount": 0.18
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:29.481Z",
+  "lastUpdated": "2026-12-06T08:25:17.002Z",
   "fundamentals": {
-    "trailingPE": 10.838709,
+    "trailingPE": 10.548387,
     "forwardPE": null,
     "marketCap": null,
-    "dividendYield": 0.025999999,
+    "dividendYield": 0.026700001,
     "dividendRate": 0.17,
     "payoutRatio": 0.0625,
-    "beta": null,
-    "priceToBook": 0.19198485,
-    "enterpriseToEbitda": 15.669,
-    "profitMargins": 0.23053,
+    "beta": 0.573,
+    "priceToBook": 0.1868424,
+    "enterpriseToEbitda": 13.41,
+    "profitMargins": 0.21826,
     "returnOnEquity": 0.07931,
-    "revenueGrowth": 0.338,
-    "earningsGrowth": 297.667,
-    "grossMargins": 0.43855998,
-    "totalRevenue": 136076000,
-    "ebitda": 45644000
+    "revenueGrowth": -0.086,
+    "earningsGrowth": 297.532,
+    "grossMargins": 0.46842998,
+    "totalRevenue": 143722000,
+    "ebitda": 53254000
   }
 }

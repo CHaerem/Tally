@@ -3,11 +3,11 @@
   "name": "FLEKKEFJORD SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 115.02,
-  "previousClose": 115.48,
-  "dayHigh": 115.02,
-  "dayLow": 115.02,
-  "volume": 100,
+  "currentPrice": 113,
+  "previousClose": 113.4,
+  "dayHigh": 113.48,
+  "dayLow": 113,
+  "volume": 1429,
   "fiftyTwoWeekHigh": 127.84,
   "fiftyTwoWeekLow": 111,
   "prices": [
@@ -2542,6 +2542,26 @@
     {
       "date": "2026-11-27",
       "close": 115.02
+    },
+    {
+      "date": "2026-11-30",
+      "close": 115.02
+    },
+    {
+      "date": "2026-12-01",
+      "close": 115.02
+    },
+    {
+      "date": "2026-12-02",
+      "close": 113
+    },
+    {
+      "date": "2026-12-03",
+      "close": 113
+    },
+    {
+      "date": "2026-12-04",
+      "close": 113
     }
   ],
   "dividends": [
@@ -2554,16 +2574,16 @@
       "amount": 6.4
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:00.694Z",
+  "lastUpdated": "2026-12-06T08:24:45.743Z",
   "fundamentals": {
-    "trailingPE": 1.4008038,
-    "forwardPE": 11.479041,
-    "marketCap": 169910064,
-    "dividendYield": 0.0556,
+    "trailingPE": 1.3762027,
+    "forwardPE": 11.277445,
+    "marketCap": 166926080,
+    "dividendYield": 0.056599997,
     "dividendRate": 6.4,
     "payoutRatio": 0.0779,
-    "beta": 0.214,
-    "priceToBook": 0.11867275,
+    "beta": 0.205,
+    "priceToBook": 0.11097657,
     "enterpriseToEbitda": null,
     "profitMargins": 0.36144,
     "returnOnEquity": 0.07576,

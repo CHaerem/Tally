@@ -3,34 +3,14 @@
   "name": "MELHUS SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 187,
-  "previousClose": 186,
-  "dayHigh": 187,
-  "dayLow": 187,
-  "volume": 21,
+  "currentPrice": 185.02,
+  "previousClose": 122.569,
+  "dayHigh": 187.2,
+  "dayLow": 185.02,
+  "volume": 57,
   "fiftyTwoWeekHigh": 206,
   "fiftyTwoWeekLow": 176.44,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 122.07
-    },
-    {
-      "date": "2016-11-29",
-      "close": 121.07
-    },
-    {
-      "date": "2016-11-30",
-      "close": 121.07
-    },
-    {
-      "date": "2016-12-01",
-      "close": 121.07
-    },
-    {
-      "date": "2016-12-02",
-      "close": 122.57
-    },
     {
       "date": "2016-12-05",
       "close": 121.57
@@ -10058,6 +10038,26 @@
     {
       "date": "2026-11-27",
       "close": 187
+    },
+    {
+      "date": "2026-11-30",
+      "close": 187
+    },
+    {
+      "date": "2026-12-01",
+      "close": 187
+    },
+    {
+      "date": "2026-12-02",
+      "close": 189.44
+    },
+    {
+      "date": "2026-12-03",
+      "close": 189.46
+    },
+    {
+      "date": "2026-12-04",
+      "close": 185.02
     }
   ],
   "dividends": [
@@ -10098,16 +10098,16 @@
       "amount": 13.5
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:33.204Z",
+  "lastUpdated": "2026-12-06T08:25:21.210Z",
   "fundamentals": {
-    "trailingPE": 15.429043,
-    "forwardPE": 14.59797,
-    "marketCap": 518316704,
-    "dividendYield": 0.0722,
+    "trailingPE": 15.265677,
+    "forwardPE": 14.443403,
+    "marketCap": 512828640,
+    "dividendYield": 0.073,
     "dividendRate": 13.5,
     "payoutRatio": 1.1142,
-    "beta": 0.174,
-    "priceToBook": 0.32588956,
+    "beta": 0.17,
+    "priceToBook": 0.322439,
     "enterpriseToEbitda": null,
     "profitMargins": 0.38306,
     "returnOnEquity": 0.07218,

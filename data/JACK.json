@@ -3,11 +3,11 @@
   "name": "JACKTEL AS",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 6.27,
-  "previousClose": 6.25,
-  "dayHigh": 6.28,
-  "dayLow": 6.26,
-  "volume": 940808,
+  "currentPrice": 6.28,
+  "previousClose": 4.2,
+  "dayHigh": 6.29,
+  "dayLow": 6.27,
+  "volume": 426797,
   "fiftyTwoWeekHigh": 6.29,
   "fiftyTwoWeekLow": 4.1,
   "prices": [
@@ -698,6 +698,26 @@
     {
       "date": "2026-11-27",
       "close": 6.27
+    },
+    {
+      "date": "2026-11-30",
+      "close": 6.27
+    },
+    {
+      "date": "2026-12-01",
+      "close": 6.28
+    },
+    {
+      "date": "2026-12-02",
+      "close": 6.28
+    },
+    {
+      "date": "2026-12-03",
+      "close": 6.27
+    },
+    {
+      "date": "2026-12-04",
+      "close": 6.28
     }
   ],
   "dividends": [
@@ -714,17 +734,17 @@
       "amount": 0.28
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:03.148Z",
+  "lastUpdated": "2026-12-06T08:24:48.458Z",
   "fundamentals": {
-    "trailingPE": 4.415493,
-    "forwardPE": 8.56563,
-    "marketCap": 1619540992,
-    "dividendYield": 0.1113,
+    "trailingPE": 4.4225354,
+    "forwardPE": 8.579292,
+    "marketCap": 1622124032,
+    "dividendYield": 0.111099996,
     "dividendRate": 0.7,
-    "payoutRatio": 0.2918,
-    "beta": null,
-    "priceToBook": 1.8092,
-    "enterpriseToEbitda": 27.632,
+    "payoutRatio": 0.4979,
+    "beta": -0.362,
+    "priceToBook": 1.8120856,
+    "enterpriseToEbitda": 27.675,
     "profitMargins": 0.45136002,
     "returnOnEquity": 0.35539,
     "revenueGrowth": 0.148,

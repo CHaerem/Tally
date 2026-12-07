@@ -3,12 +3,12 @@
   "name": "DOF GROUP ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 139.8,
-  "previousClose": 126,
-  "dayHigh": 140.9,
-  "dayLow": 138.6,
-  "volume": 771200,
-  "fiftyTwoWeekHigh": 143.7,
+  "currentPrice": 141.2,
+  "previousClose": 38.12,
+  "dayHigh": 143.9,
+  "dayLow": 141.2,
+  "volume": 414832,
+  "fiftyTwoWeekHigh": 145.9,
   "fiftyTwoWeekLow": 89.6,
   "prices": [
     {
@@ -3470,6 +3470,26 @@
     {
       "date": "2026-11-27",
       "close": 137.8
+    },
+    {
+      "date": "2026-11-30",
+      "close": 139.8
+    },
+    {
+      "date": "2026-12-01",
+      "close": 143
+    },
+    {
+      "date": "2026-12-02",
+      "close": 145.3
+    },
+    {
+      "date": "2026-12-03",
+      "close": 144.8
+    },
+    {
+      "date": "2026-12-04",
+      "close": 141.2
     }
   ],
   "dividends": [
@@ -3502,17 +3522,17 @@
       "amount": 3.87
     }
   ],
-  "lastUpdated": "2026-12-01T06:21:48.432Z",
+  "lastUpdated": "2026-12-06T08:23:25.855Z",
   "fundamentals": {
-    "trailingPE": 7.5772357,
-    "forwardPE": 8.220002,
-    "marketCap": 34429755392,
-    "dividendYield": 0.1015,
+    "trailingPE": 7.542735,
+    "forwardPE": 8.30232,
+    "marketCap": 34774544384,
+    "dividendYield": 0.1005,
     "dividendRate": 14.2,
     "payoutRatio": 0.73730004,
-    "beta": 0.01,
-    "priceToBook": 1.7248894,
-    "enterpriseToEbitda": 43.39,
+    "beta": -0.006,
+    "priceToBook": 1.742163,
+    "enterpriseToEbitda": 43.81,
     "profitMargins": 0.21145001,
     "returnOnEquity": 0.23369,
     "revenueGrowth": 0.241,

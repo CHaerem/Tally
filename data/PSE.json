@@ -3,34 +3,14 @@
   "name": "PETROLIA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 5.95,
-  "previousClose": 6.05,
-  "dayHigh": 6,
-  "dayLow": 5.8,
-  "volume": 20497,
+  "currentPrice": 6.25,
+  "previousClose": 3.34,
+  "dayHigh": 6.4,
+  "dayLow": 6.1,
+  "volume": 34915,
   "fiftyTwoWeekHigh": 7,
   "fiftyTwoWeekLow": 4.4,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 3.76
-    },
-    {
-      "date": "2016-11-29",
-      "close": 4
-    },
-    {
-      "date": "2016-11-30",
-      "close": 3.9
-    },
-    {
-      "date": "2016-12-01",
-      "close": 3.5
-    },
-    {
-      "date": "2016-12-02",
-      "close": 3.34
-    },
     {
       "date": "2016-12-05",
       "close": 3.51
@@ -10058,6 +10038,26 @@
     {
       "date": "2026-11-27",
       "close": 5.9
+    },
+    {
+      "date": "2026-11-30",
+      "close": 5.95
+    },
+    {
+      "date": "2026-12-01",
+      "close": 6.05
+    },
+    {
+      "date": "2026-12-02",
+      "close": 6.05
+    },
+    {
+      "date": "2026-12-03",
+      "close": 6.1
+    },
+    {
+      "date": "2026-12-04",
+      "close": 6.25
     }
   ],
   "dividends": [
@@ -10070,17 +10070,17 @@
       "amount": 0.19
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:27.895Z",
+  "lastUpdated": "2026-12-06T08:24:09.773Z",
   "fundamentals": {
-    "trailingPE": 6.8390803,
+    "trailingPE": 7.102273,
     "forwardPE": null,
-    "marketCap": 351251008,
-    "dividendYield": 0.0629,
+    "marketCap": 368961152,
+    "dividendYield": 0.0598,
     "dividendRate": 0.37,
     "payoutRatio": 0.21049999,
-    "beta": -0.393,
-    "priceToBook": 0.75533867,
-    "enterpriseToEbitda": 69.187,
+    "beta": -0.355,
+    "priceToBook": 0.793423,
+    "enterpriseToEbitda": 72.672,
     "profitMargins": 0.08182,
     "returnOnEquity": 0.10375,
     "revenueGrowth": 0.155,

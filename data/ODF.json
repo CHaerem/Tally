@@ -3,34 +3,14 @@
   "name": "ODFJELL SER. A",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 123,
-  "previousClose": 119.8,
-  "dayHigh": 123.8,
-  "dayLow": 121.2,
-  "volume": 41678,
+  "currentPrice": 128.4,
+  "previousClose": 27.5,
+  "dayHigh": 130.6,
+  "dayLow": 128.4,
+  "volume": 50434,
   "fiftyTwoWeekHigh": 140.4,
   "fiftyTwoWeekLow": 100.2,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 27
-    },
-    {
-      "date": "2016-11-29",
-      "close": 27.7
-    },
-    {
-      "date": "2016-11-30",
-      "close": 27.1
-    },
-    {
-      "date": "2016-12-01",
-      "close": 27.7
-    },
-    {
-      "date": "2016-12-02",
-      "close": 27.5
-    },
     {
       "date": "2016-12-05",
       "close": 27.5
@@ -10058,6 +10038,26 @@
     {
       "date": "2026-11-27",
       "close": 121.2
+    },
+    {
+      "date": "2026-11-30",
+      "close": 123
+    },
+    {
+      "date": "2026-12-01",
+      "close": 123.8
+    },
+    {
+      "date": "2026-12-02",
+      "close": 125
+    },
+    {
+      "date": "2026-12-03",
+      "close": 128.6
+    },
+    {
+      "date": "2026-12-04",
+      "close": 128.4
     }
   ],
   "dividends": [
@@ -10110,17 +10110,17 @@
       "amount": 4.87
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:15.741Z",
+  "lastUpdated": "2026-12-06T08:25:01.937Z",
   "fundamentals": {
-    "trailingPE": 6.1163597,
-    "forwardPE": 7.377443,
-    "marketCap": 9740574720,
-    "dividendYield": 0.0792,
+    "trailingPE": 6.3848825,
+    "forwardPE": 7.70133,
+    "marketCap": 10168209408,
+    "dividendYield": 0.0759,
     "dividendRate": 9.74,
     "payoutRatio": 0.4667,
-    "beta": -0.277,
-    "priceToBook": 0.9965735,
-    "enterpriseToEbitda": 33.992,
+    "beta": -0.268,
+    "priceToBook": 1.0403255,
+    "enterpriseToEbitda": 35.348,
     "profitMargins": 0.13656999,
     "returnOnEquity": 0.16397,
     "revenueGrowth": 0.144,

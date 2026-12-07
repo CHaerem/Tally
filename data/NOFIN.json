@@ -3,34 +3,14 @@
   "name": "NORDIC FINANCIALS ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 1.17,
-  "previousClose": 1.14,
-  "dayHigh": 1.23,
-  "dayLow": 1.12,
-  "volume": 293307,
+  "currentPrice": 1.18,
+  "previousClose": 38.391,
+  "dayHigh": 1.18,
+  "dayLow": 1.14,
+  "volume": 39138,
   "fiftyTwoWeekHigh": 2.1,
   "fiftyTwoWeekLow": 1.07,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 39.58
-    },
-    {
-      "date": "2016-11-29",
-      "close": 39.58
-    },
-    {
-      "date": "2016-11-30",
-      "close": 39.58
-    },
-    {
-      "date": "2016-12-01",
-      "close": 39.58
-    },
-    {
-      "date": "2016-12-02",
-      "close": 38.39
-    },
     {
       "date": "2016-12-05",
       "close": 38.39
@@ -10054,6 +10034,26 @@
     {
       "date": "2026-11-27",
       "close": 1.23
+    },
+    {
+      "date": "2026-11-30",
+      "close": 1.17
+    },
+    {
+      "date": "2026-12-01",
+      "close": 1.17
+    },
+    {
+      "date": "2026-12-02",
+      "close": 1.16
+    },
+    {
+      "date": "2026-12-03",
+      "close": 1.19
+    },
+    {
+      "date": "2026-12-04",
+      "close": 1.18
     }
   ],
   "dividends": [
@@ -10074,23 +10074,23 @@
       "amount": 12.23
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:38.153Z",
+  "lastUpdated": "2026-12-06T08:25:26.738Z",
   "fundamentals": {
     "trailingPE": null,
     "forwardPE": null,
-    "marketCap": 23042038,
+    "marketCap": 23238978,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": null,
-    "priceToBook": 0.9435483,
+    "beta": -0.328,
+    "priceToBook": 0.8060109,
     "enterpriseToEbitda": null,
-    "profitMargins": -0.46527,
+    "profitMargins": -0.46595,
     "returnOnEquity": -0.10661,
-    "revenueGrowth": null,
+    "revenueGrowth": 585,
     "earningsGrowth": null,
     "grossMargins": 1,
-    "totalRevenue": 6940000,
+    "totalRevenue": 6930000,
     "ebitda": null
   }
 }

@@ -3,34 +3,14 @@
   "name": "DNO",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 20.4,
-  "previousClose": 20.12,
-  "dayHigh": 20.52,
-  "dayLow": 20.28,
-  "volume": 3434350,
+  "currentPrice": 20.5,
+  "previousClose": 7.96,
+  "dayHigh": 20.7,
+  "dayLow": 20.36,
+  "volume": 1603319,
   "fiftyTwoWeekHigh": 24.6,
-  "fiftyTwoWeekLow": 14.37,
+  "fiftyTwoWeekLow": 14.72,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 7.34
-    },
-    {
-      "date": "2016-11-29",
-      "close": 7.11
-    },
-    {
-      "date": "2016-11-30",
-      "close": 7.4
-    },
-    {
-      "date": "2016-12-01",
-      "close": 7.65
-    },
-    {
-      "date": "2016-12-02",
-      "close": 7.96
-    },
     {
       "date": "2016-12-05",
       "close": 8
@@ -10058,6 +10038,26 @@
     {
       "date": "2026-11-27",
       "close": 20.12
+    },
+    {
+      "date": "2026-11-30",
+      "close": 20.4
+    },
+    {
+      "date": "2026-12-01",
+      "close": 20.72
+    },
+    {
+      "date": "2026-12-02",
+      "close": 20.9
+    },
+    {
+      "date": "2026-12-03",
+      "close": 20.58
+    },
+    {
+      "date": "2026-12-04",
+      "close": 20.5
     }
   ],
   "dividends": [
@@ -10154,17 +10154,17 @@
       "amount": 0.38
     }
   ],
-  "lastUpdated": "2026-12-01T06:22:07.467Z",
+  "lastUpdated": "2026-12-06T08:23:47.568Z",
   "fundamentals": {
-    "trailingPE": 13.16129,
-    "forwardPE": 4.6339684,
-    "marketCap": 19889999872,
-    "dividendYield": 0.0735,
+    "trailingPE": 13.225807,
+    "forwardPE": 4.656684,
+    "marketCap": 19987499008,
+    "dividendYield": 0.0732,
     "dividendRate": 1.5,
     "payoutRatio": 0.96239996,
-    "beta": -0.229,
-    "priceToBook": 2.078211,
-    "enterpriseToEbitda": 10.065,
+    "beta": -0.163,
+    "priceToBook": 2.0883985,
+    "enterpriseToEbitda": 10.114,
     "profitMargins": 0.06953,
     "returnOnEquity": 0.14229,
     "revenueGrowth": 0.871,

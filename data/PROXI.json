@@ -3,11 +3,11 @@
   "name": "PROXIMAR SEAFOOD AS",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 0.032,
-  "previousClose": 0.0314,
-  "dayHigh": 0.0396,
-  "dayLow": 0.03,
-  "volume": 2994068,
+  "currentPrice": 0.045,
+  "previousClose": 17.729,
+  "dayHigh": 0.05,
+  "dayLow": 0.042,
+  "volume": 11164934,
   "fiftyTwoWeekHigh": 0.794,
   "fiftyTwoWeekLow": 0.0266,
   "prices": [
@@ -5866,26 +5866,46 @@
     {
       "date": "2026-11-27",
       "close": 0.03
+    },
+    {
+      "date": "2026-11-30",
+      "close": 0.03
+    },
+    {
+      "date": "2026-12-01",
+      "close": 0.04
+    },
+    {
+      "date": "2026-12-02",
+      "close": 0.04
+    },
+    {
+      "date": "2026-12-03",
+      "close": 0.05
+    },
+    {
+      "date": "2026-12-04",
+      "close": 0.05
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-01T06:23:06.076Z",
+  "lastUpdated": "2026-12-06T08:24:51.753Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 0.5005475,
-    "marketCap": 16747914,
+    "forwardPE": 0.7038949,
+    "marketCap": 23551754,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": null,
-    "priceToBook": 0.06530613,
-    "enterpriseToEbitda": -20.467,
-    "profitMargins": -1.23606,
-    "returnOnEquity": -1.03463,
-    "revenueGrowth": 0.888,
+    "beta": -0.037,
+    "priceToBook": 0.091836736,
+    "enterpriseToEbitda": -12.885,
+    "profitMargins": -1.45758,
+    "returnOnEquity": -1.05062,
+    "revenueGrowth": 0.893,
     "earningsGrowth": null,
-    "grossMargins": 0.57607,
-    "totalRevenue": 172372992,
-    "ebitda": -49789000
+    "grossMargins": 0.50771,
+    "totalRevenue": 148436000,
+    "ebitda": -79558000
   }
 }

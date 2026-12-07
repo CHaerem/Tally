@@ -3,34 +3,14 @@
   "name": "SCANA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 1.4,
-  "previousClose": 1.405,
-  "dayHigh": 1.415,
-  "dayLow": 1.39,
-  "volume": 137629,
+  "currentPrice": 1.42,
+  "previousClose": 1.27,
+  "dayHigh": 1.42,
+  "dayLow": 1.41,
+  "volume": 266037,
   "fiftyTwoWeekHigh": 1.8,
   "fiftyTwoWeekLow": 1.318,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 1.3
-    },
-    {
-      "date": "2016-11-29",
-      "close": 1.25
-    },
-    {
-      "date": "2016-11-30",
-      "close": 1.25
-    },
-    {
-      "date": "2016-12-01",
-      "close": 1.4
-    },
-    {
-      "date": "2016-12-02",
-      "close": 1.27
-    },
     {
       "date": "2016-12-05",
       "close": 1.3
@@ -10058,6 +10038,26 @@
     {
       "date": "2026-11-27",
       "close": 1.4
+    },
+    {
+      "date": "2026-11-30",
+      "close": 1.4
+    },
+    {
+      "date": "2026-12-01",
+      "close": 1.41
+    },
+    {
+      "date": "2026-12-02",
+      "close": 1.42
+    },
+    {
+      "date": "2026-12-03",
+      "close": 1.41
+    },
+    {
+      "date": "2026-12-04",
+      "close": 1.42
     }
   ],
   "dividends": [
@@ -10066,17 +10066,17 @@
       "amount": 0.05
     }
   ],
-  "lastUpdated": "2026-12-01T06:23:06.495Z",
+  "lastUpdated": "2026-12-06T08:24:52.233Z",
   "fundamentals": {
-    "trailingPE": 17.5,
-    "forwardPE": 6.3636365,
-    "marketCap": 646641024,
+    "trailingPE": 17.75,
+    "forwardPE": 6.4545455,
+    "marketCap": 655878720,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.615,
-    "priceToBook": 1.0416666,
-    "enterpriseToEbitda": 15.047,
+    "beta": 0.613,
+    "priceToBook": 1.0565476,
+    "enterpriseToEbitda": 15.178,
     "profitMargins": 0.02365,
     "returnOnEquity": 0.06046,
     "revenueGrowth": -0.094,

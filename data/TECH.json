@@ -3,34 +3,14 @@
   "name": "TECHSTEP",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 1.395,
-  "previousClose": 1.64,
+  "currentPrice": 1.375,
+  "previousClose": 61,
   "dayHigh": 1.42,
-  "dayLow": 1.34,
-  "volume": 1303703,
+  "dayLow": 1.36,
+  "volume": 495557,
   "fiftyTwoWeekHigh": 14,
   "fiftyTwoWeekLow": 1.3,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 64
-    },
-    {
-      "date": "2016-11-29",
-      "close": 62.2
-    },
-    {
-      "date": "2016-11-30",
-      "close": 61.1
-    },
-    {
-      "date": "2016-12-01",
-      "close": 62
-    },
-    {
-      "date": "2016-12-02",
-      "close": 61
-    },
     {
       "date": "2016-12-05",
       "close": 61
@@ -10058,20 +10038,40 @@
     {
       "date": "2026-11-27",
       "close": 1.4
+    },
+    {
+      "date": "2026-11-30",
+      "close": 1.39
+    },
+    {
+      "date": "2026-12-01",
+      "close": 1.38
+    },
+    {
+      "date": "2026-12-02",
+      "close": 1.4
+    },
+    {
+      "date": "2026-12-03",
+      "close": 1.4
+    },
+    {
+      "date": "2026-12-04",
+      "close": 1.38
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-01T06:22:36.863Z",
+  "lastUpdated": "2026-12-06T08:24:19.537Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 0.99642855,
-    "marketCap": 199753856,
+    "forwardPE": 0.98214287,
+    "marketCap": 196890016,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.015,
-    "priceToBook": 0.19353496,
-    "enterpriseToEbitda": -1.451,
+    "beta": 0.099,
+    "priceToBook": 0.19076025,
+    "enterpriseToEbitda": -1.445,
     "profitMargins": -0.30488002,
     "returnOnEquity": -0.69407,
     "revenueGrowth": -0.24,
