@@ -3,34 +3,14 @@
   "name": "OTELLO CORPORATION",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 18.06,
-  "previousClose": 17.62,
-  "dayHigh": 18.16,
-  "dayLow": 17.86,
-  "volume": 38443,
+  "currentPrice": 18.62,
+  "previousClose": 57.75,
+  "dayHigh": 18.66,
+  "dayLow": 17.52,
+  "volume": 80070,
   "fiftyTwoWeekHigh": 22.55,
   "fiftyTwoWeekLow": 16.18,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 57.5
-    },
-    {
-      "date": "2016-11-29",
-      "close": 57
-    },
-    {
-      "date": "2016-11-30",
-      "close": 59
-    },
-    {
-      "date": "2016-12-01",
-      "close": 58
-    },
-    {
-      "date": "2016-12-02",
-      "close": 57.75
-    },
     {
       "date": "2016-12-05",
       "close": 57.75
@@ -10069,7 +10049,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 18.06
+      "close": 18.1
+    },
+    {
+      "date": "2026-12-03",
+      "close": 18.28
+    },
+    {
+      "date": "2026-12-04",
+      "close": 18.62
     }
   ],
   "dividends": [
@@ -10082,16 +10070,16 @@
       "amount": 21
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:41.312Z",
+  "lastUpdated": "2026-12-06T08:25:02.422Z",
   "fundamentals": {
-    "trailingPE": 26.173912,
+    "trailingPE": 26.985508,
     "forwardPE": null,
-    "marketCap": 1207701248,
+    "marketCap": 1242367616,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.767,
-    "priceToBook": 1.0052867,
+    "beta": 0.736,
+    "priceToBook": 1.0364584,
     "enterpriseToEbitda": null,
     "profitMargins": null,
     "returnOnEquity": 0.06091,
