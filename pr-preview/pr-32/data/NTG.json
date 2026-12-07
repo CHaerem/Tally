@@ -3,11 +3,11 @@
   "name": "NORDIC TECHNOLOGY GROUP AS",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 2,
-  "previousClose": 2,
+  "currentPrice": 1.95,
+  "previousClose": 11.996,
   "dayHigh": 2,
-  "dayLow": 2,
-  "volume": 595,
+  "dayLow": 1.9,
+  "volume": 65849,
   "fiftyTwoWeekHigh": 2.3,
   "fiftyTwoWeekLow": 0.9,
   "prices": [
@@ -4454,20 +4454,28 @@
     {
       "date": "2026-12-02",
       "close": 2
+    },
+    {
+      "date": "2026-12-03",
+      "close": 2
+    },
+    {
+      "date": "2026-12-04",
+      "close": 1.95
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-02T13:29:04.447Z",
+  "lastUpdated": "2026-12-06T08:25:30.033Z",
   "fundamentals": {
     "trailingPE": null,
     "forwardPE": null,
-    "marketCap": 392139680,
+    "marketCap": 382336192,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.214,
-    "priceToBook": 2.6595745,
-    "enterpriseToEbitda": -4.422,
+    "beta": -0.019,
+    "priceToBook": 2.5930853,
+    "enterpriseToEbitda": -4.346,
     "profitMargins": null,
     "returnOnEquity": -0.70186996,
     "revenueGrowth": 0.281,

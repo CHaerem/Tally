@@ -3,34 +3,14 @@
   "name": "CONTEXTVISION",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 4.27,
-  "previousClose": 4.11,
-  "dayHigh": 4.39,
-  "dayLow": 4.21,
-  "volume": 144312,
+  "currentPrice": 4.25,
+  "previousClose": 5.3,
+  "dayHigh": 4.28,
+  "dayLow": 4.25,
+  "volume": 41359,
   "fiftyTwoWeekHigh": 5.78,
   "fiftyTwoWeekLow": 2.7,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 5.25
-    },
-    {
-      "date": "2016-11-29",
-      "close": 5.15
-    },
-    {
-      "date": "2016-11-30",
-      "close": 5.18
-    },
-    {
-      "date": "2016-12-01",
-      "close": 5.1
-    },
-    {
-      "date": "2016-12-02",
-      "close": 5.3
-    },
     {
       "date": "2016-12-05",
       "close": 5.25
@@ -10069,7 +10049,15 @@
     },
     {
       "date": "2026-12-02",
-      "close": 4.27
+      "close": 4.25
+    },
+    {
+      "date": "2026-12-03",
+      "close": 4.22
+    },
+    {
+      "date": "2026-12-04",
+      "close": 4.25
     }
   ],
   "dividends": [
@@ -10082,16 +10070,16 @@
       "amount": 0.14
     }
   ],
-  "lastUpdated": "2026-12-02T13:27:36.069Z",
+  "lastUpdated": "2026-12-06T08:23:46.191Z",
   "fundamentals": {
-    "trailingPE": 17.08,
-    "forwardPE": 22.473684,
-    "marketCap": 311923552,
+    "trailingPE": 17,
+    "forwardPE": 22.368422,
+    "marketCap": 309999168,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.167,
-    "priceToBook": 3.5882351,
+    "beta": 0.158,
+    "priceToBook": 3.5714283,
     "enterpriseToEbitda": null,
     "profitMargins": 0.14434,
     "returnOnEquity": 0.18429,

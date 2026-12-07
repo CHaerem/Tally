@@ -3,12 +3,12 @@
   "name": "CAPSOL TECHNOLOGIES ASA",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 4,
-  "previousClose": 4.2,
-  "dayHigh": 4.19,
-  "dayLow": 3.97,
-  "volume": 5561,
-  "fiftyTwoWeekHigh": 7,
+  "currentPrice": 4.11,
+  "previousClose": 29.5,
+  "dayHigh": 4.13,
+  "dayLow": 3.95,
+  "volume": 24067,
+  "fiftyTwoWeekHigh": 6.98,
   "fiftyTwoWeekLow": 3.72,
   "prices": [
     {
@@ -4989,27 +4989,35 @@
     },
     {
       "date": "2026-12-02",
-      "close": 4
+      "close": 4.14
+    },
+    {
+      "date": "2026-12-03",
+      "close": 4.05
+    },
+    {
+      "date": "2026-12-04",
+      "close": 4.11
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-02T13:28:19.152Z",
+  "lastUpdated": "2026-12-06T08:24:36.796Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": -107.35373,
-    "marketCap": 300193600,
+    "forwardPE": -110.30596,
+    "marketCap": 308448928,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.566,
-    "priceToBook": 4.519774,
-    "enterpriseToEbitda": -4.848,
-    "profitMargins": -2.08131,
-    "returnOnEquity": -1.20712,
-    "revenueGrowth": -0.539,
+    "beta": 0.559,
+    "priceToBook": 4.138973,
+    "enterpriseToEbitda": -4.965,
+    "profitMargins": -2.46926,
+    "returnOnEquity": -1.2557,
+    "revenueGrowth": -0.352,
     "earningsGrowth": null,
-    "grossMargins": 0.53938,
-    "totalRevenue": 42738000,
-    "ebitda": -64013000
+    "grossMargins": 0.59567,
+    "totalRevenue": 35976000,
+    "ebitda": -63462000
   }
 }

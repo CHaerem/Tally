@@ -3,11 +3,11 @@
   "name": "INSTABANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 4.8,
-  "previousClose": 4.82,
-  "dayHigh": 4.84,
-  "dayLow": 4.8,
-  "volume": 6465,
+  "currentPrice": 4.78,
+  "previousClose": 1.4,
+  "dayHigh": 4.83,
+  "dayLow": 4.75,
+  "volume": 28069,
   "fiftyTwoWeekHigh": 5.24,
   "fiftyTwoWeekLow": 3.21,
   "prices": [
@@ -6350,6 +6350,14 @@
     {
       "date": "2026-12-02",
       "close": 4.8
+    },
+    {
+      "date": "2026-12-03",
+      "close": 4.77
+    },
+    {
+      "date": "2026-12-04",
+      "close": 4.78
     }
   ],
   "dividends": [
@@ -6362,16 +6370,16 @@
       "amount": 0.09
     }
   ],
-  "lastUpdated": "2026-12-02T13:28:28.406Z",
+  "lastUpdated": "2026-12-06T08:24:47.572Z",
   "fundamentals": {
-    "trailingPE": 14.545455,
-    "forwardPE": 9.901603,
-    "marketCap": 2144798592,
+    "trailingPE": 14.484849,
+    "forwardPE": 9.983709,
+    "marketCap": 2135861888,
     "dividendYield": 0.0188,
     "dividendRate": 0.09,
     "payoutRatio": 0.2571,
-    "beta": 0.407,
-    "priceToBook": 1.6771489,
+    "beta": 0.418,
+    "priceToBook": 1.6701608,
     "enterpriseToEbitda": null,
     "profitMargins": 0.32381,
     "returnOnEquity": 0.12882,
