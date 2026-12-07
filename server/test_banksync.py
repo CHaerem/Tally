@@ -1,0 +1,320 @@
+"""Regresjonstester for banksync, uten nett og uten Enable Banking.
+
+Kjøres av nix-bygget (pkgs/bank-sync/default.nix), så CI stopper en endring
+som bryter dem. Lokalt: `python3 pkgs/bank-sync/test_banksync.py`.
+"""
+
+import importlib
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def tx(ref, amount, day, indicator="DBIT"):
+    return {"entry_reference": ref, "transaction_amount": {"amount": str(amount), "currency": "NOK"},
+            "credit_debit_indicator": indicator, "status": "BOOK", "booking_date": day}
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        os.environ["DATA_DIR"] = self.dir.name
+        sys.path.insert(0, os.environ.get("BANKSYNC_DIR", HERE))
+        import banksync
+        self.bs = importlib.reload(banksync)
+        sys.path.pop(0)
+        self.bs.db().close()
+        # Én falsk bank: uid -> transaksjoner. Fornyelse gir ny uid, samme hash.
+        self.bank = {}
+        self.bs.api = self.fake_api
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def fake_api(self, method, url, body=None, query=None):
+        uid = url.split("/")[2]
+        if url.endswith("/balances"):
+            return {"balances": [{"balance_type": "CLBD", "balance_amount": {"amount": "100", "currency": "NOK"}}]}
+        if url.endswith("/transactions"):
+            return {"transactions": self.bank[uid]}
+        raise AssertionError(url)
+
+    def session(self, sid, uid, hash_, txs):
+        self.bank[uid] = txs
+        self.bs.store_session("Testbank", {
+            "session_id": sid,
+            "accounts": [{"uid": uid, "identification_hash": hash_, "name": "Brukskonto"}],
+            "access": {"valid_until": "2999-01-01T00:00:00+00:00"},
+        })
+        self.bs.fetch_all("test")
+
+    def count(self, sql):
+        con = self.bs.db()
+        n = con.execute(sql).fetchone()[0]
+        con.close()
+        return n
+
+
+class Fornyelse(Base):
+    def test_ny_uid_samme_konto_gir_ikke_doble_transaksjoner(self):
+        # Første samtykke, og så en fornyelse: Enable Banking gir kontoen ny
+        # uid, men samme identification_hash. Én transaksjon overlapper.
+        self.session("s1", "uid-1", "H", [tx("a1", 100, "2026-12-01")])
+        self.session("s2", "uid-2", "H", [tx("a1", 100, "2026-12-01"), tx("a2", 50, "2026-12-03")])
+        self.assertEqual(self.count("SELECT count(*) FROM accounts"), 1)
+        self.assertEqual(self.count("SELECT count(*) FROM transactions"), 2)
+        self.assertEqual(self.count("SELECT count(DISTINCT account) FROM transactions"), 1)
+        self.assertEqual(self.count("SELECT count(DISTINCT account) FROM balances"), 1)
+        # Bare det nye samtykket står igjen, med den nye uid-en.
+        cfg = self.bs.load_config()
+        self.assertEqual([s["session_id"] for s in cfg["sessions"]], ["s2"])
+        self.assertEqual(cfg["sessions"][0]["accounts"][0]["uid"], "uid-2")
+
+    def test_ulike_kontoer_holdes_fra_hverandre(self):
+        self.session("s1", "uid-1", "H1", [tx("a1", 100, "2026-12-01")])
+        self.bs.store_session("Annenbank", {
+            "session_id": "s9", "accounts": [{"uid": "uid-9", "identification_hash": "H2"}],
+            "access": {"valid_until": "2999-01-01T00:00:00+00:00"}})
+        self.bank["uid-9"] = [tx("a1", 7, "2026-12-01")]
+        self.bs.fetch_all("test")
+        self.assertEqual(self.count("SELECT count(*) FROM accounts"), 2)
+        self.assertEqual(self.count("SELECT count(*) FROM transactions"), 2)
+
+    def test_nokkel_uten_hash(self):
+        k = self.bs.account_key
+        self.assertEqual(k({"uid": "u", "identification_hash": "X"}), "h:X")
+        self.assertEqual(k({"uid": "u", "account_id": {"iban": "NO1"}}), "iban:NO1")
+        self.assertEqual(k({"uid": "u"}), "uid:u")
+
+
+class Bankgrenser(Base):
+    def test_bank_som_bare_gir_540_dager(self):
+        # Nordea 7. des. 2026: 422 WRONG_TRANSACTIONS_PERIOD for alt eldre
+        # enn 540 dager, med tidligste lovlige dato i svaret.
+        import datetime as dt
+        today = dt.date.today()
+        grense = today - dt.timedelta(days=540)
+        asked = []
+        orig = self.fake_api
+
+        def api(method, url, body=None, query=None):
+            if url.endswith("/transactions"):
+                asked.append(query["date_from"])
+                if dt.date.fromisoformat(query["date_from"]) < grense:
+                    raise self.bs.ApiError(422, '{"error":"WRONG_TRANSACTIONS_PERIOD","detail":"date_from '
+                                           f'must be on or after {grense.isoformat()}"}}')
+            return orig(method, url, body, query)
+
+        self.bs.api = api
+        self.session("s1", "uid-1", "H", [tx("a1", 100, today.isoformat())])
+        self.assertEqual(asked, [(today - dt.timedelta(days=730)).isoformat(), grense.isoformat()])
+        self.assertEqual(self.count("SELECT count(*) FROM transactions"), 1)
+        self.assertNotIn("error", self.bs.load_config()["sessions"][0])
+
+    def test_en_konto_feiler_de_andre_lagres(self):
+        self.bank["ok"] = [tx("a1", 1, "2026-12-01")]
+
+        def api(method, url, body=None, query=None):
+            if "/accounts/feil/" in url:
+                raise self.bs.ApiError(500, "nede")
+            return self.fake_api(method, url, body, query)
+
+        self.bs.api = api
+        self.bs.store_session("Testbank", {
+            "session_id": "s1", "access": {"valid_until": "2999-01-01T00:00:00+00:00"},
+            "accounts": [{"uid": "ok", "identification_hash": "A"}, {"uid": "feil", "identification_hash": "B"}]})
+        self.bs.fetch_all("test")
+        self.assertEqual(self.count("SELECT count(*) FROM transactions"), 1)
+        s = self.bs.load_config()["sessions"][0]
+        self.assertIn("1 av 2", s["error"])
+        self.assertIn("last_fetch", s)
+
+
+class Eier(Base):
+    class H:
+        def __init__(self, headers):
+            self.headers = headers
+
+    def test_bare_personer_far_oppsett(self):
+        os.environ.pop("SETUP_FROM_ANY", None)
+        self.assertTrue(self.bs.is_owner(self.H({"Tailscale-User-Login": "eier@example.com"})))
+        # Taggede maskiner (setet, nodene) får ingen identitet fra proxyen.
+        self.assertFalse(self.bs.is_owner(self.H({})))
+
+
+class Opphav(Base):
+    def test_skjema_fra_egen_side(self):
+        so = self.bs.same_origin
+        host = {"Host": "finance.eksempel.ts.net"}
+        # Safari på telefonen 7. des. 2026: samme side, sendt med Sec-Fetch-Site.
+        self.assertTrue(so({**host, "Sec-Fetch-Site": "same-origin", "Origin": "null"}))
+        self.assertTrue(so({**host, "Origin": "https://finance.eksempel.ts.net"}))
+        self.assertTrue(so(host))
+        self.assertFalse(so({**host, "Sec-Fetch-Site": "cross-site", "Origin": "https://ond.example"}))
+        self.assertFalse(so({**host, "Origin": "https://ond.example"}))
+        self.assertFalse(so({**host, "Origin": "null"}))
+
+
+class Runden(Base):
+    def test_feilfort_rad_kan_slettes(self):
+        con = self.bs.db()
+        for kind in ("Bolig (50 %)", "Bolig (55 %)"):
+            con.execute("INSERT INTO holdings VALUES (?,?,?,?,?,?,?)",
+                        ("2026-12-07", "Bolig", kind, 4e6, "NOK", "", "x"))
+        con.commit()
+        con.close()
+        self.assertEqual(self.bs.delete_holding("2026-12-07", "Bolig", "Bolig (50 %)"), 1)
+        self.assertEqual(self.count("SELECT count(*) FROM holdings"), 1)
+        self.assertEqual(self.bs.delete_holding("2026-12-07", "Bolig", "finnes ikke"), 0)
+
+
+class Verdsetting(Base):
+    def test_andeler_ganger_kurs_og_lan_rulles_fram(self):
+        import datetime as dt
+        con = self.bs.db()
+        now = dt.datetime.now(self.bs.TZ).date().isoformat()
+        con.execute("INSERT INTO positions VALUES ('Megler','Fond A','TEST.IR',10,'',?,0)", (now,))
+        con.execute("INSERT INTO positions VALUES ('Megler','Ukjent','FINNES.IKKE',1,'',?,0)", (now,))
+        # Pensjon med fast innskudd: lagt inn for to måneder og to dager siden.
+        then = self.bs.add_months(dt.date.fromisoformat(now), -2) - dt.timedelta(days=2)
+        con.execute("INSERT INTO positions VALUES ('Liv','Pensjon','TEST.IR',100,'',?,247)",
+                    (then.isoformat(),))
+        # 120 000 i rest, 6 %, 2 010 i termin med 10 i gebyr: avdrag 1 400 første termin.
+        start = (dt.datetime.now(self.bs.TZ).date().replace(day=1) - dt.timedelta(days=1)).replace(day=1)
+        con.execute("INSERT INTO loans VALUES ('Bank','Lån',120000,?,6,2010,10,'annuitet','','x')",
+                    (start.isoformat(),))
+        con.commit()
+        con.close()
+
+        def price(symbol):
+            if symbol == "TEST.IR":
+                return 123.5, "2026-12-04", "NOK"
+            raise ValueError("ukjent symbol")
+        self.bs.fetch_price = price
+        errors = self.bs.value_all()
+        self.assertEqual(len(errors), 1)  # én feil stopper ikke resten
+        con = self.bs.db()
+        rows = {r["kind"]: r["value"] for r in con.execute("SELECT * FROM holdings")}
+        con.close()
+        self.assertEqual(rows["Fond A"], 1235.0)
+        self.assertEqual(rows["Pensjon"], round(100 * 123.5 + 2 * 247, 2))
+        self.assertNotIn("Ukjent", rows)
+        # Én hel måned har gått siden start: én termin.
+        self.assertEqual(rows["Lån"], -118600.0)
+
+    def test_nedbetalingsplan(self):
+        import datetime as dt
+        lb = self.bs.loan_balance
+        # Ingen termin før en måned har gått.
+        self.assertEqual(lb(1000, "2026-01-15", 5, 100, 0, "annuitet", dt.date(2026, 2, 14)), (1000, 0))
+        # Serie: fast avdrag, renten påvirker ikke restgjelden.
+        self.assertEqual(lb(1000, "2026-01-15", 5, 110, 10, "serie", dt.date(2026, 4, 15)), (700, 3))
+        # Nedbetalt lån går ikke under null.
+        self.assertEqual(lb(150, "2026-01-31", 0, 100, 0, "annuitet", dt.date(2026, 12, 31))[0], 0)
+        # Månedsslutt: 31. januar gir termin 28. februar.
+        self.assertEqual(lb(1000, "2026-01-31", 0, 100, 0, "annuitet", dt.date(2026, 2, 28)), (900, 1))
+
+
+class Kategorier(Base):
+    def put(self, account, id_, day, amount, cp="", text=""):
+        con = self.bs.db()
+        con.execute("INSERT INTO transactions VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    (account, id_, day, day, amount, "NOK", "BOOK", cp, text, "{}", "x"))
+        con.commit()
+        con.close()
+
+    def test_egne_overforinger_er_ikke_forbruk(self):
+        self.put("bank", "1", "2026-11-03", -500, "Matbutikk")
+        self.put("kort", "2", "2026-11-05", -300, "Kafe")
+        # Kortregningen betales fra banken og kommer inn på kortet dagen etter,
+        # på tvers av månedsskiftet.
+        self.put("bank", "3", "2026-11-30", -300, "", "Kredittkort")
+        self.put("kort", "4", "2026-12-01", 300, "", "Innbetaling")
+        self.put("bank", "5", "2026-11-25", 30000, "Arbeidsgiver", "Lønn")
+        self.put("bank", "6", "2026-11-20", -2000, "", "Til Megler ASK")
+        con = self.bs.db()
+        con.execute("INSERT INTO rules (pattern, category, priority) VALUES ('mat|kafe', 'Mat', 100)")
+        con.execute("INSERT INTO rules (pattern, category, priority) VALUES ('megler ask', 'Sparing', 100)")
+        con.execute("INSERT INTO categories VALUES ('Sparing', 'sparing')")
+        con.commit()
+        s = self.bs.month_summary(con, "2026-11")
+        con.close()
+        self.assertEqual(s["totals"]["forbruk"], -800)  # 500 + 300, regningen telles ikke
+        self.assertEqual(s["totals"]["overføring"], -300)
+        self.assertEqual(s["totals"]["sparing"], -2000)
+        self.assertEqual(s["totals"]["inntekt"], 30000)
+        self.assertEqual(s["categories"]["Mat"]["count"], 2)
+        self.assertEqual([u["id"] for u in s["uncategorized"]], ["5"])
+
+    def test_overstyring_gar_foran_regel_og_logges(self):
+        self.put("bank", "1", "2026-11-03", -500, "Matbutikk", "gave")
+        con = self.bs.db()
+        con.execute("INSERT INTO rules (pattern, category, priority) VALUES ('mat', 'Mat', 100)")
+        con.execute("INSERT INTO overrides VALUES ('bank', '1', 'Gaver', '', 'agent', 'x')")
+        self.bs.log_event(con, "agent", "override", {"id": "1"})
+        con.commit()
+        t = self.bs.categorize(con, self.bs.load_transactions(con))[0]
+        self.assertEqual((t["category"], t["category_reason"]), ("Gaver", "overstyrt"))
+        # En regel kan gjelde bare ett felt.
+        con.execute("DELETE FROM overrides")
+        con.execute("INSERT INTO rules (pattern, category, priority, field) VALUES ('gave', 'Gaver', 1, 'counterparty')")
+        t = self.bs.categorize(con, self.bs.load_transactions(con))[0]
+        self.assertEqual(t["category"], "Mat")
+        self.assertEqual(con.execute("SELECT actor FROM events").fetchone()[0], "agent")
+        con.close()
+
+
+class Monstre(Kategorier):
+    def test_fast_trekk_prisokning_og_uteblitt(self):
+        import datetime as dt
+        for i, (day, amt) in enumerate([("2026-07-05", -99), ("2026-08-05", -99),
+                                         ("2026-09-05", -99), ("2026-10-05", -129)]):
+            self.put("bank", f"s{i}", day, amt, "", f" Strømmetjeneste Notanr {i}74655")
+        self.put("bank", "y1", "2025-09-20", -2480, "", "Avtalegiro til Forsikring Betalingsdato 20-09-2025")
+        self.put("bank", "y2", "2026-09-21", -2480, "", "Avtalegiro til Forsikring Betalingsdato 21-09-2026")
+        self.put("bank", "x", "2026-08-01", -500, "", "Engangskjøp")
+        con = self.bs.db()
+        rec = {r["merchant"]: r for r in self.bs.recurring(con, dt.date(2026, 12, 1))}
+        con.close()
+        m = rec["strømmetjeneste"]
+        self.assertEqual((m["cadence"], m["count"], m["change_pct"]), ("månedlig", 4, 30.3))
+        self.assertEqual(m["status"], "uteblitt")  # november-trekket kom aldri
+        self.assertEqual(rec["avtalegiro til forsikring"]["cadence"], "årlig")
+        self.assertNotIn("engangskjøp", rec)
+
+    def test_avvik_og_formue(self):
+        for i in range(20):
+            self.put("bank", f"n{i}", f"2026-10-{i + 1:02d}", -100, "", f"Butikk {i % 3}")
+        self.put("bank", "d1", "2026-11-03", -250, "", "Kafe Notanr 1")
+        self.put("bank", "d2", "2026-11-04", -250, "", "Kafe Notanr 2")
+        self.put("bank", "g", "2026-11-10", -35, "", "Termingebyr")
+        self.put("bank", "big", "2026-11-12", -9000, "", "Butikk 1")
+        con = self.bs.db()
+        why = {(i["id"], i["why"]) for i in self.bs.anomalies(con, "2026-11")["items"]}
+        self.assertIn(("d2", "dobbelt trekk"), why)
+        self.assertIn(("g", "gebyr"), why)
+        self.assertIn(("big", "uvanlig stort"), why)
+        con.execute("INSERT INTO accounts (key, bank, name) VALUES ('bank', 'Testbank', 'Brukskonto')")
+        con.execute("INSERT INTO balances VALUES ('bank', '2026-10-31T06:00:00', 'CLBD', 1000, 'NOK', '')")
+        con.execute("INSERT INTO balances VALUES ('bank', '2026-10-31T06:00:00', 'ITAV', 1200, 'NOK', '')")
+        con.execute("INSERT INTO holdings VALUES ('2026-10-15', 'Megler', 'Fond', 5000, 'NOK', '', 'x')")
+        con.execute("INSERT INTO holdings VALUES ('2026-11-15', 'Megler', 'Fond', 6000, 'NOK', '', 'x')")
+        nw = self.bs.net_worth(con, ["2026-10-31", "2026-11-30"])
+        con.close()
+        self.assertEqual([n["total"] for n in nw], [6000, 7000])  # CLBD foran ITAV
+
+
+class Oppsett(Base):
+    def test_offentlig_oppsett_lekker_ikke_privat_nokkel(self):
+        self.bs.ensure_keys()
+        with open(os.path.join(self.dir.name, "public.pem")) as f:
+            pub = f.read()
+        self.assertIn("PUBLIC KEY", pub)
+        self.assertNotIn("PRIVATE", pub)
+
+
+if __name__ == "__main__":
+    unittest.main()
