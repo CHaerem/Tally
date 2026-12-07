@@ -272,6 +272,38 @@ class Kategorier(Base):
         con.close()
 
 
+class EgenDel(Kategorier):
+    def test_felleskonto_med_andel_og_renter_fra_lanemodellen(self):
+        self.put("bank", "1", "2026-11-03", -500, "Matbutikk")
+        self.put("bank", "2", "2026-11-25", 30000, "Arbeidsgiver", "Lønn")
+        self.put("felles", "3", "2026-11-02", 5000, "Partner", "Innskudd")
+        self.put("felles", "4", "2026-11-04", -1000, "Matbutikk")
+        self.put("felles", "5", "2026-11-15", -8000, "", "Overført til lån")
+        con = self.bs.db()
+        con.execute("INSERT INTO accounts (key, bank, name) VALUES ('felles', 'Testbank', 'Felles')")
+        con.execute("INSERT INTO rules (pattern, category, priority) VALUES ('mat', 'Mat', 100)")
+        con.execute("INSERT INTO rules (pattern, category, priority) VALUES ('til lån', 'Boliglån', 100)")
+        con.execute("INSERT INTO rules (pattern, category, priority) VALUES ('partner', 'Partners andel', 100)")
+        con.execute("INSERT INTO categories VALUES ('Boliglån', 'overføring')")
+        con.execute("INSERT INTO facts VALUES ('felleskontoer', '[\"Felles\"]', '', 't', 'x')")
+        con.execute("INSERT INTO facts VALUES ('boliglan.andel', '0.5', '', 't', 'x')")
+        con.execute("INSERT INTO loans VALUES ('Bank', 'Boliglån', 1000000, '2026-10-15', 6, 7000, 0,"
+                    " 'annuitet', '', 'x')")
+        con.commit()
+        s = self.bs.month_summary(con, "2026-11")
+        con.close()
+        # Husstandens tall står uendret ...
+        self.assertEqual(s["totals"]["forbruk"], -1500)
+        self.assertEqual(s["totals"]["inntekt"], 35000)
+        # ... og eierens egen del ved siden av.
+        own = s["own"]
+        self.assertEqual(own["shared_accounts"], ["felles"])
+        self.assertEqual(own["inntekt"], 30000)               # partnerens innskudd telles ikke
+        self.assertEqual(own["loan_interest"][0]["interest"], -5000)  # 1 000 000 × 6 % / 12
+        self.assertEqual(own["forbruk"], -500 - 500 - 5000)
+        self.assertEqual(own["sparerate"], 0.8)
+
+
 class Monstre(Kategorier):
     def test_fast_trekk_prisokning_og_uteblitt(self):
         import datetime as dt

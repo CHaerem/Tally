@@ -99,6 +99,11 @@ fra gang til gang, regnes ut av tjenesten, ikke av modellen.
   (`POST /category`) og overstyring av én transaksjon (`POST /override`).
   En regel gjelder hele historikken, så rett med en regel heller enn mange
   overstyringer.
+- **Eierens egen del** står i `own` i sammendraget: felleskontoene (faktumet
+  `felleskontoer`, en liste med kontonavn) telles med hans andel
+  (`felleskonto.andel`, ellers `boliglan.andel`), uten den andres innskudd,
+  og renten på lånene regnes ut av lånemodellen og telles som forbruk.
+  `totals` er husstanden. Sparerate = netto / inntekt.
 - **Husstandsfakta** (`/api/facts`, `POST /fact`): eierandeler, delte lån og
   lignende som alle analyser skal bruke likt. Les dem før du regner på
   formue.

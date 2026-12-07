@@ -54,7 +54,9 @@ Flatene (server-rendret HTML uten JavaScript, og JSON for agenter):
   GET  /api/loans        lånene som nedbetales automatisk
   GET  /api/summary      månedssammendrag (?month=ÅÅÅÅ-MM): inntekt, forbruk,
                          sparing og overføringer per kategori, med
-                         transaksjonene bak hvert tall
+                         transaksjonene bak hvert tall, sparerate, og
+                         `own`: eierens egen del (felleskontoene med
+                         andelen hans, renten fra lånemodellen som forbruk)
   GET  /api/transactions/categorized   som /api/transactions, med kategori
                          og hvorfor (regel, overstyring, egen overføring)
   GET  /api/recurring    faste trekk: mottaker, månedlig/årlig, siste beløp,
@@ -437,7 +439,85 @@ def month_summary(con, month):
             out["uncategorized"].append({k: t[k] for k in ("account", "id", "booking_date", "amount",
                                                            "counterparty", "text")})
     out["totals"]["netto"] = round(out["totals"]["inntekt"] + out["totals"]["forbruk"], 2)
+    inn = out["totals"]["inntekt"]
+    out["totals"]["sparerate"] = round(out["totals"]["netto"] / inn, 4) if inn > 0 else None
+    out["own"] = own_view(con, txs, first)
     return out
+
+
+def _fact(con, key):
+    r = con.execute("SELECT value FROM facts WHERE key = ?", (key,)).fetchone()
+    return r["value"] if r else None
+
+
+def shared_accounts(con):
+    """Kontoene i faktumet `felleskontoer`: en JSON-liste eller kommaliste
+    med kontonøkler, kontonavn eller bank og navn (uten hensyn til store og
+    små bokstaver)."""
+    raw = _fact(con, "felleskontoer")
+    if not raw:
+        return set()
+    try:
+        names = json.loads(raw)
+        names = names if isinstance(names, list) else [names]
+    except ValueError:
+        names = raw.split(",")
+    names = [str(n).strip().lower() for n in names if str(n).strip()]
+    out = set()
+    for a in con.execute("SELECT key, bank, name FROM accounts"):
+        cands = {a["key"].lower(), (a["name"] or "").lower(), f"{a['bank']} {a['name'] or ''}".strip().lower()}
+        if any(n in cands or (len(n) > 3 and any(n in c for c in cands)) for n in names):
+            out.add(a["key"])
+    return out
+
+
+def own_view(con, txs, first):
+    """Eierens egen del av måneden: felleskontoene telles med eierens andel
+    (faktumet `felleskonto.andel`, ellers `boliglan.andel`), og bare forbruk
+    og sparing der: innskuddene fra den andre er ikke eierens inntekt.
+    Renten på lånene regnes ut av lånemodellen og legges til forbruket,
+    fordi terminbeløpet ellers bare er en overføring. None når det ikke
+    finnes felleskontoer eller lån."""
+    shared = shared_accounts(con)
+    loans = con.execute("SELECT * FROM loans").fetchall()
+    if not shared and not loans:
+        return None
+    share = None
+    for k in ("felleskonto.andel", "boliglan.andel"):
+        v = _fact(con, k)
+        if v:
+            try:
+                share = float(str(v).replace(",", "."))
+                break
+            except ValueError:
+                pass
+    share = 0.5 if share is None else share
+    tot = {k: 0.0 for k in ("inntekt", "forbruk", "sparing")}
+    for t in txs:
+        typ = t["category_type"]
+        if typ not in tot:
+            continue
+        if t["account"] in shared:
+            if typ != "inntekt":
+                tot[typ] += t["amount"] * share
+        else:
+            tot[typ] += t["amount"]
+    interest = []
+    for lo in loans:
+        start = dt.date.fromisoformat(lo["date"])
+        if first < start:
+            continue  # lånemodellen kan bare rulles framover fra datoen den kjenner
+        bal, _ = loan_balance(lo["balance"], lo["date"], lo["rate"], lo["payment"], lo["fee"] or 0,
+                              lo["method"], first)
+        interest.append({"loan": f"{lo['source']} {lo['kind']}", "interest": round(-bal * lo["rate"] / 1200, 2)})
+    rente = sum(i["interest"] for i in interest)
+    forbruk = tot["forbruk"] + rente
+    netto = tot["inntekt"] + forbruk
+    return {"share": share, "shared_accounts": sorted(shared),
+            "inntekt": round(tot["inntekt"], 2), "forbruk": round(forbruk, 2),
+            "sparing": round(tot["sparing"], 2), "loan_interest": interest,
+            "netto": round(netto, 2),
+            "sparerate": round(netto / tot["inntekt"], 4) if tot["inntekt"] > 0 else None}
 
 
 # --- faste trekk, avvik og formue ---------------------------------------------
@@ -1381,7 +1461,9 @@ MCP_TOOLS = [
      {}, (), _read(_status), True),
     ("accounts", "Bankkontoene med siste saldo.", {}, (), _read(_accounts), True),
     ("month_summary", "Månedssammendrag: inntekt, forbruk, sparing og overføringer per kategori, "
-     "med transaksjonene bak hvert tall og det som mangler kategori.",
+     "med transaksjonene bak hvert tall, det som mangler kategori og sparerate. `own` er eierens "
+     "egen del: felleskontoene med hans andel og lånerenten som forbruk. Bruk `own` når spørsmålet "
+     "gjelder ham, `totals` når det gjelder husstanden.",
      MONTH, (), _read(lambda con, a: month_summary(con, _month(a))), True),
     ("transactions", "Kategoriserte banktransaksjoner, nyeste først, med hvorfor de har sin kategori.",
      {"from": (S, "fra dato ÅÅÅÅ-MM-DD"), "to": (S, "til dato"), "account": (S, "kontonøkkel"),
