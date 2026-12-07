@@ -88,6 +88,8 @@ Flatene (server-rendret HTML uten JavaScript, og JSON for agenter):
   GET  /api/setup        det som ikke er hemmelig ved oppsettet: offentlig
                          nøkkel, redirect-URL og om app-ID-en er satt, så en
                          agent kan registrere appen hos Enable Banking
+  POST /mcp              MCP-server (Streamable HTTP, uten tilstand): de samme
+                         lesingene og endringene som verktøy for Claude
   GET  /healthz          grønn så lenge prosessen svarer
 
 Verdsetting (eieren, 7. des. 2026: «trenger jo ikke så ofte oppdatering»):
@@ -1065,6 +1067,351 @@ def scheduler():
         time.sleep(600)
 
 
+class Invalid(ValueError):
+    pass
+
+
+CHANGES = ("/rule", "/rule/delete", "/category", "/override", "/fact", "/goal",
+           "/ledger/event", "/ledger/void", "/ledger/instrument")
+
+
+def change(action, f, who):
+    """Alt en agent eller eieren kan rette: regler, kategorier, overstyringer,
+    husstandsfakta, mål og investeringshovedboka. Ingenting her rører
+    bankdataene eller kan flytte penger, og hver endring står i
+    hendelsesloggen (/api/events) med hvem som gjorde den. Brukes av
+    skjemaene, JSON-API-et og MCP-verktøyene, så reglene er de samme."""
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    f = {k: ("" if v is None else str(v)) for k, v in f.items()}
+    result = {"ok": True}
+    with tx() as con:
+        if action == "rule":
+            re.compile(f["pattern"])  # et ugyldig uttrykk avvises før det lagres
+            if (f.get("field") or "any") not in ("any", "counterparty", "text"):
+                raise Invalid("field er any, counterparty eller text")
+            cur = con.execute(
+                "INSERT INTO rules (pattern, category, priority, note, created_by, created_at, field)"
+                " VALUES (?,?,?,?,?,?,?)",
+                (f["pattern"], f["category"].strip(), int(f.get("priority") or 100),
+                 f.get("note", ""), who, now, f.get("field") or "any"))
+            result["id"] = cur.lastrowid
+            log_event(con, who, "rule", {"id": cur.lastrowid, **f})
+        elif action == "rule/delete":
+            con.execute("DELETE FROM rules WHERE id = ?", (int(f["id"]),))
+            log_event(con, who, "rule/delete", f)
+        elif action == "category":
+            if f["type"] not in CATEGORY_TYPES:
+                raise Invalid("type er " + ", ".join(CATEGORY_TYPES))
+            con.execute("INSERT OR REPLACE INTO categories VALUES (?,?)", (f["name"].strip(), f["type"]))
+            log_event(con, who, "category", f)
+        elif action == "override":
+            if f.get("category"):
+                con.execute("INSERT OR REPLACE INTO overrides VALUES (?,?,?,?,?,?)",
+                            (f["account"], f["id"], f["category"].strip(), f.get("note", ""), who, now))
+            else:
+                con.execute("DELETE FROM overrides WHERE account = ? AND id = ?", (f["account"], f["id"]))
+            log_event(con, who, "override", f)
+        elif action == "fact":
+            if f.get("value", "") == "":
+                con.execute("DELETE FROM facts WHERE key = ?", (f["key"],))
+            else:
+                con.execute("INSERT OR REPLACE INTO facts VALUES (?,?,?,?,?)",
+                            (f["key"].strip(), f["value"], f.get("note", ""), who, now))
+            log_event(con, who, "fact", f)
+        elif action == "goal":
+            if (f.get("target") or "").strip() == "":
+                con.execute("DELETE FROM goals WHERE name = ?", (f["name"],))
+            else:
+                re.compile(f.get("match") or "")
+                if f.get("target_date"):
+                    dt.date.fromisoformat(f["target_date"])
+                con.execute("INSERT OR REPLACE INTO goals VALUES (?,?,?,?,?,?,?)",
+                            (f["name"].strip(), number(f["target"]), f.get("match", ""),
+                             f.get("target_date") or None, f.get("note", ""), who, now))
+            log_event(con, who, "goal", f)
+        elif action == "ledger/event":
+            e = {k: (f.get(k) or "").strip() or None for k in LEDGER_FIELDS}
+            for k in ("units", "price", "amount", "fee"):
+                if e[k] is not None:
+                    e[k] = number(e[k])
+            e["type"] = (e["type"] or "").upper()
+            e["source"] = e["source"] or "manuell"
+            e["ext_id"] = e["ext_id"] or secrets.token_hex(8)
+            e["currency"] = e["currency"] or "NOK"
+            check_event(e)
+            insert_events(con, [e], who)
+            rid = con.execute("SELECT id FROM ledger WHERE source = ? AND ext_id = ?",
+                              (e["source"], e["ext_id"])).fetchone()[0]
+            result["id"] = rid
+            log_event(con, who, "ledger/event", {"id": rid, **{k: v for k, v in e.items() if v is not None}})
+        elif action == "ledger/void":
+            n = con.execute("UPDATE ledger SET voided_at = ? WHERE id = ? AND voided_at IS NULL",
+                            (now, int(f["id"]))).rowcount
+            result["ok"] = bool(n)
+            log_event(con, who, "ledger/void", f)
+        elif action == "ledger/instrument":
+            con.execute("INSERT OR REPLACE INTO instruments VALUES (?,?,?,?,?,?)",
+                        (f["key"].strip(), (f.get("symbol") or "").strip() or None,
+                         (f.get("name") or "").strip() or None, f.get("note", ""), who, now))
+            log_event(con, who, "ledger/instrument", f)
+        else:
+            raise Invalid(f"ukjent endring: {action}")
+    return result
+
+
+def import_statement(fmt, data, account, dry_run, who):
+    """Leser en meglereksport inn i hovedboka (importers.py). Med dry_run
+    vises hendelsene uten å lagres. Samme fil to ganger gir ingen duplikater."""
+    if fmt not in importers.IMPORTERS:
+        raise Invalid("format er en av " + ", ".join(importers.IMPORTERS))
+    if fmt.endswith("-pdf") and isinstance(data, bytes):
+        data = data.decode("utf-8", "replace")
+    try:
+        events, warnings = importers.IMPORTERS[fmt](data, account)
+    except Exception as err:  # noqa: BLE001
+        traceback.print_exc()
+        raise Invalid(f"kunne ikke lese fila: {err}") from err
+    if dry_run:
+        return {"events": events, "warnings": warnings}
+    bad, good = [], []
+    for e in events:
+        try:
+            check_event(e)
+            good.append(e)
+        except (ValueError, KeyError) as err:
+            bad.append(f"{e.get('type')} {e.get('date')}: {err}")
+    with tx() as con:
+        new, dup = insert_events(con, good, who)
+        log_event(con, who, "ledger/import", {"format": fmt, "new": new, "duplicates": dup,
+                                              "skipped": len(bad), "warnings": len(warnings)})
+    return {"new": new, "duplicates": dup, "skipped": bad, "warnings": warnings}
+
+
+# --- MCP ---------------------------------------------------------------------
+# Tally som MCP-server (Streamable HTTP, uten tilstand), så Claude bruker
+# verktøy i stedet for curl. Samme funksjoner og regler som JSON-API-et:
+# koden regner, agenten tolker, og endringene går gjennom change().
+
+MCP_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
+MCP_INSTRUCTIONS = """Tally er eierens private økonomi: bankkontoer via PSD2 (bare lesing),
+investeringer (hendelseslogg med FIFO og XIRR), lån, bolig, mål og husstandsfakta.
+
+Slik brukes den:
+- Tallene regnes ut av verktøyene. Ikke regn summer, avkastning eller formue
+  selv når et verktøy gir dem; tolk og forklar dem.
+- Les `warnings` i svarene før du bruker tallene, og si fra om dem.
+- Les husstandsfakta (reference) før du regner på formue eller delte
+  kontoer: eierandeler og delte lån står der.
+- Du kan rette kategorier, regler, overstyringer, fakta, mål og
+  investeringshovedboka. Alt logges med hvem som gjorde det. Bankdataene
+  kan bare leses, og ingenting her kan flytte penger.
+- Ingen personlige investeringsråd: fakta, regnestykker og hva tallene viser.
+- Tallene er private. De skal aldri i git, issues, PR-er eller annet som
+  deles."""
+
+
+def _month(a):
+    m = a.get("month") or dt.datetime.now(TZ).strftime("%Y-%m")
+    if not re.fullmatch(r"\d{4}-\d{2}", m):
+        raise Invalid("month er ÅÅÅÅ-MM")
+    return m
+
+
+def _read(fn):
+    def run(a, who):
+        con = db()
+        try:
+            return fn(con, a)
+        finally:
+            con.close()
+    return run
+
+
+def _transactions(con, a):
+    txs = categorize(con, load_transactions(con, a.get("from") or "", a.get("to") or "9999"))
+    if a.get("account"):
+        txs = [t for t in txs if t["account"] == a["account"]]
+    if a.get("category"):
+        txs = [t for t in txs if (t.get("category") or "") == a["category"]]
+    if a.get("search"):
+        rx = re.compile(a["search"], re.I)
+        txs = [t for t in txs if rx.search(f"{t.get('counterparty') or ''} {t.get('text') or ''}")]
+    txs.sort(key=lambda t: t.get("booking_date") or "", reverse=True)
+    limit = int(a.get("limit") or 200)
+    return {"count": len(txs), "transactions": txs[:limit], "truncated": len(txs) > limit}
+
+
+def _reference(con, a):
+    return {t: [dict(r) for r in con.execute(f"SELECT * FROM {t}")]
+            for t in ("facts", "categories", "rules", "instruments", "positions", "loans")}
+
+
+def _status(con, a):
+    cfg = load_config()
+    return {"last_run": cfg.get("last_run"), "valuation": cfg.get("valuation"),
+            "sessions": [{k: x.get(k) for k in ("bank", "valid_until", "last_fetch", "error")}
+                         for x in cfg["sessions"]]}
+
+
+def _accounts(con, a):
+    return [dict(r) for r in con.execute(
+        """SELECT a.key AS account, a.bank, a.name, a.currency, a.product,
+                  b.balance_type, b.amount, b.reference_date, b.fetched_at
+           FROM accounts a LEFT JOIN balances b ON b.account = a.key AND b.fetched_at =
+             (SELECT max(fetched_at) FROM balances WHERE account = a.key)""")]
+
+
+def _networth(con, a):
+    today = dt.datetime.now(TZ).date()
+    return net_worth(con, month_ends(a.get("from") or (today - dt.timedelta(days=365)).isoformat(), today))
+
+
+def _ledger(con, a):
+    ev = load_ledger(con, include_void=bool(a.get("include_void")))
+    return [e for e in ev if not a.get("account") or e["account"] == a["account"]]
+
+
+def _events(con, a):
+    return [dict(r) for r in con.execute("SELECT * FROM events WHERE at >= ? ORDER BY at",
+                                         (a.get("from") or "",))]
+
+
+def _change(action, fields):
+    def run(a, who):
+        return change(action, {k: a[k] for k in fields if k in a and a[k] is not None}, who)
+    return run
+
+
+def _schema(props, required=()):
+    return {"type": "object", "properties": {k: {"type": t, "description": d} for k, (t, d) in props.items()},
+            "required": list(required), "additionalProperties": False}
+
+
+S, N, B = "string", "number", "boolean"
+MONTH = {"month": (S, "ÅÅÅÅ-MM; standard er inneværende måned")}
+LEDGER_PROPS = {
+    "date": (S, "ÅÅÅÅ-MM-DD"), "account": (S, "kontoen, f.eks. «Nordnet ASK»"),
+    "type": (S, "BUY, SELL, DIVIDEND, RETURN_OF_CAPITAL, TAX, FEE, INTEREST, CASH_IN, CASH_OUT, "
+                "SPLIT, TRANSFER_IN eller TRANSFER_OUT"),
+    "isin": (S, "ISIN-en (primærnøkkelen for papiret)"), "symbol": (S, "Yahoo-symbolet, valgfritt"),
+    "name": (S, "papirets navn"), "units": (N, "antall andeler, alltid positivt (ved SPLIT: endringen)"),
+    "price": (N, "kurs per andel i NOK"), "fee": (N, "kurtasje i NOK"),
+    "amount": (N, "kontantbeløpet i NOK sett fra kontoen: kjøp, gebyr, skatt og uttak er negative"),
+    "note": (S, "merknad"),
+}
+
+MCP_TOOLS = [
+    ("status", "Samtykkene til bankene (gyldig til, siste henting, feil) og siste verdsetting.",
+     {}, (), _read(_status), True),
+    ("accounts", "Bankkontoene med siste saldo.", {}, (), _read(_accounts), True),
+    ("month_summary", "Månedssammendrag: inntekt, forbruk, sparing og overføringer per kategori, "
+     "med transaksjonene bak hvert tall og det som mangler kategori.",
+     MONTH, (), _read(lambda con, a: month_summary(con, _month(a))), True),
+    ("transactions", "Kategoriserte banktransaksjoner, nyeste først, med hvorfor de har sin kategori.",
+     {"from": (S, "fra dato ÅÅÅÅ-MM-DD"), "to": (S, "til dato"), "account": (S, "kontonøkkel"),
+      "category": (S, "bare denne kategorien"), "search": (S, "regulært uttrykk mot motpart og tekst"),
+      "limit": (N, "maks antall, standard 200")}, (), _read(_transactions), True),
+    ("recurring", "Faste trekk og inntekter: månedlig eller årlig, siste beløp, prisendring, "
+     "neste ventet og status (aktiv, uteblitt, avsluttet).", {}, (), _read(lambda con, a: recurring(con)), True),
+    ("anomalies", "Avvik i en måned: doble trekk, gebyrer, uvanlig store kjøp og nye mottakere.",
+     MONTH, (), _read(lambda con, a: anomalies(con, _month(a))), True),
+    ("net_worth", "Formuen ved hvert månedsskifte, med alle delene (kontoer, investeringer, lån, bolig).",
+     {"from": (S, "fra dato; standard er ett år tilbake")}, (), _read(_networth), True),
+    ("portfolio", "Investeringene: beholdning per papir og konto, kostpris (FIFO), verdi, urealisert og "
+     "realisert gevinst, utbytte, årlig avkastning (XIRR) og datakvalitetsvarsler.",
+     {}, (), _read(lambda con, a: portfolio_now(con)), True),
+    ("gains", "Realisert gevinst og tap (FIFO), utbytte, skatt og tilbakebetalinger per år. Grunnlag å "
+     "kontrollere skattemeldingen mot, ikke en skatteberegning.",
+     {"year": (S, "ÅÅÅÅ; tomt gir alle år")}, (), _read(lambda con, a: ledger.gains_by_year(load_ledger(con), a.get("year"))), True),
+    ("goals", "Målene (f.eks. 1 mill. investert) med framdrift, faktisk tempo per måned, lineær "
+     "framskriving uten antatt avkastning, og hva som trengs per måned til måldatoen.",
+     {}, (), _read(lambda con, a: goals_now(con)), True),
+    ("ledger", "Hendelsene i investeringshovedboka.",
+     {"account": (S, "bare denne kontoen"), "include_void": (B, "ta med annullerte")}, (), _read(_ledger), True),
+    ("reference", "Husstandsfakta, kategorier, regler, papirer (symboler), andeler og lån. Les fakta før "
+     "du regner på formue eller delte kontoer.", {}, (), _read(_reference), True),
+    ("changes", "Hendelsesloggen: hvem endret hva og når.", {"from": (S, "fra tidspunkt (ISO)")}, (),
+     _read(_events), True),
+    ("add_rule", "Ny kategoriregel: regulært uttrykk (uten hensyn til store/små bokstaver) mot motpart, "
+     "tekst eller begge. Lavest prioritet vinner. Gjelder hele historikken.",
+     {"pattern": (S, "regulært uttrykk"), "category": (S, "kategorien"),
+      "field": (S, "any, counterparty eller text"), "priority": (N, "standard 100"), "note": (S, "hvorfor")},
+     ("pattern", "category"), _change("rule", ("pattern", "category", "field", "priority", "note")), False),
+    ("delete_rule", "Fjern en kategoriregel.", {"id": (N, "regelens id")}, ("id",), _change("rule/delete", ("id",)), False),
+    ("set_category", "Sett typen til en kategori: forbruk, inntekt, sparing eller overføring.",
+     {"name": (S, "kategorien"), "type": (S, "forbruk, inntekt, sparing eller overføring")},
+     ("name", "type"), _change("category", ("name", "type")), False),
+    ("override_category", "Kategori for én transaksjon (går foran reglene). Tom kategori fjerner overstyringen.",
+     {"account": (S, "kontonøkkel"), "id": (S, "transaksjonens id"), "category": (S, "kategorien"),
+      "note": (S, "hvorfor")}, ("account", "id"), _change("override", ("account", "id", "category", "note")), False),
+    ("set_fact", "Husstandsfakta, f.eks. eierandel i boligen. Tom verdi fjerner faktumet.",
+     {"key": (S, "nøkkel"), "value": (S, "verdi"), "note": (S, "kilde eller forklaring")},
+     ("key",), _change("fact", ("key", "value", "note")), False),
+    ("set_goal", "Et mål med teller: et regulært uttrykk mot delene i net_worth (tomt = hele formuen). "
+     "Tom target fjerner målet.",
+     {"name": (S, "navnet"), "target": (N, "målbeløpet i NOK"), "match": (S, "regulært uttrykk"),
+      "target_date": (S, "ÅÅÅÅ-MM-DD, valgfritt"), "note": (S, "merknad")},
+     ("name",), _change("goal", ("name", "target", "match", "target_date", "note")), False),
+    ("add_ledger_event", "Før en hendelse i investeringshovedboka (f.eks. fra en sluttseddel eller et "
+     "skjermbilde). Sjekk portfolio-advarslene etterpå.",
+     LEDGER_PROPS, ("date", "account", "type"), _change("ledger/event", tuple(LEDGER_PROPS)), False),
+    ("void_ledger_event", "Annuller en feilført hendelse. Den slettes ikke, men telles ikke lenger.",
+     {"id": (N, "hendelsens id")}, ("id",), _change("ledger/void", ("id",)), False),
+    ("set_instrument", "Yahoo-symbol og navn for et papir, så det kan verdsettes.",
+     {"key": (S, "ISIN-en"), "symbol": (S, "Yahoo-symbolet, f.eks. EQNR.OL eller 0P0000XXXX.IR"),
+      "name": (S, "navn"), "note": (S, "merknad")}, ("key",), _change("ledger/instrument", ("key", "symbol", "name", "note")), False),
+    ("import_statement", "Les inn en meglereksport. Bruk dry_run først og les advarslene. "
+     "nordnet-pdf tar teksten fra `pdftotext -layout`; nordnet-csv tar CSV-teksten.",
+     {"format": (S, "nordnet-pdf eller nordnet-csv"), "content": (S, "filinnholdet som tekst"),
+      "account": (S, "kontonavnet, f.eks. «Nordnet ASK»"), "dry_run": (B, "bare vis, ikke lagre")},
+     ("format", "content"),
+     lambda a, who: import_statement(a["format"], a["content"], a.get("account"), bool(a.get("dry_run")), who),
+     False),
+]
+
+
+def mcp_handle(msg, who):
+    """Ett JSON-RPC-kall. Gir svaret, eller None for en varsling."""
+    mid, method, params = msg.get("id"), msg.get("method", ""), msg.get("params") or {}
+    if mid is None:
+        return None
+
+    def ok(result):
+        return {"jsonrpc": "2.0", "id": mid, "result": result}
+
+    if method == "initialize":
+        v = params.get("protocolVersion")
+        return ok({"protocolVersion": v if v in MCP_VERSIONS else MCP_VERSIONS[1],
+                   "capabilities": {"tools": {"listChanged": False}},
+                   "serverInfo": {"name": "tally", "title": "Tally", "version": "1"},
+                   "instructions": MCP_INSTRUCTIONS})
+    if method == "ping":
+        return ok({})
+    if method == "tools/list":
+        return ok({"tools": [{"name": n, "description": d, "inputSchema": _schema(p, r),
+                              "annotations": {"readOnlyHint": ro, "destructiveHint": False,
+                                              "openWorldHint": False}}
+                             for n, d, p, r, _, ro in MCP_TOOLS]})
+    if method == "tools/call":
+        tool = next((t for t in MCP_TOOLS if t[0] == params.get("name")), None)
+        if not tool:
+            return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": "ukjent verktøy"}}
+        args = params.get("arguments") or {}
+        missing = [r for r in tool[3] if args.get(r) in (None, "")]
+        try:
+            if missing:
+                raise Invalid("mangler " + ", ".join(missing))
+            out = tool[4](args, who)
+        except (Invalid, KeyError, ValueError, re.error) as err:
+            return ok({"content": [{"type": "text", "text": f"ugyldig: {err}"}], "isError": True})
+        text = json.dumps(out, ensure_ascii=False, default=str)
+        res = {"content": [{"type": "text", "text": text}], "isError": False}
+        if isinstance(out, dict):
+            res["structuredContent"] = out
+        return ok(res)
+    return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"ukjent metode {method}"}}
+
+
 # --- web ---------------------------------------------------------------------
 
 CSS = """body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#222}
@@ -1373,6 +1720,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if u.path == "/healthz":
                 return self.send(200, "ok", "text/plain")
+            if u.path == "/mcp":
+                # Ingen SSE-strøm: alle svar kommer i POST-svaret (Streamable HTTP).
+                return self.send(405, "bruk POST", "text/plain", {"Allow": "POST"})
             if u.path == "/":
                 return self.send(200, page(self))
             if u.path == "/callback":
@@ -1479,11 +1829,17 @@ class Handler(BaseHTTPRequestHandler):
             if con is not None:
                 con.close()
 
+    def do_DELETE(self):
+        # MCP-klienter avslutter en økt med DELETE; vi har ingen økter.
+        return self.send(405, "ingen økter", "text/plain", {"Allow": "POST"})
+
     def do_POST(self):
         if not self.same_origin():
             return self.send(403, "feil opphav", "text/plain")
         if self.path.split("?")[0] == "/ledger/import":
             return self.ledger_import()
+        if self.path == "/mcp":
+            return self.mcp()
         f = self.form()
         if self.path in ("/app-id", "/connect", "/fetch", "/forget") and not is_owner(self):
             return self.send(403, "bare fra eierens egne enheter", "text/plain")
@@ -1526,24 +1882,11 @@ class Handler(BaseHTTPRequestHandler):
                 con.close()
                 self.log(f)
                 return self.redirect("/")
-            if self.path in ("/rule", "/rule/delete", "/category", "/override", "/fact"):
-                return self.annotate(f)
-            if self.path == "/goal":
-                with tx() as con:
-                    if (f.get("target") or "").strip() == "":
-                        con.execute("DELETE FROM goals WHERE name = ?", (f["name"],))
-                    else:
-                        re.compile(f.get("match") or "")
-                        if f.get("target_date"):
-                            dt.date.fromisoformat(f["target_date"])
-                        con.execute("INSERT OR REPLACE INTO goals VALUES (?,?,?,?,?,?,?)",
-                                    (f["name"].strip(), number(f["target"]), f.get("match", ""),
-                                     f.get("target_date") or None, f.get("note", ""), self.actor(),
-                                     dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")))
-                    log_event(con, self.actor(), "goal", f)
-                return self.done({"ok": True})
-            if self.path in ("/ledger/event", "/ledger/void", "/ledger/instrument"):
-                return self.ledger_post(f)
+            if self.path in CHANGES:
+                try:
+                    return self.done(change(self.path.lstrip("/"), f, self.actor()))
+                except (Invalid, KeyError, ValueError, re.error) as err:
+                    return self.send(400, f"ugyldig: {esc(err)}", "text/plain")
             if self.path == "/position":
                 with tx() as con:
                     con.execute("INSERT OR REPLACE INTO positions (source, kind, symbol, units, note,"
@@ -1606,43 +1949,6 @@ class Handler(BaseHTTPRequestHandler):
             return self.redirect("/")
         return self.json(obj)
 
-    def ledger_post(self, f):
-        """Føre, annullere og navngi i hovedboka. Alt står i hendelsesloggen."""
-        who = self.actor()
-        now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-        with tx() as con:
-            if self.path == "/ledger/event":
-                e = {k: (f.get(k) or "").strip() or None for k in LEDGER_FIELDS}
-                for k in ("units", "price", "amount", "fee"):
-                    if e[k] is not None:
-                        e[k] = number(e[k])
-                e["type"] = (e["type"] or "").upper()
-                e["source"] = e["source"] or "manuell"
-                e["ext_id"] = e["ext_id"] or secrets.token_hex(8)
-                e["currency"] = e["currency"] or "NOK"
-                try:
-                    check_event(e)
-                except (ValueError, KeyError) as err:
-                    return self.send(400, f"ugyldig hendelse: {err}", "text/plain")
-                insert_events(con, [e], who)
-                rid = con.execute("SELECT id FROM ledger WHERE source = ? AND ext_id = ?",
-                                  (e["source"], e["ext_id"])).fetchone()[0]
-                log_event(con, who, "ledger/event", {"id": rid, **{k: v for k, v in e.items() if v is not None}})
-                return self.done({"ok": True, "id": rid})
-            if self.path == "/ledger/void":
-                n = con.execute("UPDATE ledger SET voided_at = ? WHERE id = ? AND voided_at IS NULL",
-                                (now, int(f["id"]))).rowcount
-                log_event(con, who, "ledger/void", f)
-                return self.done({"ok": bool(n)})
-            if self.path == "/ledger/instrument":
-                k = f["key"].strip()
-                con.execute("INSERT OR REPLACE INTO instruments VALUES (?,?,?,?,?,?)",
-                            (k, (f.get("symbol") or "").strip() or None, (f.get("name") or "").strip() or None,
-                             f.get("note", ""), who, now))
-                log_event(con, who, "ledger/instrument", f)
-                return self.done({"ok": True})
-        return self.send(404, "finnes ikke", "text/plain")
-
     def ledger_import(self):
         """Leser inn en meglereksport. Kroppen er filinnholdet (curl
         --data-binary @fil), eller et skjema med fila. ?format=nordnet-pdf
@@ -1663,31 +1969,35 @@ class Handler(BaseHTTPRequestHandler):
                     body = part.get_payload(decode=True) or b""
                 elif name in ("format", "account", "dry_run"):
                     q.setdefault(name, part.get_content().strip())
-        fmt = q.get("format", "")
-        if fmt not in importers.IMPORTERS:
-            return self.send(400, "format er en av " + ", ".join(importers.IMPORTERS), "text/plain")
-        data = body.decode("utf-8", "replace") if fmt.endswith("-pdf") else body
         try:
-            events, warnings = importers.IMPORTERS[fmt](data, q.get("account") or None)
-        except Exception as err:  # noqa: BLE001
+            res = import_statement(q.get("format", ""), body, q.get("account") or None,
+                                   q.get("dry_run") == "1", self.actor())
+        except Invalid as err:
+            return self.send(400, str(err), "text/plain")
+        return self.done(res) if q.get("dry_run") != "1" else self.json(res)
+
+    def mcp(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            msg = json.loads(self.rfile.read(n) or b"null")
+        except ValueError:
+            return self.send(400, json.dumps({"jsonrpc": "2.0", "id": None,
+                                              "error": {"code": -32700, "message": "ugyldig JSON"}}),
+                             "application/json")
+        who = f"{self.actor()} via mcp"
+        msgs = msg if isinstance(msg, list) else [msg]
+        if not all(isinstance(m, dict) for m in msgs):
+            return self.send(400, "forventer JSON-RPC", "text/plain")
+        try:
+            out = [r for r in (mcp_handle(m, who) for m in msgs) if r is not None]
+        except Exception:  # noqa: BLE001
             traceback.print_exc()
-            return self.send(400, f"kunne ikke lese fila: {esc(err)}", "text/plain")
-        if q.get("dry_run") == "1":
-            return self.json({"events": events, "warnings": warnings})
-        who = self.actor()
-        bad = []
-        with tx() as con:
-            good = []
-            for e in events:
-                try:
-                    check_event(e)
-                    good.append(e)
-                except (ValueError, KeyError) as err:
-                    bad.append(f"{e.get('type')} {e.get('date')}: {err}")
-            new, dup = insert_events(con, good, who)
-            log_event(con, who, "ledger/import", {"format": fmt, "new": new, "duplicates": dup,
-                                                  "skipped": len(bad), "warnings": len(warnings)})
-        return self.done({"new": new, "duplicates": dup, "skipped": bad, "warnings": warnings})
+            out = [{"jsonrpc": "2.0", "id": m.get("id"), "error": {"code": -32603, "message": "intern feil"}}
+                   for m in msgs if m.get("id") is not None]
+        if not out:
+            return self.send(202, "", "text/plain")
+        body = out if isinstance(msg, list) else out[0]
+        return self.send(200, json.dumps(body, ensure_ascii=False, default=str), "application/json")
 
     def log(self, f):
         with tx() as con:
@@ -1695,47 +2005,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def actor(self):
         return self.headers.get("Tailscale-User-Login") or "tailnett"
-
-    def annotate(self, f):
-        """Det en agent eller eieren kan rette: regler, kategorier,
-        overstyringer og husstandsfakta. Ingen av dem rører bankdataene, og
-        hver endring står i hendelsesloggen (/api/events)."""
-        now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-        who = self.actor()
-        with tx() as con:
-            if self.path == "/rule":
-                re.compile(f["pattern"])  # et ugyldig uttrykk avvises før det lagres
-                if f.get("field", "any") not in ("any", "counterparty", "text"):
-                    return self.send(400, "field er any, counterparty eller text", "text/plain")
-                cur = con.execute(
-                    "INSERT INTO rules (pattern, category, priority, note, created_by, created_at, field)"
-                    " VALUES (?,?,?,?,?,?,?)",
-                    (f["pattern"], f["category"].strip(), int(f.get("priority") or 100),
-                     f.get("note", ""), who, now, f.get("field", "any")))
-                log_event(con, who, "rule", {"id": cur.lastrowid, **f})
-            elif self.path == "/rule/delete":
-                con.execute("DELETE FROM rules WHERE id = ?", (int(f["id"]),))
-                log_event(con, who, "rule/delete", f)
-            elif self.path == "/category":
-                if f["type"] not in CATEGORY_TYPES:
-                    return self.send(400, "type er " + ", ".join(CATEGORY_TYPES), "text/plain")
-                con.execute("INSERT OR REPLACE INTO categories VALUES (?,?)", (f["name"].strip(), f["type"]))
-                log_event(con, who, "category", f)
-            elif self.path == "/override":
-                if f.get("category"):
-                    con.execute("INSERT OR REPLACE INTO overrides VALUES (?,?,?,?,?,?)",
-                                (f["account"], f["id"], f["category"].strip(), f.get("note", ""), who, now))
-                else:
-                    con.execute("DELETE FROM overrides WHERE account = ? AND id = ?", (f["account"], f["id"]))
-                log_event(con, who, "override", f)
-            elif self.path == "/fact":
-                if f.get("value", "") == "":
-                    con.execute("DELETE FROM facts WHERE key = ?", (f["key"],))
-                else:
-                    con.execute("INSERT OR REPLACE INTO facts VALUES (?,?,?,?,?)",
-                                (f["key"].strip(), f["value"], f.get("note", ""), who, now))
-                log_event(con, who, "fact", f)
-        return self.redirect("/") if "text/html" in (self.headers.get("Accept") or "") else self.json({"ok": True})
 
     def callback(self, q):
         if q.get("error"):

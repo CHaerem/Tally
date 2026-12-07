@@ -344,8 +344,8 @@ class Maal(Base):
         self.assertEqual(g["progress"], 0.5)
 
 
-class Hovedbok(Base):
-    """Investeringshovedboka gjennom HTTP, slik en agent bruker den."""
+class HttpBase(Base):
+    """Tjenesten på en ekte port, slik en agent når den."""
 
     def setUp(self):
         super().setUp()
@@ -369,6 +369,10 @@ class Hovedbok(Base):
                                      headers={"Sec-Fetch-Site": "same-origin", "Accept": "application/json"})
         with urllib.request.urlopen(req) as r:
             return json.load(r)
+
+
+class Hovedbok(HttpBase):
+    """Investeringshovedboka gjennom HTTP, slik en agent bruker den."""
 
     def test_fore_importere_verdsette_og_annullere(self):
         import urllib.error
@@ -420,6 +424,66 @@ class Hovedbok(Base):
         actions = [e["action"] for e in self.call("/api/events") if e["actor"] != "auto"]
         self.assertEqual(actions, ["ledger/event", "ledger/instrument", "ledger/import", "ledger/import",
                                    "ledger/void", "ledger/event"])
+
+
+class Mcp(HttpBase):
+    """Tally som MCP-server, slik Claude Code snakker med den."""
+
+    def rpc(self, method, params=None, id_=1, headers=None):
+        import json
+        import urllib.request
+        msg = {"jsonrpc": "2.0", "method": method, "params": params or {}}
+        if id_ is not None:
+            msg["id"] = id_
+        req = urllib.request.Request(self.url + "/mcp", data=json.dumps(msg).encode(), headers={
+            "Content-Type": "application/json", "Accept": "application/json, text/event-stream",
+            **(headers or {})})
+        with urllib.request.urlopen(req) as r:
+            return r.status, (json.loads(r.read() or b"null"))
+
+    def tool(self, tool_name, **args):
+        import json
+        _, r = self.rpc("tools/call", {"name": tool_name, "arguments": args})
+        res = r["result"]
+        return res["isError"], (json.loads(res["content"][0]["text"]) if not res["isError"]
+                                else res["content"][0]["text"])
+
+    def test_handtrykk_verktoy_og_endringer(self):
+        import urllib.error
+        _, r = self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                       "clientInfo": {"name": "test", "version": "0"}})
+        self.assertEqual(r["result"]["protocolVersion"], "2025-06-18")
+        self.assertIn("Ingen personlige investeringsråd", r["result"]["instructions"])
+        status, body = self.rpc("notifications/initialized", id_=None)
+        self.assertEqual((status, body), (202, None))
+        _, r = self.rpc("tools/list")
+        tools = {t["name"]: t for t in r["result"]["tools"]}
+        self.assertIn("portfolio", tools)
+        self.assertTrue(tools["portfolio"]["annotations"]["readOnlyHint"])
+        self.assertFalse(tools["add_ledger_event"]["annotations"]["readOnlyHint"])
+        err, out = self.tool("add_ledger_event", date="2025-01-02", account="Megler ASK", type="BUY",
+                             isin="NO0000000001", symbol="AAA.OL", units=10, amount=-1000)
+        self.assertFalse(err)
+        err, out = self.tool("add_ledger_event", date="2025-01-02", account="Megler ASK", type="SELL")
+        self.assertTrue(err)
+        self.bs.fetch_price = lambda sym: (150.0, "2026-12-01", "NOK")
+        self.bs.value_all()
+        err, p = self.tool("portfolio")
+        self.assertEqual(p["total"]["value"], 1500)
+        err, _ = self.tool("set_goal", name="Investert", target=1000000, match="verdipapirer")
+        err, g = self.tool("goals")
+        self.assertEqual(g[0]["current"], 1500)
+        err, out = self.tool("import_statement", format="nordnet-csv", dry_run=True,
+                             content="Id;Bokføringsdag;Transaksjonstype;Beløp\n1;2025-02-01;INNSKUDD;500\n")
+        self.assertEqual(len(out["events"]), 1)
+        err, ch = self.tool("changes")
+        self.assertTrue(all(c["actor"].endswith("via mcp") for c in ch if c["actor"] != "auto"))
+        _, r = self.rpc("nope/nope")
+        self.assertEqual(r["error"]["code"], -32601)
+        # En side på nettet kan ikke bruke eierens nettleser mot MCP-en.
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.rpc("tools/list", headers={"Origin": "https://ond.example"})
+        self.assertEqual(cm.exception.code, 403)
 
 
 if __name__ == "__main__":

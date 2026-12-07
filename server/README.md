@@ -58,6 +58,21 @@ lagret. Det er Tallys opprinnelige idé, nå på serveren.
   (`/api/positions`) slettes, ellers telles verdien to ganger. Tjenesten
   varsler om det.
 
+## MCP: Tally som verktøy for Claude
+
+`POST /mcp` er en MCP-server (Streamable HTTP, uten tilstand, prøvd mot
+den offisielle Python-klienten). Den gir de samme lesingene og endringene
+som JSON-API-et som verktøy, med reglene under som `instructions`, så en
+agent slipper curl. Lesingene er merket `readOnlyHint`. Endringene går
+gjennom samme `change()` som skjemaene og logges som «… via mcp».
+
+```bash
+claude mcp add --transport http tally https://finance.<tailnet>.ts.net/mcp
+```
+
+Tailnettet er porten, som for resten av tjenesten. En nettside kan ikke
+bruke eierens nettleser mot den (Origin sjekkes).
+
 ## For AI-agenter
 
 Tjenesten er bygget for at en agent skal hjelpe til (eieren, 7. des. 2026).
