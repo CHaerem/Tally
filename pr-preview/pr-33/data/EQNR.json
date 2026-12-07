@@ -3,34 +3,14 @@
   "name": "EQUINOR",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 394.5,
-  "previousClose": 379.9,
-  "dayHigh": 399.4,
-  "dayLow": 390.5,
-  "volume": 2500445,
+  "currentPrice": 390.7,
+  "previousClose": 149.5,
+  "dayHigh": 395,
+  "dayLow": 390.1,
+  "volume": 2420965,
   "fiftyTwoWeekHigh": 454.6,
   "fiftyTwoWeekLow": 227,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 144.3
-    },
-    {
-      "date": "2016-11-29",
-      "close": 139.7
-    },
-    {
-      "date": "2016-11-30",
-      "close": 145.9
-    },
-    {
-      "date": "2016-12-01",
-      "close": 151.8
-    },
-    {
-      "date": "2016-12-02",
-      "close": 149.5
-    },
     {
       "date": "2016-12-05",
       "close": 149
@@ -10074,6 +10054,10 @@
     {
       "date": "2026-12-03",
       "close": 394.5
+    },
+    {
+      "date": "2026-12-04",
+      "close": 390.7
     }
   ],
   "dividends": [
@@ -10155,11 +10139,11 @@
     },
     {
       "date": "2021-11-11",
-      "amount": 1.77
+      "amount": 1.78
     },
     {
       "date": "2022-02-11",
-      "amount": 1.77
+      "amount": 1.78
     },
     {
       "date": "2022-05-12",
@@ -10175,15 +10159,15 @@
     },
     {
       "date": "2023-01-09",
-      "amount": 8.83
+      "amount": 8.92
     },
     {
       "date": "2023-05-11",
-      "amount": 8.83
+      "amount": 8.92
     },
     {
       "date": "2023-08-14",
-      "amount": 8.83
+      "amount": 8.92
     },
     {
       "date": "2023-11-14",
@@ -10238,17 +10222,17 @@
       "amount": 3.74
     }
   ],
-  "lastUpdated": "2026-12-03T17:43:25.126Z",
+  "lastUpdated": "2026-12-06T08:23:11.643Z",
   "fundamentals": {
-    "trailingPE": 8.440308,
-    "forwardPE": 8.365046,
-    "marketCap": 932518952960,
-    "dividendYield": 0.0381,
-    "dividendRate": 15.33,
+    "trailingPE": 8.359007,
+    "forwardPE": 8.220615,
+    "marketCap": 923536523264,
+    "dividendYield": 0.0394,
+    "dividendRate": 15.41,
     "payoutRatio": 0.3099,
-    "beta": -0.658,
-    "priceToBook": 2.2262278,
-    "enterpriseToEbitda": 19.98,
+    "beta": -0.597,
+    "priceToBook": 2.204784,
+    "enterpriseToEbitda": 19.412,
     "profitMargins": 0.09789,
     "returnOnEquity": 0.27569,
     "revenueGrowth": 0.266,

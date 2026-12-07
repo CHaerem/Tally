@@ -3,8 +3,8 @@
   "name": "0P0001OPC2.IR",
   "currency": "NOK",
   "exchange": "ISE",
-  "currentPrice": 1931.36,
-  "previousClose": 1902.282,
+  "currentPrice": 1942.56,
+  "previousClose": 1000,
   "dayHigh": null,
   "dayLow": null,
   "volume": null,
@@ -3894,12 +3894,20 @@
     {
       "date": "2026-12-01",
       "close": 1931.36
+    },
+    {
+      "date": "2026-12-02",
+      "close": 1934.28
+    },
+    {
+      "date": "2026-12-03",
+      "close": 1942.56
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-03T17:46:16.765Z",
+  "lastUpdated": "2026-12-06T08:26:13.100Z",
   "fundamentals": {
-    "trailingPE": 24.577734,
+    "trailingPE": 24.72026,
     "forwardPE": null,
     "marketCap": null,
     "dividendYield": null,

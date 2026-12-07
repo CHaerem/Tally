@@ -3,11 +3,11 @@
   "name": "CMB.TECH NV",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 181.6,
-  "previousClose": 173.6,
-  "dayHigh": 184.4,
-  "dayLow": 180.6,
-  "volume": 346278,
+  "currentPrice": 184.4,
+  "previousClose": 85.8,
+  "dayHigh": 185.8,
+  "dayLow": 180.4,
+  "volume": 344935,
   "fiftyTwoWeekHigh": 204,
   "fiftyTwoWeekLow": 95,
   "prices": [
@@ -1314,41 +1314,45 @@
     {
       "date": "2026-12-03",
       "close": 181.6
+    },
+    {
+      "date": "2026-12-04",
+      "close": 184.4
     }
   ],
   "dividends": [
     {
       "date": "2025-10-01",
-      "amount": 0.49
+      "amount": 0.5
     },
     {
       "date": "2026-01-06",
-      "amount": 0.49
+      "amount": 0.5
     },
     {
       "date": "2026-04-14",
-      "amount": 1.57
+      "amount": 1.59
     },
     {
       "date": "2026-06-02",
-      "amount": 6.28
+      "amount": 6.34
     },
     {
       "date": "2026-10-15",
-      "amount": 6.28
+      "amount": 6.34
     }
   ],
-  "lastUpdated": "2026-12-03T17:44:46.955Z",
+  "lastUpdated": "2026-12-06T08:24:38.101Z",
   "fundamentals": {
-    "trailingPE": 4.4795265,
+    "trailingPE": 4.5485935,
     "forwardPE": null,
-    "marketCap": 52694831104,
-    "dividendYield": 0.0777,
+    "marketCap": 53507301376,
+    "dividendYield": 0.0761,
     "dividendRate": 14.03,
     "payoutRatio": 0.35650003,
-    "beta": 0.144,
-    "priceToBook": 1.6096439,
-    "enterpriseToEbitda": 40.423,
+    "beta": 0.145,
+    "priceToBook": 1.6344621,
+    "enterpriseToEbitda": 41.201,
     "profitMargins": 0.45734,
     "returnOnEquity": 0.3959,
     "revenueGrowth": 0.768,

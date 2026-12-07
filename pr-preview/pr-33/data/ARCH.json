@@ -3,34 +3,14 @@
   "name": "ARCHER",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 17.6,
-  "previousClose": 17.72,
-  "dayHigh": 17.98,
-  "dayLow": 17.48,
-  "volume": 566246,
+  "currentPrice": 17.4,
+  "previousClose": 63.967,
+  "dayHigh": 17.66,
+  "dayLow": 17.36,
+  "volume": 124252,
   "fiftyTwoWeekHigh": 30.25,
   "fiftyTwoWeekLow": 16.36,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 54.86
-    },
-    {
-      "date": "2016-11-29",
-      "close": 53.93
-    },
-    {
-      "date": "2016-11-30",
-      "close": 59.88
-    },
-    {
-      "date": "2016-12-01",
-      "close": 66.2
-    },
-    {
-      "date": "2016-12-02",
-      "close": 63.97
-    },
     {
       "date": "2016-12-05",
       "close": 65.08
@@ -10074,6 +10054,10 @@
     {
       "date": "2026-12-03",
       "close": 17.6
+    },
+    {
+      "date": "2026-12-04",
+      "close": 17.4
     }
   ],
   "dividends": [
@@ -10102,17 +10086,17 @@
       "amount": 0.62
     }
   ],
-  "lastUpdated": "2026-12-03T17:43:51.717Z",
+  "lastUpdated": "2026-12-06T08:23:40.056Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 4.0309534,
-    "marketCap": 1753074560,
+    "forwardPE": 3.985147,
+    "marketCap": 1733153152,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.395,
-    "priceToBook": 1.0718932,
-    "enterpriseToEbitda": 13.318,
+    "beta": 0.402,
+    "priceToBook": 1.0597125,
+    "enterpriseToEbitda": 13.117,
     "profitMargins": -0.02398,
     "returnOnEquity": -0.1137,
     "revenueGrowth": -0.123,

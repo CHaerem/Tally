@@ -3,11 +3,11 @@
   "name": "ROMERIKE SPAREBANK",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 156,
-  "previousClose": 155,
-  "dayHigh": 156,
-  "dayLow": 156,
-  "volume": 40,
+  "currentPrice": 155,
+  "previousClose": 98.67,
+  "dayHigh": 155,
+  "dayLow": 155,
+  "volume": 20,
   "fiftyTwoWeekHigh": 170.72,
   "fiftyTwoWeekLow": 139.02,
   "prices": [
@@ -9018,6 +9018,14 @@
     {
       "date": "2026-12-02",
       "close": 156
+    },
+    {
+      "date": "2026-12-03",
+      "close": 156
+    },
+    {
+      "date": "2026-12-04",
+      "close": 155
     }
   ],
   "dividends": [
@@ -9058,16 +9066,16 @@
       "amount": 10.5
     }
   ],
-  "lastUpdated": "2026-12-03T17:45:46.458Z",
+  "lastUpdated": "2026-12-06T08:25:41.278Z",
   "fundamentals": {
-    "trailingPE": 2.3522315,
-    "forwardPE": 11.926605,
-    "marketCap": 1238957312,
-    "dividendYield": 0.0673,
+    "trailingPE": 2.3371532,
+    "forwardPE": 11.850153,
+    "marketCap": 1231015296,
+    "dividendYield": 0.0677,
     "dividendRate": 10.5,
     "payoutRatio": 0.1583,
-    "beta": 0.083,
-    "priceToBook": 0.18313341,
+    "beta": 0.07,
+    "priceToBook": 0.18195948,
     "enterpriseToEbitda": null,
     "profitMargins": 0.40574002,
     "returnOnEquity": null,

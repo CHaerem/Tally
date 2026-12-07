@@ -4,10 +4,10 @@
   "currency": "NOK",
   "exchange": "OSL",
   "currentPrice": 111,
-  "previousClose": 110,
+  "previousClose": 102.609,
   "dayHigh": 111,
   "dayLow": 111,
-  "volume": 1,
+  "volume": 3,
   "fiftyTwoWeekHigh": 122.12,
   "fiftyTwoWeekLow": 101.12,
   "prices": [
@@ -6666,6 +6666,10 @@
     {
       "date": "2026-12-03",
       "close": 111
+    },
+    {
+      "date": "2026-12-04",
+      "close": 111
     }
   ],
   "dividends": [
@@ -6694,15 +6698,15 @@
       "amount": 4.9
     }
   ],
-  "lastUpdated": "2026-12-03T17:45:56.013Z",
+  "lastUpdated": "2026-12-06T08:25:51.353Z",
   "fundamentals": {
     "trailingPE": 21.470018,
     "forwardPE": 11.455109,
-    "marketCap": 604952320,
+    "marketCap": 603608704,
     "dividendYield": 0.044099998,
     "dividendRate": 4.9,
     "payoutRatio": 1.0381,
-    "beta": -0.13,
+    "beta": -0.135,
     "priceToBook": 0.2931885,
     "enterpriseToEbitda": null,
     "profitMargins": 0.25365,

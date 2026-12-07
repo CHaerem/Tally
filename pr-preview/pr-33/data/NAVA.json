@@ -3,34 +3,14 @@
   "name": "NAVAMEDIC",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 10.65,
-  "previousClose": 10.7,
-  "dayHigh": 10.7,
+  "currentPrice": 10.75,
+  "previousClose": 10.173,
+  "dayHigh": 10.75,
   "dayLow": 10.5,
-  "volume": 15358,
+  "volume": 14273,
   "fiftyTwoWeekHigh": 26.5,
   "fiftyTwoWeekLow": 9.82,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 9.98
-    },
-    {
-      "date": "2016-11-29",
-      "close": 9.87
-    },
-    {
-      "date": "2016-11-30",
-      "close": 9.98
-    },
-    {
-      "date": "2016-12-01",
-      "close": 9.75
-    },
-    {
-      "date": "2016-12-02",
-      "close": 10.17
-    },
     {
       "date": "2016-12-05",
       "close": 10.06
@@ -10074,20 +10054,24 @@
     {
       "date": "2026-12-03",
       "close": 10.65
+    },
+    {
+      "date": "2026-12-04",
+      "close": 10.75
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-03T17:45:30.711Z",
+  "lastUpdated": "2026-12-06T08:25:24.393Z",
   "fundamentals": {
     "trailingPE": null,
-    "forwardPE": 24.389126,
-    "marketCap": 255401664,
+    "forwardPE": 24.618132,
+    "marketCap": 257799808,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.254,
-    "priceToBook": 0.8865396,
-    "enterpriseToEbitda": 8.914,
+    "beta": 0.27,
+    "priceToBook": 0.8948639,
+    "enterpriseToEbitda": 9.025,
     "profitMargins": -0.04487,
     "returnOnEquity": -0.10022,
     "revenueGrowth": -0.132,

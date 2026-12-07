@@ -3,34 +3,14 @@
   "name": "AKER BP",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 321.3,
-  "previousClose": 310.5,
-  "dayHigh": 323.7,
-  "dayLow": 320.7,
-  "volume": 813219,
+  "currentPrice": 316.6,
+  "previousClose": 141.3,
+  "dayHigh": 320.6,
+  "dayLow": 316.6,
+  "volume": 863391,
   "fiftyTwoWeekHigh": 394.8,
   "fiftyTwoWeekLow": 240.6,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 131.1
-    },
-    {
-      "date": "2016-11-29",
-      "close": 131
-    },
-    {
-      "date": "2016-11-30",
-      "close": 138.4
-    },
-    {
-      "date": "2016-12-01",
-      "close": 142.2
-    },
-    {
-      "date": "2016-12-02",
-      "close": 141.3
-    },
     {
       "date": "2016-12-05",
       "close": 143.2
@@ -10074,28 +10054,28 @@
     {
       "date": "2026-12-03",
       "close": 321.3
+    },
+    {
+      "date": "2026-12-04",
+      "close": 316.6
     }
   ],
   "dividends": [
     {
-      "date": "2016-11-29",
-      "amount": 1.81
-    },
-    {
       "date": "2017-02-09",
-      "amount": 1.81
+      "amount": 1.83
     },
     {
       "date": "2017-05-10",
-      "amount": 1.81
+      "amount": 1.83
     },
     {
       "date": "2017-08-01",
-      "amount": 1.81
+      "amount": 1.83
     },
     {
       "date": "2017-11-01",
-      "amount": 1.81
+      "amount": 1.83
     },
     {
       "date": "2018-02-06",
@@ -10242,17 +10222,17 @@
       "amount": 6.15
     }
   ],
-  "lastUpdated": "2026-12-03T17:43:28.669Z",
+  "lastUpdated": "2026-12-06T08:23:15.669Z",
   "fundamentals": {
-    "trailingPE": 9.858852,
-    "forwardPE": 10.280409,
-    "marketCap": 203032150016,
-    "dividendYield": 0.0758,
+    "trailingPE": 9.714637,
+    "forwardPE": 10.130028,
+    "marketCap": 200062189568,
+    "dividendYield": 0.0777,
     "dividendRate": 24.59,
     "payoutRatio": 0.77019995,
-    "beta": -0.063,
-    "priceToBook": 1.7747802,
-    "enterpriseToEbitda": 18.689,
+    "beta": 0.008,
+    "priceToBook": 1.7488186,
+    "enterpriseToEbitda": 18.265,
     "profitMargins": 0.16091,
     "returnOnEquity": 0.17711,
     "revenueGrowth": 0.494,

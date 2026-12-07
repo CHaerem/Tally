@@ -3,34 +3,14 @@
   "name": "SPAREBANKEN ØST",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 70,
-  "previousClose": 71.6,
-  "dayHigh": 71.49,
-  "dayLow": 69.7,
-  "volume": 13053,
+  "currentPrice": 70.49,
+  "previousClose": 50.5,
+  "dayHigh": 71,
+  "dayLow": 69.71,
+  "volume": 11510,
   "fiftyTwoWeekHigh": 86.94,
   "fiftyTwoWeekLow": 69.11,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 50.25
-    },
-    {
-      "date": "2016-11-29",
-      "close": 51
-    },
-    {
-      "date": "2016-11-30",
-      "close": 50
-    },
-    {
-      "date": "2016-12-01",
-      "close": 50
-    },
-    {
-      "date": "2016-12-02",
-      "close": 50.5
-    },
     {
       "date": "2016-12-05",
       "close": 50.5
@@ -10070,6 +10050,10 @@
     {
       "date": "2026-12-03",
       "close": 70
+    },
+    {
+      "date": "2026-12-04",
+      "close": 70.49
     }
   ],
   "dividends": [
@@ -10114,16 +10098,16 @@
       "amount": 6.9
     }
   ],
-  "lastUpdated": "2026-12-03T17:45:53.410Z",
+  "lastUpdated": "2026-12-06T08:25:48.701Z",
   "fundamentals": {
-    "trailingPE": 14.141415,
-    "forwardPE": 12.552294,
-    "marketCap": 1451182848,
-    "dividendYield": 0.097200006,
+    "trailingPE": 14.240404,
+    "forwardPE": 12.640159,
+    "marketCap": 1461341056,
+    "dividendYield": 0.0979,
     "dividendRate": 6.9,
     "payoutRatio": 1.3911,
-    "beta": 0.271,
-    "priceToBook": 0.32538465,
+    "beta": 0.272,
+    "priceToBook": 0.32766232,
     "enterpriseToEbitda": null,
     "profitMargins": 0.44608003,
     "returnOnEquity": 0.079239994,

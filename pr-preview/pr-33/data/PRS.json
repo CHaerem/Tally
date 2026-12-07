@@ -3,34 +3,14 @@
   "name": "PROSAFE",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 4.09,
-  "previousClose": 3.84,
-  "dayHigh": 4.23,
-  "dayLow": 4.055,
-  "volume": 750958,
+  "currentPrice": 4,
+  "previousClose": 28405.56,
+  "dayHigh": 4.08,
+  "dayLow": 3.93,
+  "volume": 1277168,
   "fiftyTwoWeekHigh": 6.4,
   "fiftyTwoWeekLow": 2.98,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 23967.19
-    },
-    {
-      "date": "2016-11-29",
-      "close": 24854.87
-    },
-    {
-      "date": "2016-11-30",
-      "close": 25742.54
-    },
-    {
-      "date": "2016-12-01",
-      "close": 27517.89
-    },
-    {
-      "date": "2016-12-02",
-      "close": 28405.56
-    },
     {
       "date": "2016-12-05",
       "close": 31068.58
@@ -10074,20 +10054,24 @@
     {
       "date": "2026-12-03",
       "close": 4.09
+    },
+    {
+      "date": "2026-12-04",
+      "close": 4
     }
   ],
   "dividends": [],
-  "lastUpdated": "2026-12-03T17:44:58.880Z",
+  "lastUpdated": "2026-12-06T08:24:51.298Z",
   "fundamentals": {
-    "trailingPE": 0.65967745,
-    "forwardPE": 13.390392,
-    "marketCap": 1443122048,
+    "trailingPE": 0.64516133,
+    "forwardPE": 13.095737,
+    "marketCap": 1411366272,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.533,
-    "priceToBook": 1.3645647,
-    "enterpriseToEbitda": 32.437,
+    "beta": 0.57,
+    "priceToBook": 1.3345375,
+    "enterpriseToEbitda": 31.688,
     "profitMargins": -0.0623,
     "returnOnEquity": -0.10458,
     "revenueGrowth": -0.007,

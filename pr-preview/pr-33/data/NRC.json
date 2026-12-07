@@ -3,34 +3,14 @@
   "name": "NRC GROUP",
   "currency": "NOK",
   "exchange": "OSL",
-  "currentPrice": 8.72,
-  "previousClose": 8.62,
-  "dayHigh": 8.96,
-  "dayLow": 8.47,
-  "volume": 794833,
+  "currentPrice": 9.22,
+  "previousClose": 65.5,
+  "dayHigh": 9.34,
+  "dayLow": 8.65,
+  "volume": 654054,
   "fiftyTwoWeekHigh": 11.7,
   "fiftyTwoWeekLow": 7.15,
   "prices": [
-    {
-      "date": "2016-11-28",
-      "close": 68.5
-    },
-    {
-      "date": "2016-11-29",
-      "close": 66.75
-    },
-    {
-      "date": "2016-11-30",
-      "close": 67.5
-    },
-    {
-      "date": "2016-12-01",
-      "close": 67.5
-    },
-    {
-      "date": "2016-12-02",
-      "close": 65.5
-    },
     {
       "date": "2016-12-05",
       "close": 68
@@ -10074,6 +10054,10 @@
     {
       "date": "2026-12-03",
       "close": 8.72
+    },
+    {
+      "date": "2026-12-04",
+      "close": 9.22
     }
   ],
   "dividends": [
@@ -10086,16 +10070,16 @@
       "amount": 1.53
     }
   ],
-  "lastUpdated": "2026-12-03T17:44:14.627Z",
+  "lastUpdated": "2026-12-06T08:24:04.498Z",
   "fundamentals": {
-    "trailingPE": 37.913044,
-    "forwardPE": 11.275328,
-    "marketCap": 1505048064,
+    "trailingPE": 40.086956,
+    "forwardPE": 11.921848,
+    "marketCap": 1594599680,
     "dividendYield": null,
     "dividendRate": null,
     "payoutRatio": null,
-    "beta": 0.044,
-    "priceToBook": 0.88807416,
+    "beta": 0.08,
+    "priceToBook": 0.93899584,
     "enterpriseToEbitda": null,
     "profitMargins": 0.00657,
     "returnOnEquity": 0.024349999,
