@@ -1520,8 +1520,9 @@ MCP_TOOLS = [
       "name": (S, "navn"), "note": (S, "merknad")}, ("key",), _change("ledger/instrument", ("key", "symbol", "name", "note")), False),
     ("import_statement", "Les inn en meglereksport. Bruk dry_run først og les advarslene. "
      "nordnet-pdf tar teksten fra `pdftotext -layout`; nordnet-csv tar CSV-teksten; "
-     "tally-json tar sikkerhetskopien fra den gamle Tally-appen (kontoene følger med).",
-     {"format": (S, "nordnet-pdf, nordnet-csv eller tally-json"), "content": (S, "filinnholdet som tekst"),
+     "tally-json tar sikkerhetskopien fra den gamle Tally-appen (kontoene følger med); "
+     "vps-xlsx tar VPS-eksporten som base64.",
+     {"format": (S, "nordnet-pdf, nordnet-csv, tally-json eller vps-xlsx"), "content": (S, "filinnholdet som tekst"),
       "account": (S, "kontonavnet, f.eks. «Nordnet ASK»"), "dry_run": (B, "bare vis, ikke lagre")},
      ("format", "content"),
      lambda a, who: import_statement(a["format"], a["content"], a.get("account"), bool(a.get("dry_run")), who),
@@ -1813,7 +1814,7 @@ def ledger_section():
         "Beløp (kjøp negativt) <input name=amount size=10 inputmode=decimal> "
         "<button>Før</button></p></form>"
         "<form method=post action=/ledger/import enctype=multipart/form-data><p>Importer "
-        "<select name=format><option>nordnet-csv</option><option>nordnet-pdf</option><option>tally-json</option></select> "
+        "<select name=format><option>nordnet-csv</option><option>nordnet-pdf</option><option>tally-json</option><option>vps-xlsx</option></select> "
         "<input type=file name=file required> <label><input type=checkbox name=dry_run value=1 checked> "
         "bare vis</label> <button>Les inn</button></p></form>"
         "<form method=post action=/ledger/instrument><p>Yahoo-symbol for et papir: ISIN <input name=key required size=12> "

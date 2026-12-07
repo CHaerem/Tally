@@ -6,6 +6,7 @@ Lokalt: `python3 server/test_ledger.py`.
 import datetime as dt
 import os
 import sys
+import io
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -248,6 +249,48 @@ class Nordnet(unittest.TestCase):
         self.assertEqual(by["e1"]["account"], "Min ASK")
         p = ledger.portfolio(events, {}, D)
         self.assertEqual(p["realized"][0]["gain"], 571 - 514.5)
+
+    def test_vps_xlsx(self):
+        import base64, zipfile
+        rows = [["Account", "ISIN", "Trade date", "Volume", "Fees", "Amount", "Price",
+                 "Currency code", "Security", "VPS serial number"],
+                ["X", "NO0000000001", 45658.0, 10.0, 25.0, -1000.0, 100.0, "NOK", "Aksje A", 111.0],
+                ["X", "NO0000000001", "01.02.2025", -4.0, 25.0, 480.0, 120.0, "NOK", "Aksje A", 112.0],
+                ["X", "NO0000000002", 45700.0, 3.0, 0.0, 0.0, 0.0, "NOK", "Fond B", 113.0]]
+        strings, idx = [], {}
+
+        def cell(r, c, v):
+            ref = chr(65 + c) + str(r)
+            if isinstance(v, float):
+                return f'<c r="{ref}"><v>{v}</v></c>'
+            if v not in idx:
+                idx[v] = len(strings)
+                strings.append(v)
+            return f'<c r="{ref}" t="s"><v>{idx[v]}</v></c>'
+        sheet = "".join(f'<row r="{r}">' + "".join(cell(r, c, v) for c, v in enumerate(row)) + "</row>"
+                        for r, row in enumerate(rows, start=1))
+        m = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("xl/workbook.xml", f'<workbook {m} xmlns:r="http://schemas.openxmlformats.org/'
+                       'officeDocument/2006/relationships"><sheets><sheet name="Transactions" '
+                       'sheetId="1" r:id="rId1"/></sheets></workbook>')
+            z.writestr("xl/_rels/workbook.xml.rels", '<Relationships xmlns="http://schemas.openxml'
+                       'formats.org/package/2006/relationships"><Relationship Id="rId1" '
+                       'Target="worksheets/sheet1.xml"/></Relationships>')
+            z.writestr("xl/sharedStrings.xml", f"<sst {m}>" + "".join(
+                f"<si><t>{t}</t></si>" for t in strings) + "</sst>")
+            z.writestr("xl/worksheets/sheet1.xml", f"<worksheet {m}><sheetData>{sheet}</sheetData></worksheet>")
+        for data in (buf.getvalue(), base64.b64encode(buf.getvalue()).decode()):
+            events, warnings = importers.vps_xlsx(data, "VPS-konto")
+            self.assertEqual([e["type"] for e in events], ["BUY", "SELL", "TRANSFER_IN"])
+            self.assertEqual(events[0]["date"], "2025-01-01")
+            self.assertEqual(events[0]["amount"], -1025)
+            self.assertEqual(events[1]["date"], "2025-02-01")
+            self.assertEqual(events[1]["amount"], 455)
+            self.assertEqual(events[0]["ext_id"], "111")
+            p = ledger.portfolio(events, {}, D)
+            self.assertEqual(p["realized"][0]["gain"], 455 - 410)
 
     def test_tall(self):
         self.assertEqual(importers.no_number("12 345,67"), 12345.67)

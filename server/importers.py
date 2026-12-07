@@ -9,6 +9,8 @@ personnummer i eksporten blir aldri med.
                 transaksjonseksport (PDF med én seksjon per sluttseddel
                 eller kontanthendelse). Python har ingen PDF-leser i
                 standardbiblioteket, så teksten lages der fila er.
+  vps_xlsx      transaksjonseksporten fra VPS Investortjenester (XLSX, lest
+                med zipfile, ingen avhengigheter). Ikke prøvd mot eierens fil.
   tally_json    sikkerhetskopien fra den gamle Tally-PWA-en (LedgerState v2).
   nordnet_csv   Nordnets CSV-eksport av transaksjoner og notaer (UTF-16,
                 tabulator). Formatet er Nordnets kjente, men IKKE prøvd mot
@@ -316,4 +318,103 @@ def tally_json(data, account=None):
     return events, warnings
 
 
-IMPORTERS = {"nordnet-pdf": nordnet_pdf, "nordnet-csv": nordnet_csv, "tally-json": tally_json}
+# --- VPS Investortjenester, transaksjonseksporten (XLSX) ------------------
+
+def xlsx_rows(data, prefer="transaction"):
+    """Første ark (eller arket som heter noe med «transaction») som lister av
+    dict per rad, med første rad som overskrifter. Bare standardbiblioteket:
+    en XLSX er en zip med XML, og vi trenger bare verdiene."""
+    import base64
+    import zipfile
+    import xml.etree.ElementTree as ET
+    if isinstance(data, str):  # over MCP kommer binærfiler som base64
+        data = base64.b64decode(data)
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+          "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+          "p": "http://schemas.openxmlformats.org/package/2006/relationships"}
+    z = zipfile.ZipFile(io.BytesIO(data))
+    shared = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", ns):
+            shared.append("".join(t.text or "" for t in si.iter(f"{{{ns['m']}}}t")))
+    wb = ET.fromstring(z.read("xl/workbook.xml"))
+    rels = {r.get("Id"): r.get("Target") for r in
+            ET.fromstring(z.read("xl/_rels/workbook.xml.rels")).findall("p:Relationship", ns)}
+    sheets = [(s.get("name"), rels[s.get(f"{{{ns['r']}}}id")]) for s in wb.find("m:sheets", ns)]
+    name, target = next((s for s in sheets if prefer in s[0].lower()), sheets[0])
+    target = target.lstrip("/")
+    path = target if target.startswith("xl/") else "xl/" + target
+    grid = []
+    for row in ET.fromstring(z.read(path)).iter(f"{{{ns['m']}}}row"):
+        cells = {}
+        for c in row.findall("m:c", ns):
+            col = re.match(r"[A-Z]+", c.get("r")).group(0)
+            idx = 0
+            for ch in col:
+                idx = idx * 26 + ord(ch) - 64
+            v, t = c.find("m:v", ns), c.get("t")
+            if t == "s" and v is not None:
+                val = shared[int(v.text)]
+            elif t == "inlineStr":
+                val = "".join(x.text or "" for x in c.iter(f"{{{ns['m']}}}t"))
+            elif v is None:
+                val = None
+            elif t in ("str", "e"):
+                val = v.text
+            elif t == "b":
+                val = v.text == "1"
+            else:
+                val = float(v.text)
+            cells[idx - 1] = val
+        if cells:
+            grid.append([cells.get(i) for i in range(max(cells) + 1)])
+    if not grid:
+        return []
+    head = [str(h).strip() if h is not None else "" for h in grid[0]]
+    return [{h: (r[i] if i < len(r) else None) for i, h in enumerate(head) if h} for r in grid[1:]]
+
+
+def _excel_date(v):
+    import datetime
+    if isinstance(v, float):
+        return (datetime.date(1899, 12, 30) + datetime.timedelta(days=int(v))).isoformat()
+    return no_date(str(v or "").strip())
+
+
+def vps_xlsx(data, account=None):
+    """Transaksjonene fra VPS Investortjenester (samme kolonner som den gamle
+    PWA-en leste: ISIN, Trade date, Volume, Price, Amount, Fees, Security,
+    Transfer type, VPS serial number). Fortegnet på Volume avgjør kjøp eller
+    salg. En rad uten pris og beløp er en flytting av papirer, ikke en handel,
+    og flyttes uten kostpris (hovedboka advarer), slik at beholdningen stemmer.
+    Formatet er IKKE prøvd mot eierens egen fil ennå."""
+    events, warnings = [], []
+    for n, row in enumerate(xlsx_rows(data), start=2):
+        isin = str(row.get("ISIN") or "").strip()
+        volume = float(row.get("Volume") or 0)
+        date = _excel_date(row.get("Trade date") or row.get("Settled date"))
+        if not isin or not volume or not date:
+            continue
+        price = abs(float(row.get("Price") or 0))
+        amount = abs(float(row.get("Amount") or 0))
+        fee = abs(float(row.get("Fees") or 0))
+        units = abs(volume)
+        serial = str(row.get("VPS serial number") or "").strip().removesuffix(".0")
+        ev = {"date": date, "account": account or "VPS", "isin": isin,
+              "name": str(row.get("Security") or "").strip() or None, "units": units,
+              "currency": str(row.get("Currency code") or "NOK").strip() or "NOK",
+              "source": "vps", "ext_id": serial or hashlib.sha1(
+                  f"{n}|{isin}|{date}|{volume}|{amount}".encode()).hexdigest()[:16]}
+        if not price and not amount:
+            ev.update(type="TRANSFER_IN" if volume > 0 else "TRANSFER_OUT", amount=0)
+        else:
+            price = price or amount / units
+            gross = amount or units * price
+            ev.update(type="BUY" if volume > 0 else "SELL", price=price, fee=fee or None,
+                      amount=-(gross + fee) if volume > 0 else gross - fee)
+        events.append(ev)
+    return events, warnings
+
+
+IMPORTERS = {"nordnet-pdf": nordnet_pdf, "nordnet-csv": nordnet_csv, "tally-json": tally_json,
+             "vps-xlsx": vps_xlsx}
