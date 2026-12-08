@@ -141,6 +141,7 @@ PORT = int(os.environ.get("PORT", "8080"))
 COUNTRY = os.environ.get("COUNTRY", "NO")
 FETCH_HOUR = int(os.environ.get("FETCH_HOUR", "6"))
 TZ = ZoneInfo(os.environ.get("TZ", "Europe/Oslo"))
+AUTO_VALUE = True  # verdsett i bakgrunnen etter import (av i testene)
 # Første henting går så langt tilbake banken vil gi; deretter overlapper
 # hver henting de siste dagene, fordi reserverte transaksjoner bokføres
 # senere og kan endre seg.
@@ -1015,13 +1016,19 @@ def backfill_history(con, errors):
 def portfolio_now(con):
     today = dt.datetime.now(TZ).date()
     p = ledger.portfolio(load_ledger(con), price_map(con), today)
-    # Samme konto verdsatt to steder ville telt dobbelt i formuen.
-    accounts = {a["account"] for a in p["accounts"]}
-    for r in con.execute("SELECT source, kind FROM positions"):
-        if r["source"] in accounts:
+    # Samme papir verdsatt to steder ville telt dobbelt i formuen. Kontoene
+    # heter ulikt i positions og hovedboka («Nordnet» mot «Nordnet ASK»), så
+    # sammenligningen går på symbol og papirnavn, ikke på kontonavn.
+    held = [h for h in p["holdings"] if h.get("units")]
+    symbols = {(h.get("symbol") or "").upper() for h in held} - {""}
+    names = [(h.get("name") or "").casefold() for h in held if h.get("name")]
+    for r in con.execute("SELECT source, kind, symbol FROM positions"):
+        kind = (r["kind"] or "").casefold()
+        if (r["symbol"] or "").upper() in symbols or any(n and n in kind for n in names):
             p["warnings"].append({"level": "advarsel", "events": [],
                                   "message": f"«{r['source']} {r['kind']}» verdsettes også som andeler "
-                                             "(positions); slett den når hovedboka dekker kontoen"})
+                                             "(positions) og telles dobbelt i formuen; slett den "
+                                             "når hovedboka dekker papiret"})
     return p
 
 
@@ -1348,6 +1355,9 @@ def import_statement(fmt, data, account, dry_run, who):
         new, dup = insert_events(con, good, who)
         log_event(con, who, "ledger/import", {"format": fmt, "new": new, "duplicates": dup,
                                               "skipped": len(bad), "warnings": len(warnings)})
+    if new and AUTO_VALUE:
+        # Nye papirer trenger symbol og kurs nå, ikke ved neste morgenrunde.
+        threading.Thread(target=value_all, daemon=True).start()
     return {"new": new, "duplicates": dup, "skipped": bad, "warnings": warnings}
 
 

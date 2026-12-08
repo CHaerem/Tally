@@ -27,6 +27,7 @@ class Base(unittest.TestCase):
         self.bs = importlib.reload(banksync)
         sys.path.pop(0)
         self.bs.db().close()
+        self.bs.AUTO_VALUE = False
         # Én falsk bank: uid -> transaksjoner. Fornyelse gir ny uid, samme hash.
         self.bank = {}
         self.bs.api = self.fake_api
@@ -392,6 +393,25 @@ class Planlegger(Base):
         self.assertFalse(self.bs.daily_due(at(8, 6, 1).isoformat(), at(8, 18, 0)))  # gjort i dag
         # kjørt i natt før kl. 6 teller ikke som dagens
         self.assertTrue(self.bs.daily_due(at(8, 2, 0).isoformat(), at(8, 6, 5)))
+
+
+class Overlapp(Base):
+    def test_samme_papir_i_positions_og_hovedboka_varsles_selv_med_ulikt_kontonavn(self):
+        bs = self.bs
+        now = bs.dt.datetime.now(bs.dt.timezone.utc).isoformat()
+        with bs.tx() as con:
+            bs.insert_events(con, [
+                {"date": "2025-01-02", "account": "Megler ASK", "type": "BUY", "isin": "NO0000000001",
+                 "name": "Fond A", "units": 10, "amount": -1000, "source": "t", "ext_id": "1"}], "test")
+            con.execute("INSERT INTO positions VALUES ('Megler','ASK: Fond A','',10,'',?,0)", (now,))
+            con.execute("INSERT INTO positions VALUES ('Liv','Pensjon','TEST.IR',100,'',?,0)", (now,))
+        con = bs.db()
+        try:
+            msgs = [w["message"] for w in bs.portfolio_now(con)["warnings"]]
+        finally:
+            con.close()
+        self.assertTrue(any("«Megler ASK: Fond A»" in m and "dobbelt" in m for m in msgs), msgs)
+        self.assertFalse(any("Pensjon" in m for m in msgs))
 
 
 class HttpBase(Base):
