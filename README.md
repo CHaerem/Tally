@@ -5,8 +5,10 @@ aksjer som hendelseslogg med faktisk avkastning (FIFO og XIRR), lån, mål og
 formue over tid. Den kjører hjemme, viser sine egne sider på telefonen og er
 bygget for å brukes sammen med en AI-assistent.
 
-- **Sidene** Mål, Formue, Måned og Spør er ren HTML fra serveren, uten
-  JavaScript og uten noe hentet utenfra.
+- **Sidene** Mål, Formue, Måned og Spør er ren HTML fra serveren, uten noe
+  hentet utenfra. De virker uten JavaScript, kan legges på hjemskjermen som
+  en app, og et lite skript gjør grafen til å dra i og lar svar komme
+  løpende.
 - **Koden regner, assistenten tolker.** Alle tall kommer fra de samme
   funksjonene, enten de vises på en side, i JSON-API-et eller som
   MCP-verktøy.

@@ -26,8 +26,11 @@ Endepunktene står i toppen av `banksync.py`.
 
 ## Sidene
 
-Tjenesten viser sine egne sider (`views.py`), uten JavaScript og uten noe
-hentet utenfra, så de virker på telefonen over tailnettet:
+Tjenesten viser sine egne sider (`views.py`), uten noe hentet utenfra, så
+de virker på telefonen over tailnettet. De virker uten JavaScript; et lite
+skript (`/app.js`) gjør grafen på Formue til å dra i og viser svaret i
+«Spør» mens det skrives. Siden kan legges på hjemskjermen (Del → Legg til
+på Hjem-skjerm) og åpnes da som en app, med eget ikon:
 
 - `/` **Mål**: hovedmålet (det største), tempoet, når det nås med samme
   tempo, og forrige hele måned.
@@ -59,8 +62,9 @@ svaret bygger på de samme tallene som sidene viser.
   hele tatt. Et spørsmål på siden kan altså aldri endre noe.
 - Spørsmålet og tallene Claude henter, sendes til Anthropic. Ingenting annet
   forlater tjenesten. Spørsmål og svar lagres i volumet (de siste 30).
-- Ett spørsmål om gangen. Siden laster seg selv på nytt til svaret står der,
-  uten JavaScript.
+- Ett spørsmål om gangen. Svaret vises mens Claude skriver det, sammen med
+  hva den leser akkurat nå. Uten JavaScript laster siden seg selv på nytt
+  til svaret står der.
 - Claude Code trenger en skrivbar `/tmp` (eller `ASK_HOME`) og rundt 1 GB
   minne mens den svarer. `ASK_MODEL` velger modell, `ASK_TIMEOUT` sekunder.
 - Tokenet fra `setup-token` varer ett år. Når det byttes, byttes det også der

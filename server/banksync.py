@@ -24,6 +24,9 @@ Flatene (server-rendret HTML uten JavaScript, og JSON for agenter):
   GET  /maned            måneden (?m=ÅÅÅÅ-MM): inn, ut, kategorier og avvik
   GET  /spor             «Spør»: still et spørsmål, Claude svarer med tall herfra
   POST /spor             nytt spørsmål (q); svaret kommer i bakgrunnen
+  GET  /spor/svar        det siste svaret som HTML, også mens det skrives (for skriptet)
+  GET  /app.js           sidenes eneste skript: graf som kan dras i, løpende svar
+  GET  /manifest.webmanifest, /icon-180.png, /icon-512.png   for hjemskjermen
   GET  /oppsett          status, oppsett, data og «koble til bank»
   POST /app-id           lagre app-ID-en fra Enable Banking
   POST /connect          start BankID-samtykke for en bank
@@ -1642,6 +1645,7 @@ ASK_KEEP = 30   # spørsmål som beholdes
 ASK_ENV = ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")
 ask_gate = threading.Lock()  # ett spørsmål om gangen
 ask_thread = None
+ask_live = {}  # id -> {"text", "tool"}: det Claude har skrevet så langt, bare mens svaret ventes
 
 ASK_PROMPT = """Du svarer eieren av Tally på spørsmål om hans egen privatøkonomi. Tally er hans
 private økonomitjeneste, og du når den bare gjennom leseverktøyene du har fått.
@@ -1671,7 +1675,7 @@ def ask_argv():
     det aldri kan leses som et flagg."""
     mcp = {"mcpServers": {"tally": {"type": "http", "url": f"http://127.0.0.1:{PORT}/mcp/les"}}}
     argv = [ASK_CMD, "-p", "Svar på spørsmålet fra eieren, som står i stdin.",
-            "--output-format", "json",
+            "--output-format", "stream-json", "--verbose", "--include-partial-messages",
             # Ingen innebygde verktøy, og bare MCP-serveren vi gir den.
             "--tools", "", "--strict-mcp-config", "--mcp-config", json.dumps(mcp),
             # Alt som ikke er godkjent på forhånd, avslås uten å spørre.
@@ -1696,31 +1700,69 @@ def ask_env(home):
     return env
 
 
-def run_claude(question):
+def run_claude(question, progress=None):
     """Svaret på ett spørsmål som tekst, eller AskFailed med en grunn som
-    kan vises på siden."""
+    kan vises på siden. Claude Code skriver én JSON-linje per hendelse;
+    `progress(tekst, verktøy)` får teksten så langt i svaret og navnet på
+    verktøyet den leser med, så siden kan vise svaret mens det skrives."""
     home = os.environ.get("ASK_HOME") or os.path.join(tempfile.gettempdir(), "tally-claude")
     os.makedirs(home, exist_ok=True)
     today = dt.datetime.now(TZ).date().isoformat()
-    try:
-        res = subprocess.run(ask_argv(), input=f"Dagens dato er {today}.\n\nSpørsmål: {question}\n",
-                             capture_output=True, text=True, timeout=ASK_TIMEOUT, cwd=home, env=ask_env(home))
-    except subprocess.TimeoutExpired:
-        raise AskFailed(f"Claude brukte mer enn {ASK_TIMEOUT} sekunder. Prøv et smalere spørsmål.") from None
-    except OSError as err:
-        raise AskFailed(f"Fikk ikke startet Claude Code: {err.strerror}.") from None
-    try:
-        out = json.loads(res.stdout)
-        out = out if isinstance(out, dict) else {}
-    except ValueError:
-        out = {}
-    text = (out.get("result") or "").strip()
-    if res.returncode != 0 or out.get("is_error") or not text:
+    late = threading.Event()
+    final, text = {}, ""
+    with tempfile.TemporaryFile("w+") as errors:
+        try:
+            proc = subprocess.Popen(ask_argv(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
+                                    text=True, cwd=home, env=ask_env(home))
+        except OSError as err:
+            raise AskFailed(f"Fikk ikke startet Claude Code: {err.strerror}.") from None
+
+        def stop():
+            late.set()
+            proc.kill()
+        timer = threading.Timer(ASK_TIMEOUT, stop)
+        timer.start()
+        try:
+            with contextlib.suppress(OSError):
+                proc.stdin.write(f"Dagens dato er {today}.\n\nSpørsmål: {question}\n")
+                proc.stdin.close()
+            for line in proc.stdout:
+                try:
+                    msg = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(msg, dict):
+                    continue
+                if msg.get("type") == "result":
+                    final = msg
+                elif msg.get("type") == "stream_event" and progress:
+                    ev = msg.get("event") or {}
+                    block, delta = ev.get("content_block") or {}, ev.get("delta") or {}
+                    if ev.get("type") == "message_start":
+                        text = ""  # ny runde: det som sto før et verktøykall, er ikke svaret
+                    elif ev.get("type") == "content_block_start" and block.get("type") == "tool_use":
+                        progress(text, str(block.get("name") or ""))
+                    elif delta.get("type") == "text_delta":
+                        text += str(delta.get("text") or "")
+                        progress(text, "")
+            proc.wait()
+        finally:
+            timer.cancel()
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            proc.stdout.close()
+        errors.seek(0)
+        stderr = errors.read()
+    if late.is_set():
+        raise AskFailed(f"Claude brukte mer enn {ASK_TIMEOUT} sekunder. Prøv et smalere spørsmål.")
+    answer = (final.get("result") or "").strip() if isinstance(final.get("result"), str) else ""
+    if proc.returncode != 0 or final.get("is_error") or not answer:
         # Feilen står i resultatet (f.eks. utløpt innlogging), ellers på stderr.
-        why = text or ((res.stderr or "").strip().splitlines() or ["ukjent feil"])[-1]
-        print(f"spør: claude feilet ({res.returncode}): {why[:300]}", flush=True)
+        why = answer or (stderr.strip().splitlines() or ["ukjent feil"])[-1]
+        print(f"spør: claude feilet ({proc.returncode}): {why[:300]}", flush=True)
         raise AskFailed(f"Claude svarte ikke: {why[:300]}")
-    return text
+    return answer
 
 
 def ask_start(question, who):
@@ -1753,7 +1795,9 @@ def ask_work(aid, question):
     t0 = time.time()
     try:
         try:
-            answer, status = run_claude(question), "ferdig"
+            def live(text, tool):
+                ask_live[aid] = {"text": text, "tool": tool}
+            answer, status = run_claude(question, live), "ferdig"
         except AskFailed as err:
             answer, status = str(err), "feil"
         except Exception:  # noqa: BLE001
@@ -1763,6 +1807,7 @@ def ask_work(aid, question):
             con.execute("UPDATE asks SET answer=?, status=?, seconds=? WHERE id=?",
                         (answer, status, round(time.time() - t0, 1), aid))
     finally:
+        ask_live.pop(aid, None)
         ask_gate.release()
 
 
@@ -1779,7 +1824,23 @@ def ask_page(draft="", error=""):
         rows = [dict(r) for r in con.execute("SELECT * FROM asks ORDER BY id DESC")]
     finally:
         con.close()
-    return views.ask(rows, ask_enabled(), draft, error, dt.datetime.now(TZ).date().isoformat())
+    live = ask_live.get(rows[0]["id"]) if rows else None
+    return views.ask(rows, ask_enabled(), draft, error, dt.datetime.now(TZ).date().isoformat(), live)
+
+
+def ask_latest():
+    """Det siste spørsmålet som ferdig HTML, for skriptet som viser svaret
+    mens det skrives."""
+    con = db()
+    try:
+        row = con.execute("SELECT * FROM asks ORDER BY id DESC LIMIT 1").fetchone()
+    finally:
+        con.close()
+    if not row:
+        return {"waiting": False, "html": ""}
+    row = dict(row)
+    return {"id": row["id"], "waiting": row["status"] == "venter",
+            "html": views.answer_card(row, ask_live.get(row["id"]))}
 
 
 # --- web ---------------------------------------------------------------------
@@ -2120,12 +2181,21 @@ class Handler(BaseHTTPRequestHandler):
             if u.path in ("/mcp", "/mcp/les"):
                 # Ingen SSE-strøm: alle svar kommer i POST-svaret (Streamable HTTP).
                 return self.send(405, "bruk POST", "text/plain", {"Allow": "POST"})
+            if u.path == "/manifest.webmanifest":
+                return self.send(200, views.manifest(), "application/manifest+json")
+            m = re.fullmatch(r"/icon-(\d+)\.png", u.path)
+            if m and int(m.group(1)) in views.ICON_SIZES:
+                return self.send(200, views.icon_png(int(m.group(1))), "image/png")
             if u.path == "/oppsett":
                 return self.send(200, page(self))
             if u.path in ("/", "/formue", "/maned"):
                 return self.send(200, front(u.path, q))
             if u.path == "/spor":
                 return self.send(200, ask_page(q.get("q", "")))
+            if u.path == "/spor/svar":
+                return self.json(ask_latest())
+            if u.path == "/app.js":
+                return self.send(200, views.APP_JS, "text/javascript; charset=utf-8")
             if u.path == "/callback":
                 return self.callback(q)
             if u.path == "/api/setup":
