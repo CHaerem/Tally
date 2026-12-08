@@ -31,6 +31,11 @@ class Base(unittest.TestCase):
         self.bank = {}
         self.bs.api = self.fake_api
 
+        # Ingen test skal nå Yahoo; de som trenger kurs, setter sin egen.
+        def offline(*a, **k):
+            raise OSError("ingen nett i testene")
+        self.bs.fetch_price = self.bs.fetch_history = self.bs.search_symbol = offline
+
     def tearDown(self):
         self.dir.cleanup()
 
@@ -267,6 +272,38 @@ class Kategorier(Base):
         con.close()
 
 
+class EgenDel(Kategorier):
+    def test_felleskonto_med_andel_og_renter_fra_lanemodellen(self):
+        self.put("bank", "1", "2026-11-03", -500, "Matbutikk")
+        self.put("bank", "2", "2026-11-25", 30000, "Arbeidsgiver", "Lønn")
+        self.put("felles", "3", "2026-11-02", 5000, "Partner", "Innskudd")
+        self.put("felles", "4", "2026-11-04", -1000, "Matbutikk")
+        self.put("felles", "5", "2026-11-15", -8000, "", "Overført til lån")
+        con = self.bs.db()
+        con.execute("INSERT INTO accounts (key, bank, name) VALUES ('felles', 'Testbank', 'Felles')")
+        con.execute("INSERT INTO rules (pattern, category, priority) VALUES ('mat', 'Mat', 100)")
+        con.execute("INSERT INTO rules (pattern, category, priority) VALUES ('til lån', 'Boliglån', 100)")
+        con.execute("INSERT INTO rules (pattern, category, priority) VALUES ('partner', 'Partners andel', 100)")
+        con.execute("INSERT INTO categories VALUES ('Boliglån', 'overføring')")
+        con.execute("INSERT INTO facts VALUES ('felleskontoer', '[\"Felles\"]', '', 't', 'x')")
+        con.execute("INSERT INTO facts VALUES ('boliglan.andel', '0.5', '', 't', 'x')")
+        con.execute("INSERT INTO loans VALUES ('Bank', 'Boliglån', 1000000, '2026-10-15', 6, 7000, 0,"
+                    " 'annuitet', '', 'x')")
+        con.commit()
+        s = self.bs.month_summary(con, "2026-11")
+        con.close()
+        # Husstandens tall står uendret ...
+        self.assertEqual(s["totals"]["forbruk"], -1500)
+        self.assertEqual(s["totals"]["inntekt"], 35000)
+        # ... og eierens egen del ved siden av.
+        own = s["own"]
+        self.assertEqual(own["shared_accounts"], ["felles"])
+        self.assertEqual(own["inntekt"], 30000)               # partnerens innskudd telles ikke
+        self.assertEqual(own["loan_interest"][0]["interest"], -5000)  # 1 000 000 × 6 % / 12
+        self.assertEqual(own["forbruk"], -500 - 500 - 5000)
+        self.assertEqual(own["sparerate"], 0.8)
+
+
 class Monstre(Kategorier):
     def test_fast_trekk_prisokning_og_uteblitt(self):
         import datetime as dt
@@ -314,6 +351,220 @@ class Oppsett(Base):
             pub = f.read()
         self.assertIn("PUBLIC KEY", pub)
         self.assertNotIn("PRIVATE", pub)
+
+
+class Maal(Base):
+    def test_framdrift_tempo_og_framskriving(self):
+        import datetime as dt
+        today = dt.date(2026, 12, 7)
+        series = [((dt.date(2025, 12, 1) - dt.timedelta(days=1)).isoformat(), 100000.0)]
+        series += [(f"2026-{m:02d}-28", 100000.0 + 10000 * m) for m in range(1, 12)]
+        series.append((today.isoformat(), 220000.0))
+        g = self.bs.goal_progress({"name": "Investert", "target": 1000000, "match": "",
+                                   "target_date": "2030-12-31", "note": ""}, series, today)
+        self.assertEqual(g["current"], 220000)
+        self.assertEqual(g["remaining"], 780000)
+        self.assertEqual(g["pace_12m"], 10000)  # fra 100 000 for et år siden
+        self.assertEqual(g["months_to_target"], 78)
+        self.assertEqual(g["projected_date"], "2033-06-07")
+        self.assertEqual(g["needed_per_month"], round(780000 / 48, 2))
+
+    def test_maal_teller_bare_delene_som_matcher(self):
+        con = self.bs.db()
+        con.execute("INSERT INTO holdings VALUES ('2026-11-15', 'Megler', 'ASK', 5000, 'NOK', '', 'x')")
+        con.execute("INSERT INTO holdings VALUES ('2026-11-15', 'Bolig', 'Leilighet', 90000, 'NOK', '', 'x')")
+        con.execute("INSERT INTO goals VALUES ('Investert', 10000, 'ASK', NULL, '', 'test', 'x')")
+        con.commit()
+        g = self.bs.goals_now(con)[0]
+        con.close()
+        self.assertEqual(g["current"], 5000)
+        self.assertEqual(g["progress"], 0.5)
+
+
+class Planlegger(Base):
+    def test_manuell_henting_i_går_kveld_flytter_ikke_morgenhentingen(self):
+        tz = self.bs.TZ
+        at = lambda d, h, m=0: self.bs.dt.datetime(2026, 12, d, h, m, tzinfo=tz)  # noqa: E731
+        kveld = at(7, 18, 41).astimezone(self.bs.dt.timezone.utc).isoformat()
+        self.assertFalse(self.bs.daily_due(kveld, at(8, 5, 50)))   # før FETCH_HOUR
+        self.assertTrue(self.bs.daily_due(kveld, at(8, 6, 1)))     # morgenen etter
+        self.assertTrue(self.bs.daily_due(None, at(8, 6, 1)))
+        self.assertFalse(self.bs.daily_due(at(8, 6, 1).isoformat(), at(8, 18, 0)))  # gjort i dag
+        # kjørt i natt før kl. 6 teller ikke som dagens
+        self.assertTrue(self.bs.daily_due(at(8, 2, 0).isoformat(), at(8, 6, 5)))
+
+
+class HttpBase(Base):
+    """Tjenesten på en ekte port, slik en agent når den."""
+
+    def setUp(self):
+        super().setUp()
+        import threading
+        from http.server import ThreadingHTTPServer
+        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), self.bs.Handler)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.srv.server_port}"
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+        super().tearDown()
+
+    def call(self, path, data=None, form=None):
+        import json
+        import urllib.parse
+        import urllib.request
+        body = urllib.parse.urlencode(form).encode() if form is not None else data
+        req = urllib.request.Request(self.url + path, data=body,
+                                     headers={"Sec-Fetch-Site": "same-origin", "Accept": "application/json"})
+        with urllib.request.urlopen(req) as r:
+            return json.load(r)
+
+
+class Hovedbok(HttpBase):
+    """Investeringshovedboka gjennom HTTP, slik en agent bruker den."""
+
+    def test_fore_importere_verdsette_og_annullere(self):
+        import urllib.error
+        r = self.call("/ledger/event", form={"date": "2025-01-02", "account": "Megler ASK", "type": "buy",
+                                             "isin": "NO0000000001", "name": "Aksje A", "units": "10",
+                                             "amount": "-1 000,00", "fee": "29"})
+        self.assertTrue(r["ok"])
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.call("/ledger/event", form={"date": "2025-01-02", "account": "Megler ASK", "type": "SELL",
+                                             "isin": "NO0000000001"})
+        self.assertEqual(cm.exception.code, 400)
+        # Symbolet settes én gang per papir.
+        self.call("/ledger/instrument", form={"key": "NO0000000001", "symbol": "AAA.OL"})
+        # Import: først bare vis, så lagre, så samme fil igjen (idempotent).
+        csv = ("Id\tBokføringsdag\tHandelsdag\tPortefølje\tTransaksjonstype\tVerdipapir\tISIN\t"
+               "Antall\tKurs\tTotale Avgifter\tBeløp\n"
+               "1\t2025-02-01\t2025-02-01\t1\tINNSKUDD\t\t\t\t\t\t500\n").encode("utf-8")
+        dry = self.call("/ledger/import?format=nordnet-csv&account=Megler%20ASK&dry_run=1", data=csv)
+        self.assertEqual(len(dry["events"]), 1)
+        self.assertEqual(self.count("SELECT count(*) FROM ledger"), 1)
+        r = self.call("/ledger/import?format=nordnet-csv&account=Megler%20ASK", data=csv)
+        self.assertEqual((r["new"], r["duplicates"]), (1, 0))
+        r = self.call("/ledger/import?format=nordnet-csv&account=Megler%20ASK", data=csv)
+        self.assertEqual((r["new"], r["duplicates"]), (0, 1))
+        # Verdsetting: kursen hentes for symbolet og hovedboka blir en rad i holdings.
+        self.bs.fetch_price = lambda sym: (120.0, "2026-12-01", "NOK")
+        self.bs.search_symbol = lambda isin: self.fail("symbolet er satt, ingen søk")
+        self.bs.value_all()
+        p = self.call("/api/portfolio")
+        self.assertEqual(p["holdings"][0]["value"], 1200)
+        self.assertEqual(p["accounts"][0]["cash"], -500)
+        hold = self.call("/api/holdings")
+        self.assertEqual([(h["source"], h["kind"], h["value"]) for h in hold],
+                         [("Megler ASK", "verdipapirer", 1200)])
+        # Annullering: hendelsen står, men telles ikke.
+        first = self.call("/api/ledger")[0]["id"]
+        self.call("/ledger/void", form={"id": str(first)})
+        self.assertEqual(len(self.call("/api/ledger")), 1)
+        self.assertEqual(len(self.call("/api/ledger?include_void=1")), 2)
+        # Et fond uten symbol slås opp på ISIN én gang, og funnet lagres.
+        self.call("/ledger/event", form={"date": "2025-03-01", "account": "Megler ASK", "type": "BUY",
+                                         "isin": "SE0000000001", "name": "Fond", "units": "1", "amount": "-100"})
+        self.bs.search_symbol = lambda isin: "0P0000TEST.IR"
+        self.bs.value_all()
+        self.bs.search_symbol = lambda isin: self.fail("søket skal ikke gjentas")
+        self.bs.value_all()
+        inst = {i["key"]: i["symbol"] for i in self.call("/api/instruments")}
+        self.assertEqual(inst["SE0000000001"], "0P0000TEST.IR")
+        actions = [e["action"] for e in self.call("/api/events") if e["actor"] != "auto"]
+        self.assertEqual(actions, ["ledger/event", "ledger/instrument", "ledger/import", "ledger/import",
+                                   "ledger/void", "ledger/event"])
+
+
+class Historikk(Base):
+    def test_formuen_fylles_bakover_med_historiske_kurser(self):
+        con = self.bs.db()
+        self.bs.insert_events(con, [
+            {"date": "2026-08-15", "account": "Megler ASK", "type": "BUY", "isin": "NO0000000001",
+             "symbol": "AAA.OL", "units": 10, "amount": -1000, "source": "t", "ext_id": "1"},
+            {"date": "2026-10-10", "account": "Megler ASK", "type": "BUY", "isin": "NO0000000001",
+             "symbol": "AAA.OL", "units": 10, "amount": -1200, "source": "t", "ext_id": "2"}], "test")
+        # En verdi lagt inn for hånd går foran den utregnede.
+        con.execute("INSERT INTO holdings VALUES ('2026-09-30', 'Megler ASK', 'verdipapirer', 1, 'NOK', 'hånd', 'x')")
+        con.commit()
+        self.bs.fetch_history = lambda sym, years=10: (
+            [("2026-08-01", 100.0), ("2026-09-01", 110.0), ("2026-10-01", 120.0), ("2026-11-01", 130.0)], "NOK")
+        errors = []
+        self.bs.backfill_history(con, errors)
+        con.commit()
+        rows = {r["date"]: r["value"] for r in con.execute(
+            "SELECT date, value FROM holdings WHERE source = 'Megler ASK' ORDER BY date")}
+        con.close()
+        self.assertEqual(errors, [])
+        self.assertEqual(rows["2026-08-31"], 1000)   # 10 × 100
+        self.assertEqual(rows["2026-09-30"], 1)      # håndført rad står
+        self.assertEqual(rows["2026-10-31"], 2400)   # 20 × 120
+        self.assertEqual(rows["2026-11-30"], 2600)   # 20 × 130
+        # Historikken hentes ikke på nytt.
+        self.bs.fetch_history = lambda *a, **k: self.fail("hentet på nytt")
+        con = self.bs.db()
+        self.bs.backfill_history(con, errors)
+        con.close()
+
+
+class Mcp(HttpBase):
+    """Tally som MCP-server, slik Claude Code snakker med den."""
+
+    def rpc(self, method, params=None, id_=1, headers=None):
+        import json
+        import urllib.request
+        msg = {"jsonrpc": "2.0", "method": method, "params": params or {}}
+        if id_ is not None:
+            msg["id"] = id_
+        req = urllib.request.Request(self.url + "/mcp", data=json.dumps(msg).encode(), headers={
+            "Content-Type": "application/json", "Accept": "application/json, text/event-stream",
+            **(headers or {})})
+        with urllib.request.urlopen(req) as r:
+            return r.status, (json.loads(r.read() or b"null"))
+
+    def tool(self, tool_name, **args):
+        import json
+        _, r = self.rpc("tools/call", {"name": tool_name, "arguments": args})
+        res = r["result"]
+        return res["isError"], (json.loads(res["content"][0]["text"]) if not res["isError"]
+                                else res["content"][0]["text"])
+
+    def test_handtrykk_verktoy_og_endringer(self):
+        import urllib.error
+        _, r = self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                       "clientInfo": {"name": "test", "version": "0"}})
+        self.assertEqual(r["result"]["protocolVersion"], "2025-06-18")
+        self.assertIn("Ingen personlige investeringsråd", r["result"]["instructions"])
+        status, body = self.rpc("notifications/initialized", id_=None)
+        self.assertEqual((status, body), (202, None))
+        _, r = self.rpc("tools/list")
+        tools = {t["name"]: t for t in r["result"]["tools"]}
+        self.assertIn("portfolio", tools)
+        self.assertTrue(tools["portfolio"]["annotations"]["readOnlyHint"])
+        self.assertFalse(tools["add_ledger_event"]["annotations"]["readOnlyHint"])
+        err, out = self.tool("add_ledger_event", date="2025-01-02", account="Megler ASK", type="BUY",
+                             isin="NO0000000001", symbol="AAA.OL", units=10, amount=-1000)
+        self.assertFalse(err)
+        err, out = self.tool("add_ledger_event", date="2025-01-02", account="Megler ASK", type="SELL")
+        self.assertTrue(err)
+        self.bs.fetch_price = lambda sym: (150.0, "2026-12-01", "NOK")
+        self.bs.value_all()
+        err, p = self.tool("portfolio")
+        self.assertEqual(p["total"]["value"], 1500)
+        err, _ = self.tool("set_goal", name="Investert", target=1000000, match="verdipapirer")
+        err, g = self.tool("goals")
+        self.assertEqual(g[0]["current"], 1500)
+        err, out = self.tool("import_statement", format="nordnet-csv", dry_run=True,
+                             content="Id;Bokføringsdag;Transaksjonstype;Beløp\n1;2025-02-01;INNSKUDD;500\n")
+        self.assertEqual(len(out["events"]), 1)
+        err, ch = self.tool("changes")
+        self.assertTrue(all(c["actor"].endswith("via mcp") for c in ch if c["actor"] != "auto"))
+        _, r = self.rpc("nope/nope")
+        self.assertEqual(r["error"]["code"], -32601)
+        # En side på nettet kan ikke bruke eierens nettleser mot MCP-en.
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.rpc("tools/list", headers={"Origin": "https://ond.example"})
+        self.assertEqual(cm.exception.code, 403)
 
 
 if __name__ == "__main__":

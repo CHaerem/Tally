@@ -18,11 +18,63 @@ kontonumre i CI. Testdata er oppdiktet.
 
 ```bash
 pip install -r server/requirements.txt
-python3 server/test_banksync.py          # testene, uten nett
+python3 -m unittest discover -s server -p 'test_*.py'   # testene, uten nett
 DATA_DIR=/tmp/tally python3 server/banksync.py   # lokalt på :8080
 ```
 
 Endepunktene står i toppen av `banksync.py`.
+
+## Investeringshovedboka
+
+Fond og aksjer føres som hendelser (`ledger.py`): kjøp, salg, utbytte,
+tilbakebetaling av innbetalt kapital, skatt, gebyr, rente, innskudd, uttak,
+splitt og flytting. Beholdningen, kostprisen (FIFO), urealisert og
+realisert gevinst og årlig avkastning (XIRR) regnes ut hver gang, aldri
+lagret. Det er Tallys opprinnelige idé, nå på serveren.
+
+- **Les inn en Nordnet-eksport.** PDF-en (Transaksjoner → Eksporter) gjøres
+  om til tekst der fila er, og sendes som kropp. Se alltid først med
+  `dry_run=1`, og les advarslene:
+  ```bash
+  pdftotext -layout transaction-export.pdf - |
+    curl -s --data-binary @- -H 'Sec-Fetch-Site: same-origin' \
+      'https://finance.<tailnet>/ledger/import?format=nordnet-pdf&account=Nordnet%20ASK&dry_run=1'
+  ```
+  Uten `dry_run` lagres hendelsene. Samme fil to ganger gir ingen duplikater.
+  CSV-eksporten (`format=nordnet-csv`) virker på samme måte, og det samme
+  gjør sikkerhetskopien fra den gamle Tally-appen (`format=tally-json`), så
+  det som bare ligger i en nettleser, kan flyttes hjem. Transaksjonseksporten
+  fra VPS Investortjenester leses med `format=vps-xlsx`.
+- **Navngi papirene:** `POST /ledger/instrument` (key = ISIN, symbol =
+  Yahoo-symbolet, f.eks. `0P0000XXXX.IR` for et fond). Uten symbol er
+  verdien ukjent, og det står som en advarsel.
+- **Rett feil** med `POST /ledger/void` (id) og før hendelsen på nytt.
+  Ingenting slettes.
+- **`/api/portfolio`** er svaret på «hvordan går det med investeringene»:
+  per papir, per konto og totalt, med `warnings` (salg uten kjøp, manglende
+  kurs, negativ kontantsaldo, kurs eldre enn en uke). Les advarslene før du
+  bruker tallene. `xirr_account` krever at innskuddene er ført;
+  `xirr_securities` regner bare på papirene.
+- **`/api/gains?year=`** er grunnlag å kontrollere skattemeldingen mot, ikke
+  en skatteberegning (ASK, fritaksmetoden og skjermingsfradrag er ikke med).
+- Når hovedboka dekker en konto, skal den gamle andelsraden for samme konto
+  (`/api/positions`) slettes, ellers telles verdien to ganger. Tjenesten
+  varsler om det.
+
+## MCP: Tally som verktøy for Claude
+
+`POST /mcp` er en MCP-server (Streamable HTTP, uten tilstand, prøvd mot
+den offisielle Python-klienten). Den gir de samme lesingene og endringene
+som JSON-API-et som verktøy, med reglene under som `instructions`, så en
+agent slipper curl. Lesingene er merket `readOnlyHint`. Endringene går
+gjennom samme `change()` som skjemaene og logges som «… via mcp».
+
+```bash
+claude mcp add --transport http tally https://finance.<tailnet>.ts.net/mcp
+```
+
+Tailnettet er porten, som for resten av tjenesten. En nettside kan ikke
+bruke eierens nettleser mot den (Origin sjekkes).
 
 ## For AI-agenter
 
@@ -50,6 +102,11 @@ fra gang til gang, regnes ut av tjenesten, ikke av modellen.
   (`POST /category`) og overstyring av én transaksjon (`POST /override`).
   En regel gjelder hele historikken, så rett med en regel heller enn mange
   overstyringer.
+- **Eierens egen del** står i `own` i sammendraget: felleskontoene (faktumet
+  `felleskontoer`, en liste med kontonavn) telles med hans andel
+  (`felleskonto.andel`, ellers `boliglan.andel`), uten den andres innskudd,
+  og renten på lånene regnes ut av lånemodellen og telles som forbruk.
+  `totals` er husstanden. Sparerate = netto / inntekt.
 - **Husstandsfakta** (`/api/facts`, `POST /fact`): eierandeler, delte lån og
   lignende som alle analyser skal bruke likt. Les dem før du regner på
   formue.

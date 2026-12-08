@@ -54,7 +54,9 @@ Flatene (server-rendret HTML uten JavaScript, og JSON for agenter):
   GET  /api/loans        lånene som nedbetales automatisk
   GET  /api/summary      månedssammendrag (?month=ÅÅÅÅ-MM): inntekt, forbruk,
                          sparing og overføringer per kategori, med
-                         transaksjonene bak hvert tall
+                         transaksjonene bak hvert tall, sparerate, og
+                         `own`: eierens egen del (felleskontoene med
+                         andelen hans, renten fra lånemodellen som forbruk)
   GET  /api/transactions/categorized   som /api/transactions, med kategori
                          og hvorfor (regel, overstyring, egen overføring)
   GET  /api/recurring    faste trekk: mottaker, månedlig/årlig, siste beløp,
@@ -63,11 +65,33 @@ Flatene (server-rendret HTML uten JavaScript, og JSON for agenter):
   GET  /api/anomalies    avvik i en måned (?month=): doble trekk, gebyrer,
                          uvanlig store kjøp og nye mottakere
   GET  /api/networth     formuen ved hvert månedsskifte (?from=), med delene
+  POST /ledger/event     en hendelse i investeringshovedboka (date, account,
+                         type, isin, symbol, name, units, price, fee, amount;
+                         typene og fortegnene står i ledger.py)
+  POST /ledger/void      annuller en feilført hendelse (id); den slettes ikke
+  POST /ledger/instrument  Yahoo-symbol og navn for et papir (key = ISIN)
+  POST /ledger/import    meglereksport som kropp: ?format=nordnet-csv eller
+                         nordnet-pdf (teksten fra pdftotext -layout),
+                         ?account=, ?dry_run=1 viser uten å lagre
+  GET  /api/ledger       hendelsene (?account=, ?include_void=1)
+  GET  /api/portfolio    beholdning per papir og konto, kostpris (FIFO),
+                         verdi, urealisert og realisert gevinst, utbytte,
+                         årlig avkastning (XIRR) og datakvalitetsvarsler
+  GET  /api/gains        realisert gevinst, utbytte og skatt per år (?year=)
+  GET  /api/instruments, /api/prices (?symbol=)
+  POST /goal             et mål (name, target, match: regulært uttrykk mot
+                         delene i /api/networth, tomt = hele formuen,
+                         target_date, note); tom target fjerner det
+  GET  /api/goals        framdrift: nå, igjen, faktisk tempo per måned
+                         (12 og 6 mnd), lineær framskriving og hva som
+                         trengs per måned for å nå måldatoen
   GET  /api/rules, /api/categories, /api/overrides, /api/facts
   GET  /api/events       hendelsesloggen: hvem endret hva (?from=)
   GET  /api/setup        det som ikke er hemmelig ved oppsettet: offentlig
                          nøkkel, redirect-URL og om app-ID-en er satt, så en
                          agent kan registrere appen hos Enable Banking
+  POST /mcp              MCP-server (Streamable HTTP, uten tilstand): de samme
+                         lesingene og endringene som verktøy for Claude
   GET  /healthz          grønn så lenge prosessen svarer
 
 Verdsetting (eieren, 7. des. 2026: «trenger jo ikke så ofte oppdatering»):
@@ -78,11 +102,12 @@ Den manuelle runden trengs da bare ved kjøp, salg og den årlige kontrollen
 mot skattemeldingen. Hvilke papirer og lån som finnes, står i volumet,
 aldri i koden.
 
-Henting skjer én gang i døgnet (FETCH_HOUR, lokal tid) og ved oppstart hvis
-forrige er over et døgn gammel. PSD2 tillater bare fire bakgrunnskall per
+Henting skjer én gang i døgnet, første runde etter FETCH_HOUR (lokal tid),
+uansett når forrige manuelle henting var. PSD2 tillater bare fire bakgrunnskall per
 konto i døgnet, så oftere er ikke et alternativ.
 """
 
+import contextlib
 import datetime as dt
 import hashlib
 import html
@@ -106,6 +131,9 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
+
+import importers
+import ledger
 
 API = os.environ.get("ENABLE_BANKING_API", "https://api.enablebanking.com")
 DATA = os.environ.get("DATA_DIR", "/data")
@@ -203,6 +231,32 @@ def db():
         -- Bare tillegg: en angring er en ny hendelse, ikke en sletting.
         CREATE TABLE IF NOT EXISTS events (
             at TEXT, actor TEXT, action TEXT, payload TEXT);
+        -- Investeringshovedboka (ledger.py): én rad per hendelse på en
+        -- megler- eller fondskonto. Beholdning og avkastning lagres aldri,
+        -- de regnes ut. En feilført hendelse annulleres (voided_at), den
+        -- slettes ikke. (source, ext_id) gjør en import idempotent.
+        CREATE TABLE IF NOT EXISTS ledger (
+            id INTEGER PRIMARY KEY, date TEXT, account TEXT, type TEXT,
+            isin TEXT, symbol TEXT, name TEXT, units REAL, price REAL,
+            amount REAL, fee REAL, currency TEXT, source TEXT, ext_id TEXT,
+            note TEXT, created_by TEXT, created_at TEXT, voided_at TEXT,
+            UNIQUE (source, ext_id));
+        CREATE INDEX IF NOT EXISTS ledger_date ON ledger (date);
+        -- Papirene: Yahoo-symbolet settes én gang per papir, ikke per hendelse.
+        CREATE TABLE IF NOT EXISTS instruments (
+            key TEXT PRIMARY KEY, symbol TEXT, name TEXT, note TEXT,
+            updated_by TEXT, updated_at TEXT);
+        -- Kurs per dag, også omregnet til NOK, så avkastningen kan regnes
+        -- uten nett og historikken bygger seg selv.
+        -- Mål som data (eieren, 7. des. 2026: Munger-målet). `match` er et
+        -- regulært uttrykk mot navnene på delene i /api/networth («kilde:
+        -- hva» eller «bank konto»); tomt betyr hele formuen.
+        CREATE TABLE IF NOT EXISTS goals (
+            name TEXT PRIMARY KEY, target REAL, match TEXT, target_date TEXT,
+            note TEXT, updated_by TEXT, updated_at TEXT);
+        CREATE TABLE IF NOT EXISTS prices (
+            symbol TEXT, date TEXT, price REAL, currency TEXT, price_nok REAL,
+            fetched_at TEXT, PRIMARY KEY (symbol, date));
         """
     )
     # Kolonner lagt til etter at tabellen fantes i volumet (CREATE TABLE IF
@@ -214,6 +268,18 @@ def db():
         # sist ble lagt inn, så verdien ikke sakker etter mellom årsrundene.
         con.execute("ALTER TABLE positions ADD COLUMN monthly REAL DEFAULT 0")
     return con
+
+
+@contextlib.contextmanager
+def tx():
+    """Én skrivetransaksjon: commit ved suksess, rollback ved feil, og
+    tilkoblingen lukkes uansett (sqlite3 sin egen `with` lukker den ikke)."""
+    con = db()
+    try:
+        with con:
+            yield con
+    finally:
+        con.close()
 
 
 def log_event(con, actor, action, payload):
@@ -373,7 +439,85 @@ def month_summary(con, month):
             out["uncategorized"].append({k: t[k] for k in ("account", "id", "booking_date", "amount",
                                                            "counterparty", "text")})
     out["totals"]["netto"] = round(out["totals"]["inntekt"] + out["totals"]["forbruk"], 2)
+    inn = out["totals"]["inntekt"]
+    out["totals"]["sparerate"] = round(out["totals"]["netto"] / inn, 4) if inn > 0 else None
+    out["own"] = own_view(con, txs, first)
     return out
+
+
+def _fact(con, key):
+    r = con.execute("SELECT value FROM facts WHERE key = ?", (key,)).fetchone()
+    return r["value"] if r else None
+
+
+def shared_accounts(con):
+    """Kontoene i faktumet `felleskontoer`: en JSON-liste eller kommaliste
+    med kontonøkler, kontonavn eller bank og navn (uten hensyn til store og
+    små bokstaver)."""
+    raw = _fact(con, "felleskontoer")
+    if not raw:
+        return set()
+    try:
+        names = json.loads(raw)
+        names = names if isinstance(names, list) else [names]
+    except ValueError:
+        names = raw.split(",")
+    names = [str(n).strip().lower() for n in names if str(n).strip()]
+    out = set()
+    for a in con.execute("SELECT key, bank, name FROM accounts"):
+        cands = {a["key"].lower(), (a["name"] or "").lower(), f"{a['bank']} {a['name'] or ''}".strip().lower()}
+        if any(n in cands or (len(n) > 3 and any(n in c for c in cands)) for n in names):
+            out.add(a["key"])
+    return out
+
+
+def own_view(con, txs, first):
+    """Eierens egen del av måneden: felleskontoene telles med eierens andel
+    (faktumet `felleskonto.andel`, ellers `boliglan.andel`), og bare forbruk
+    og sparing der: innskuddene fra den andre er ikke eierens inntekt.
+    Renten på lånene regnes ut av lånemodellen og legges til forbruket,
+    fordi terminbeløpet ellers bare er en overføring. None når det ikke
+    finnes felleskontoer eller lån."""
+    shared = shared_accounts(con)
+    loans = con.execute("SELECT * FROM loans").fetchall()
+    if not shared and not loans:
+        return None
+    share = None
+    for k in ("felleskonto.andel", "boliglan.andel"):
+        v = _fact(con, k)
+        if v:
+            try:
+                share = float(str(v).replace(",", "."))
+                break
+            except ValueError:
+                pass
+    share = 0.5 if share is None else share
+    tot = {k: 0.0 for k in ("inntekt", "forbruk", "sparing")}
+    for t in txs:
+        typ = t["category_type"]
+        if typ not in tot:
+            continue
+        if t["account"] in shared:
+            if typ != "inntekt":
+                tot[typ] += t["amount"] * share
+        else:
+            tot[typ] += t["amount"]
+    interest = []
+    for lo in loans:
+        start = dt.date.fromisoformat(lo["date"])
+        if first < start:
+            continue  # lånemodellen kan bare rulles framover fra datoen den kjenner
+        bal, _ = loan_balance(lo["balance"], lo["date"], lo["rate"], lo["payment"], lo["fee"] or 0,
+                              lo["method"], first)
+        interest.append({"loan": f"{lo['source']} {lo['kind']}", "interest": round(-bal * lo["rate"] / 1200, 2)})
+    rente = sum(i["interest"] for i in interest)
+    forbruk = tot["forbruk"] + rente
+    netto = tot["inntekt"] + forbruk
+    return {"share": share, "shared_accounts": sorted(shared),
+            "inntekt": round(tot["inntekt"], 2), "forbruk": round(forbruk, 2),
+            "sparing": round(tot["sparing"], 2), "loan_interest": interest,
+            "netto": round(netto, 2),
+            "sparerate": round(netto / tot["inntekt"], 4) if tot["inntekt"] > 0 else None}
 
 
 # --- faste trekk, avvik og formue ---------------------------------------------
@@ -509,6 +653,59 @@ def net_worth(con, dates):
     return out
 
 
+def goal_progress(goal, series, today):
+    """Framdrift mot et mål ut fra verdiene ved månedsskiftene (`series`:
+    [(dato, verdi)], eldst først, siste er i dag). Tempoet er den faktiske
+    endringen per måned over de siste 12 (og 6) månedene, og framskrivingen
+    er lineær: ingen antatt avkastning, ingen råd."""
+    current = series[-1][1] if series else 0.0
+    target = goal["target"]
+    out = {"name": goal["name"], "target": target, "match": goal["match"] or "",
+           "target_date": goal["target_date"], "note": goal["note"],
+           "current": round(current, 2), "progress": round(current / target, 4) if target else None,
+           "remaining": round(max(0.0, target - current), 2),
+           "series": [{"date": d, "value": round(v, 2)} for d, v in series]}
+
+    def pace(months):
+        past = [v for d, v in series if d <= add_months(today, -months).isoformat()]
+        return (current - past[-1]) / months if past else None
+
+    out["pace_12m"] = round(pace(12), 2) if pace(12) is not None else None
+    out["pace_6m"] = round(pace(6), 2) if pace(6) is not None else None
+    p = out["pace_12m"] if out["pace_12m"] is not None else out["pace_6m"]
+    if out["remaining"] == 0:
+        out["months_to_target"], out["projected_date"] = 0, today.isoformat()
+    elif p and p > 0:
+        m = out["remaining"] / p
+        out["months_to_target"] = round(m, 1)
+        out["projected_date"] = add_months(today, int(m + 0.999)).isoformat()
+    else:
+        out["months_to_target"] = out["projected_date"] = None
+    if goal["target_date"] and out["remaining"]:
+        end = dt.date.fromisoformat(goal["target_date"])
+        months = (end.year - today.year) * 12 + end.month - today.month
+        out["needed_per_month"] = round(out["remaining"] / months, 2) if months > 0 else None
+    else:
+        out["needed_per_month"] = None
+    return out
+
+
+def goals_now(con, today=None):
+    today = today or dt.datetime.now(TZ).date()
+    dates = [add_months(today.replace(day=1), -i) - dt.timedelta(days=1) for i in range(24, 0, -1)]
+    dates = [d.isoformat() for d in dates] + [today.isoformat()]
+    nw = net_worth(con, dates)
+    out = []
+    for g in con.execute("SELECT * FROM goals ORDER BY name").fetchall():
+        rx = re.compile(g["match"] or ".*", re.I)
+        series = [(n["date"], sum(p["value"] for p in n["parts"] if rx.search(p["name"]))) for n in nw]
+        # Månedene før det fantes data, gir ingen tempo.
+        while len(series) > 1 and series[0][1] == 0:
+            series.pop(0)
+        out.append(goal_progress(g, series, today))
+    return out
+
+
 def month_ends(start, today):
     d, out = dt.date.fromisoformat(start[:7] + "-01"), []
     while d <= today:
@@ -534,6 +731,36 @@ def fetch_price(symbol):
         meta = json.load(r)["chart"]["result"][0]["meta"]
     day = dt.datetime.fromtimestamp(meta["regularMarketTime"], TZ).date().isoformat()
     return float(meta["regularMarketPrice"]), day, meta.get("currency") or "NOK"
+
+
+SEARCH_API = os.environ.get("SEARCH_API", "https://query1.finance.yahoo.com/v1/finance/search")
+
+
+def search_symbol(isin):
+    """Yahoo-symbolet for en ISIN, eller None. Fond får Morningstar-ID-en
+    (0P….IR). Bare et entydig treff godtas, så et feil papir aldri
+    verdsettes stille."""
+    req = urllib.request.Request(
+        SEARCH_API + "?" + urllib.parse.urlencode({"q": isin, "quotesCount": 5, "newsCount": 0}),
+        headers={"User-Agent": "Mozilla/5.0 (tally)"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        quotes = [q for q in json.load(r).get("quotes", []) if q.get("symbol")]
+    syms = {q["symbol"] for q in quotes}
+    return syms.pop() if len(syms) == 1 else None
+
+
+def fetch_history(symbol, years=10):
+    """Månedskurser bakover: [(dato, sluttkurs)] og valutaen. Brukes én gang
+    per papir, til å fylle formuen bakover."""
+    req = urllib.request.Request(
+        QUOTE_API + urllib.parse.quote(symbol) + f"?range={years}y&interval=1mo",
+        headers={"User-Agent": "Mozilla/5.0 (tally)"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        res = json.load(r)["chart"]["result"][0]
+    closes = res["indicators"]["quote"][0].get("close") or []
+    out = [(dt.datetime.fromtimestamp(t, TZ).date().isoformat(), c)
+           for t, c in zip(res.get("timestamp") or [], closes) if c is not None]
+    return out, res["meta"].get("currency") or "NOK"
 
 
 def add_months(d, n):
@@ -589,6 +816,16 @@ def value_all():
                               lo["fee"] or 0, lo["method"], today)
         rows.append((lo["source"], lo["kind"], -bal, "NOK",
                      f"auto: {lo['balance']:.0f} per {lo['date']}, {n} terminer à {lo['payment']:g}, {lo['rate']:g} %"))
+    price_ledger(con, errors)
+    backfill_history(con, errors)
+    con.commit()
+    p = portfolio_now(con)
+    for a in p["accounts"]:
+        if a["value"] or a["unvalued"]:
+            note = f"auto: hovedboka, {sum(1 for h in p['holdings'] if h['account'] == a['account'] and h['units'] > 0)} papirer"
+            if a["unvalued"]:
+                note += f", {a['unvalued']} uten kurs"
+            rows.append((a["account"], "verdipapirer", a["value"], "NOK", note))
     for source, kind, value, cur, note in rows:
         con.execute("INSERT OR REPLACE INTO holdings VALUES (?,?,?,?,?,?,?)",
                     (today.isoformat(), source, kind, round(value, 2), cur, note, now))
@@ -605,6 +842,187 @@ def value_all():
 
 def number(s):
     return float(str(s).replace(" ", "").replace("\u00a0", "").replace(",", "."))
+
+
+# --- investeringshovedboka ---------------------------------------------------
+
+LEDGER_FIELDS = ("date", "account", "type", "isin", "symbol", "name", "units", "price",
+                 "amount", "fee", "currency", "source", "ext_id", "note")
+
+
+def load_ledger(con, include_void=False):
+    """Hendelsene, med symbolet fra instruments der hendelsen mangler det."""
+    syms = {r["key"]: r for r in con.execute("SELECT * FROM instruments")}
+    out = []
+    for r in con.execute("SELECT * FROM ledger" + ("" if include_void else " WHERE voided_at IS NULL")
+                         + " ORDER BY date, id"):
+        e = dict(r)
+        i = syms.get(ledger.key(e))
+        if i:
+            e["symbol"] = i["symbol"] or e["symbol"]
+            e["name"] = e["name"] or i["name"]
+        out.append(e)
+    return out
+
+
+def check_event(e):
+    """Avviser en hendelse som ikke kan regnes på, før den lagres."""
+    if e.get("type") not in ledger.TYPES:
+        raise ValueError("type er en av " + ", ".join(ledger.TYPES))
+    dt.date.fromisoformat(e["date"])
+    if not (e.get("account") or "").strip():
+        raise ValueError("account mangler")
+    if e["type"] in ledger.SECURITY_TYPES and not ledger.key(e):
+        raise ValueError("isin, symbol eller name trengs for " + e["type"])
+    if e["type"] in ("BUY", "SELL", "TRANSFER_IN", "TRANSFER_OUT", "SPLIT") and not e.get("units"):
+        raise ValueError("units trengs for " + e["type"])
+    if e["type"] in ("BUY", "SELL") and e.get("amount") is None and e.get("price") is None:
+        raise ValueError("amount eller price trengs for " + e["type"])
+    if e["type"] in ("DIVIDEND", "RETURN_OF_CAPITAL", "TAX", "FEE", "INTEREST", "CASH_IN", "CASH_OUT") \
+            and e.get("amount") is None:
+        raise ValueError("amount trengs for " + e["type"])
+
+
+def insert_events(con, events, actor):
+    """Lagrer hendelser; en (source, ext_id) som finnes fra før, hoppes over.
+    Gir (nye, duplikater)."""
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    new = dup = 0
+    for e in events:
+        check_event(e)
+        cur = con.execute(
+            "INSERT OR IGNORE INTO ledger (" + ", ".join(LEDGER_FIELDS) + ", created_by, created_at)"
+            " VALUES (" + ",".join("?" * (len(LEDGER_FIELDS) + 2)) + ")",
+            tuple(e.get(f) for f in LEDGER_FIELDS) + (actor, now))
+        if cur.rowcount:
+            new += 1
+        else:
+            dup += 1
+    return new, dup
+
+
+def price_map(con):
+    """Siste kurs i NOK per symbol: {symbol: {price, date, currency}}."""
+    out = {}
+    for r in con.execute("""SELECT * FROM prices p WHERE date = (SELECT max(date) FROM prices
+                              WHERE symbol = p.symbol) AND price_nok IS NOT NULL"""):
+        out[r["symbol"]] = {"price": r["price_nok"], "date": r["date"], "currency": r["currency"]}
+    return out
+
+
+def fx_to_nok(cur, cache):
+    """Kurs fra `cur` til NOK. Yahoo oppgir britiske kurser i pence (GBp)."""
+    if cur in (None, "", "NOK"):
+        return 1.0
+    if cur == "GBp":
+        return fx_to_nok("GBP", cache) / 100
+    if cur not in cache:
+        cache[cur] = fetch_price(f"{cur}NOK=X")[0]
+    return cache[cur]
+
+
+def price_ledger(con, errors):
+    """Henter dagens kurs for alle papirene i hovedboka og lagrer den."""
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    fx = {}
+    # Papirer uten symbol slås opp på ISIN én gang. Treffet lagres som et
+    # vanlig instrument (med hvem som satte det), så det kan rettes.
+    known = {r["key"] for r in con.execute("SELECT key FROM instruments")}
+    for e in load_ledger(con):
+        isin = e.get("isin")
+        if isin and not e.get("symbol") and isin not in known:
+            known.add(isin)
+            try:
+                sym = search_symbol(isin)
+            except Exception as err:  # noqa: BLE001
+                errors.append(f"symbolsøk {isin}: {err}")
+                continue
+            con.execute("INSERT OR REPLACE INTO instruments VALUES (?,?,?,?,?,?)",
+                        (isin, sym, e.get("name"), "funnet med Yahoo-søk på ISIN" if sym
+                         else "Yahoo-søket ga ikke ett entydig treff", "auto", now))
+            log_event(con, "auto", "ledger/instrument", {"key": isin, "symbol": sym})
+    syms = sorted({e["symbol"] for e in load_ledger(con) if e.get("symbol")})
+    for sym in syms:
+        try:
+            price, day, cur = fetch_price(sym)
+            con.execute("INSERT OR REPLACE INTO prices VALUES (?,?,?,?,?,?)",
+                        (sym, day, price, cur, price * fx_to_nok(cur, fx), now))
+        except Exception as e:  # noqa: BLE001 - vises på siden
+            errors.append(f"kurs {sym}: {e}")
+
+
+def backfill_history(con, errors):
+    """Fyller formuen bakover for hovedboka: verdien ved hvert månedsskifte
+    siden første hendelse, med historiske kurser. Rader som finnes, røres
+    ikke, så en verdi lagt inn for hånd eller fra den daglige verdsettingen
+    går foran. Kurshistorikken hentes én gang per papir."""
+    events = load_ledger(con)
+    if not events:
+        return
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    first = {}
+    for e in events:
+        if e.get("symbol"):
+            first[e["symbol"]] = min(first.get(e["symbol"], e["date"]), e["date"])
+    with lock:
+        cfg = load_config()
+    fetched = cfg.get("history_fetched") or {}
+    for sym, start in first.items():
+        have = con.execute("SELECT min(date) FROM prices WHERE symbol = ?", (sym,)).fetchone()[0]
+        # Ett forsøk i måneden holder for et papir som er yngre enn kjøpet.
+        if (have and have <= start) or fetched.get(sym, "") > (dt.date.today() - dt.timedelta(days=30)).isoformat():
+            continue
+        fetched[sym] = dt.date.today().isoformat()
+        try:
+            hist, cur = fetch_history(sym)
+            fx = {}
+            if cur not in ("NOK", None, ""):
+                base = "GBP" if cur == "GBp" else cur
+                fxh, _ = fetch_history(f"{base}NOK=X")
+                fx = dict(fxh)
+            for d, c in hist:
+                rate = 1.0 if not fx else (fx.get(d) or next((v for k, v in sorted(fx.items(), reverse=True)
+                                                             if k <= d), None))
+                if rate is None:
+                    continue
+                if cur == "GBp":
+                    rate /= 100
+                con.execute("INSERT OR IGNORE INTO prices VALUES (?,?,?,?,?,?)",
+                            (sym, d, c, cur, c * rate, now))
+        except Exception as err:  # noqa: BLE001
+            errors.append(f"kurshistorikk {sym}: {err}")
+    with lock:
+        cfg = load_config()
+        cfg["history_fetched"] = fetched
+        save_config(cfg)
+    series = {}
+    for r in con.execute("SELECT symbol, date, price_nok FROM prices WHERE price_nok IS NOT NULL ORDER BY date"):
+        series.setdefault(r["symbol"], []).append((r["date"], r["price_nok"]))
+    today = dt.datetime.now(TZ).date()
+    start = min(e["date"] for e in events)
+    for d in month_ends(start, today):
+        if d >= today.isoformat():
+            continue
+        values, missing = ledger.value_at(events, series, d)
+        for account, value in values.items():
+            note = "auto: hovedboka, historisk kurs"
+            if missing.get(account):
+                note += f", {missing[account]} papirer uten kurs"
+            con.execute("INSERT OR IGNORE INTO holdings VALUES (?,?,?,?,?,?,?)",
+                        (d, account, "verdipapirer", round(value, 2), "NOK", note, now))
+
+
+def portfolio_now(con):
+    today = dt.datetime.now(TZ).date()
+    p = ledger.portfolio(load_ledger(con), price_map(con), today)
+    # Samme konto verdsatt to steder ville telt dobbelt i formuen.
+    accounts = {a["account"] for a in p["accounts"]}
+    for r in con.execute("SELECT source, kind FROM positions"):
+        if r["source"] in accounts:
+            p["warnings"].append({"level": "advarsel", "events": [],
+                                  "message": f"«{r['source']} {r['kind']}» verdsettes også som andeler "
+                                             "(positions); slett den når hovedboka dekker kontoen"})
+    return p
 
 
 # --- Enable Banking ----------------------------------------------------------
@@ -783,26 +1201,383 @@ def fetch_all(reason):
         con.close()
 
 
+def daily_due(last_at, now):
+    """Er dagens kjøring ikke gjort ennå? Den daglige hentingen og
+    verdsettingen går første runde etter FETCH_HOUR hver dag. En manuell
+    kjøring i går kveld flytter den ikke (før gjaldt 23 timer siden sist,
+    så «Hent nå» kl. 18 skjøv morgenhentingen til kl. 18 neste dag)."""
+    if now.hour < FETCH_HOUR:
+        return False
+    if not last_at:
+        return True
+    last = dt.datetime.fromisoformat(last_at).astimezone(TZ)
+    return last.date() < now.date() or last.hour < FETCH_HOUR
+
+
 def scheduler():
     while True:
         try:
             cfg = load_config()
-            last = (cfg.get("last_run") or {}).get("at")
             now = dt.datetime.now(TZ)
-            due = not last or (
-                dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(last)
-                > dt.timedelta(hours=23)
-                and now.hour >= FETCH_HOUR
-            )
-            if cfg.get("sessions") and due:
+            if cfg.get("sessions") and daily_due(cfg.get("last_daily"), now):
                 fetch_all("daglig")
-            last_v = (load_config().get("valuation") or {}).get("at")
-            if now.hour >= FETCH_HOUR and (not last_v or dt.datetime.now(dt.timezone.utc)
-                                           - dt.datetime.fromisoformat(last_v) > dt.timedelta(hours=23)):
+                cfg = load_config()
+                cfg["last_daily"] = now.isoformat(timespec="seconds")
+                save_config(cfg)
+            if daily_due((load_config().get("valuation") or {}).get("at"), now):
                 value_all()
         except Exception:  # noqa: BLE001
             traceback.print_exc()
         time.sleep(600)
+
+
+class Invalid(ValueError):
+    pass
+
+
+CHANGES = ("/rule", "/rule/delete", "/category", "/override", "/fact", "/goal",
+           "/ledger/event", "/ledger/void", "/ledger/instrument")
+
+
+def change(action, f, who):
+    """Alt en agent eller eieren kan rette: regler, kategorier, overstyringer,
+    husstandsfakta, mål og investeringshovedboka. Ingenting her rører
+    bankdataene eller kan flytte penger, og hver endring står i
+    hendelsesloggen (/api/events) med hvem som gjorde den. Brukes av
+    skjemaene, JSON-API-et og MCP-verktøyene, så reglene er de samme."""
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    f = {k: ("" if v is None else str(v)) for k, v in f.items()}
+    result = {"ok": True}
+    with tx() as con:
+        if action == "rule":
+            re.compile(f["pattern"])  # et ugyldig uttrykk avvises før det lagres
+            if (f.get("field") or "any") not in ("any", "counterparty", "text"):
+                raise Invalid("field er any, counterparty eller text")
+            cur = con.execute(
+                "INSERT INTO rules (pattern, category, priority, note, created_by, created_at, field)"
+                " VALUES (?,?,?,?,?,?,?)",
+                (f["pattern"], f["category"].strip(), int(f.get("priority") or 100),
+                 f.get("note", ""), who, now, f.get("field") or "any"))
+            result["id"] = cur.lastrowid
+            log_event(con, who, "rule", {"id": cur.lastrowid, **f})
+        elif action == "rule/delete":
+            con.execute("DELETE FROM rules WHERE id = ?", (int(f["id"]),))
+            log_event(con, who, "rule/delete", f)
+        elif action == "category":
+            if f["type"] not in CATEGORY_TYPES:
+                raise Invalid("type er " + ", ".join(CATEGORY_TYPES))
+            con.execute("INSERT OR REPLACE INTO categories VALUES (?,?)", (f["name"].strip(), f["type"]))
+            log_event(con, who, "category", f)
+        elif action == "override":
+            if f.get("category"):
+                con.execute("INSERT OR REPLACE INTO overrides VALUES (?,?,?,?,?,?)",
+                            (f["account"], f["id"], f["category"].strip(), f.get("note", ""), who, now))
+            else:
+                con.execute("DELETE FROM overrides WHERE account = ? AND id = ?", (f["account"], f["id"]))
+            log_event(con, who, "override", f)
+        elif action == "fact":
+            if f.get("value", "") == "":
+                con.execute("DELETE FROM facts WHERE key = ?", (f["key"],))
+            else:
+                con.execute("INSERT OR REPLACE INTO facts VALUES (?,?,?,?,?)",
+                            (f["key"].strip(), f["value"], f.get("note", ""), who, now))
+            log_event(con, who, "fact", f)
+        elif action == "goal":
+            if (f.get("target") or "").strip() == "":
+                con.execute("DELETE FROM goals WHERE name = ?", (f["name"],))
+            else:
+                re.compile(f.get("match") or "")
+                if f.get("target_date"):
+                    dt.date.fromisoformat(f["target_date"])
+                con.execute("INSERT OR REPLACE INTO goals VALUES (?,?,?,?,?,?,?)",
+                            (f["name"].strip(), number(f["target"]), f.get("match", ""),
+                             f.get("target_date") or None, f.get("note", ""), who, now))
+            log_event(con, who, "goal", f)
+        elif action == "ledger/event":
+            e = {k: (f.get(k) or "").strip() or None for k in LEDGER_FIELDS}
+            for k in ("units", "price", "amount", "fee"):
+                if e[k] is not None:
+                    e[k] = number(e[k])
+            e["type"] = (e["type"] or "").upper()
+            e["source"] = e["source"] or "manuell"
+            e["ext_id"] = e["ext_id"] or secrets.token_hex(8)
+            e["currency"] = e["currency"] or "NOK"
+            check_event(e)
+            insert_events(con, [e], who)
+            rid = con.execute("SELECT id FROM ledger WHERE source = ? AND ext_id = ?",
+                              (e["source"], e["ext_id"])).fetchone()[0]
+            result["id"] = rid
+            log_event(con, who, "ledger/event", {"id": rid, **{k: v for k, v in e.items() if v is not None}})
+        elif action == "ledger/void":
+            n = con.execute("UPDATE ledger SET voided_at = ? WHERE id = ? AND voided_at IS NULL",
+                            (now, int(f["id"]))).rowcount
+            result["ok"] = bool(n)
+            log_event(con, who, "ledger/void", f)
+        elif action == "ledger/instrument":
+            con.execute("INSERT OR REPLACE INTO instruments VALUES (?,?,?,?,?,?)",
+                        (f["key"].strip(), (f.get("symbol") or "").strip() or None,
+                         (f.get("name") or "").strip() or None, f.get("note", ""), who, now))
+            log_event(con, who, "ledger/instrument", f)
+        else:
+            raise Invalid(f"ukjent endring: {action}")
+    return result
+
+
+def import_statement(fmt, data, account, dry_run, who):
+    """Leser en meglereksport inn i hovedboka (importers.py). Med dry_run
+    vises hendelsene uten å lagres. Samme fil to ganger gir ingen duplikater."""
+    if fmt not in importers.IMPORTERS:
+        raise Invalid("format er en av " + ", ".join(importers.IMPORTERS))
+    if fmt.endswith("-pdf") and isinstance(data, bytes):
+        data = data.decode("utf-8", "replace")
+    try:
+        events, warnings = importers.IMPORTERS[fmt](data, account)
+    except Exception as err:  # noqa: BLE001
+        traceback.print_exc()
+        raise Invalid(f"kunne ikke lese fila: {err}") from err
+    if dry_run:
+        return {"events": events, "warnings": warnings}
+    bad, good = [], []
+    for e in events:
+        try:
+            check_event(e)
+            good.append(e)
+        except (ValueError, KeyError) as err:
+            bad.append(f"{e.get('type')} {e.get('date')}: {err}")
+    with tx() as con:
+        new, dup = insert_events(con, good, who)
+        log_event(con, who, "ledger/import", {"format": fmt, "new": new, "duplicates": dup,
+                                              "skipped": len(bad), "warnings": len(warnings)})
+    return {"new": new, "duplicates": dup, "skipped": bad, "warnings": warnings}
+
+
+# --- MCP ---------------------------------------------------------------------
+# Tally som MCP-server (Streamable HTTP, uten tilstand), så Claude bruker
+# verktøy i stedet for curl. Samme funksjoner og regler som JSON-API-et:
+# koden regner, agenten tolker, og endringene går gjennom change().
+
+MCP_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
+MCP_INSTRUCTIONS = """Tally er eierens private økonomi: bankkontoer via PSD2 (bare lesing),
+investeringer (hendelseslogg med FIFO og XIRR), lån, bolig, mål og husstandsfakta.
+
+Slik brukes den:
+- Tallene regnes ut av verktøyene. Ikke regn summer, avkastning eller formue
+  selv når et verktøy gir dem; tolk og forklar dem.
+- Les `warnings` i svarene før du bruker tallene, og si fra om dem.
+- Les husstandsfakta (reference) før du regner på formue eller delte
+  kontoer: eierandeler og delte lån står der.
+- Du kan rette kategorier, regler, overstyringer, fakta, mål og
+  investeringshovedboka. Alt logges med hvem som gjorde det. Bankdataene
+  kan bare leses, og ingenting her kan flytte penger.
+- Ingen personlige investeringsråd: fakta, regnestykker og hva tallene viser.
+- Tallene er private. De skal aldri i git, issues, PR-er eller annet som
+  deles."""
+
+
+def _month(a):
+    m = a.get("month") or dt.datetime.now(TZ).strftime("%Y-%m")
+    if not re.fullmatch(r"\d{4}-\d{2}", m):
+        raise Invalid("month er ÅÅÅÅ-MM")
+    return m
+
+
+def _read(fn):
+    def run(a, who):
+        con = db()
+        try:
+            return fn(con, a)
+        finally:
+            con.close()
+    return run
+
+
+def _transactions(con, a):
+    txs = categorize(con, load_transactions(con, a.get("from") or "", a.get("to") or "9999"))
+    if a.get("account"):
+        txs = [t for t in txs if t["account"] == a["account"]]
+    if a.get("category"):
+        txs = [t for t in txs if (t.get("category") or "") == a["category"]]
+    if a.get("search"):
+        rx = re.compile(a["search"], re.I)
+        txs = [t for t in txs if rx.search(f"{t.get('counterparty') or ''} {t.get('text') or ''}")]
+    txs.sort(key=lambda t: t.get("booking_date") or "", reverse=True)
+    limit = int(a.get("limit") or 200)
+    return {"count": len(txs), "transactions": txs[:limit], "truncated": len(txs) > limit}
+
+
+def _reference(con, a):
+    return {t: [dict(r) for r in con.execute(f"SELECT * FROM {t}")]
+            for t in ("facts", "categories", "rules", "instruments", "positions", "loans")}
+
+
+def _status(con, a):
+    cfg = load_config()
+    return {"last_run": cfg.get("last_run"), "valuation": cfg.get("valuation"),
+            "sessions": [{k: x.get(k) for k in ("bank", "valid_until", "last_fetch", "error")}
+                         for x in cfg["sessions"]]}
+
+
+def _accounts(con, a):
+    return [dict(r) for r in con.execute(
+        """SELECT a.key AS account, a.bank, a.name, a.currency, a.product,
+                  b.balance_type, b.amount, b.reference_date, b.fetched_at
+           FROM accounts a LEFT JOIN balances b ON b.account = a.key AND b.fetched_at =
+             (SELECT max(fetched_at) FROM balances WHERE account = a.key)""")]
+
+
+def _networth(con, a):
+    today = dt.datetime.now(TZ).date()
+    return net_worth(con, month_ends(a.get("from") or (today - dt.timedelta(days=365)).isoformat(), today))
+
+
+def _ledger(con, a):
+    ev = load_ledger(con, include_void=bool(a.get("include_void")))
+    return [e for e in ev if not a.get("account") or e["account"] == a["account"]]
+
+
+def _events(con, a):
+    return [dict(r) for r in con.execute("SELECT * FROM events WHERE at >= ? ORDER BY at",
+                                         (a.get("from") or "",))]
+
+
+def _change(action, fields):
+    def run(a, who):
+        return change(action, {k: a[k] for k in fields if k in a and a[k] is not None}, who)
+    return run
+
+
+def _schema(props, required=()):
+    return {"type": "object", "properties": {k: {"type": t, "description": d} for k, (t, d) in props.items()},
+            "required": list(required), "additionalProperties": False}
+
+
+S, N, B = "string", "number", "boolean"
+MONTH = {"month": (S, "ÅÅÅÅ-MM; standard er inneværende måned")}
+LEDGER_PROPS = {
+    "date": (S, "ÅÅÅÅ-MM-DD"), "account": (S, "kontoen, f.eks. «Nordnet ASK»"),
+    "type": (S, "BUY, SELL, DIVIDEND, RETURN_OF_CAPITAL, TAX, FEE, INTEREST, CASH_IN, CASH_OUT, "
+                "SPLIT, TRANSFER_IN eller TRANSFER_OUT"),
+    "isin": (S, "ISIN-en (primærnøkkelen for papiret)"), "symbol": (S, "Yahoo-symbolet, valgfritt"),
+    "name": (S, "papirets navn"), "units": (N, "antall andeler, alltid positivt (ved SPLIT: endringen)"),
+    "price": (N, "kurs per andel i NOK"), "fee": (N, "kurtasje i NOK"),
+    "amount": (N, "kontantbeløpet i NOK sett fra kontoen: kjøp, gebyr, skatt og uttak er negative"),
+    "note": (S, "merknad"),
+}
+
+MCP_TOOLS = [
+    ("status", "Samtykkene til bankene (gyldig til, siste henting, feil) og siste verdsetting.",
+     {}, (), _read(_status), True),
+    ("accounts", "Bankkontoene med siste saldo.", {}, (), _read(_accounts), True),
+    ("month_summary", "Månedssammendrag: inntekt, forbruk, sparing og overføringer per kategori, "
+     "med transaksjonene bak hvert tall, det som mangler kategori og sparerate. `own` er eierens "
+     "egen del: felleskontoene med hans andel og lånerenten som forbruk. Bruk `own` når spørsmålet "
+     "gjelder ham, `totals` når det gjelder husstanden.",
+     MONTH, (), _read(lambda con, a: month_summary(con, _month(a))), True),
+    ("transactions", "Kategoriserte banktransaksjoner, nyeste først, med hvorfor de har sin kategori.",
+     {"from": (S, "fra dato ÅÅÅÅ-MM-DD"), "to": (S, "til dato"), "account": (S, "kontonøkkel"),
+      "category": (S, "bare denne kategorien"), "search": (S, "regulært uttrykk mot motpart og tekst"),
+      "limit": (N, "maks antall, standard 200")}, (), _read(_transactions), True),
+    ("recurring", "Faste trekk og inntekter: månedlig eller årlig, siste beløp, prisendring, "
+     "neste ventet og status (aktiv, uteblitt, avsluttet).", {}, (), _read(lambda con, a: recurring(con)), True),
+    ("anomalies", "Avvik i en måned: doble trekk, gebyrer, uvanlig store kjøp og nye mottakere.",
+     MONTH, (), _read(lambda con, a: anomalies(con, _month(a))), True),
+    ("net_worth", "Formuen ved hvert månedsskifte, med alle delene (kontoer, investeringer, lån, bolig).",
+     {"from": (S, "fra dato; standard er ett år tilbake")}, (), _read(_networth), True),
+    ("portfolio", "Investeringene: beholdning per papir og konto, kostpris (FIFO), verdi, urealisert og "
+     "realisert gevinst, utbytte, årlig avkastning (XIRR) og datakvalitetsvarsler.",
+     {}, (), _read(lambda con, a: portfolio_now(con)), True),
+    ("gains", "Realisert gevinst og tap (FIFO), utbytte, skatt og tilbakebetalinger per år. Grunnlag å "
+     "kontrollere skattemeldingen mot, ikke en skatteberegning.",
+     {"year": (S, "ÅÅÅÅ; tomt gir alle år")}, (), _read(lambda con, a: ledger.gains_by_year(load_ledger(con), a.get("year"))), True),
+    ("goals", "Målene (f.eks. 1 mill. investert) med framdrift, faktisk tempo per måned, lineær "
+     "framskriving uten antatt avkastning, og hva som trengs per måned til måldatoen.",
+     {}, (), _read(lambda con, a: goals_now(con)), True),
+    ("ledger", "Hendelsene i investeringshovedboka.",
+     {"account": (S, "bare denne kontoen"), "include_void": (B, "ta med annullerte")}, (), _read(_ledger), True),
+    ("reference", "Husstandsfakta, kategorier, regler, papirer (symboler), andeler og lån. Les fakta før "
+     "du regner på formue eller delte kontoer.", {}, (), _read(_reference), True),
+    ("changes", "Hendelsesloggen: hvem endret hva og når.", {"from": (S, "fra tidspunkt (ISO)")}, (),
+     _read(_events), True),
+    ("add_rule", "Ny kategoriregel: regulært uttrykk (uten hensyn til store/små bokstaver) mot motpart, "
+     "tekst eller begge. Lavest prioritet vinner. Gjelder hele historikken.",
+     {"pattern": (S, "regulært uttrykk"), "category": (S, "kategorien"),
+      "field": (S, "any, counterparty eller text"), "priority": (N, "standard 100"), "note": (S, "hvorfor")},
+     ("pattern", "category"), _change("rule", ("pattern", "category", "field", "priority", "note")), False),
+    ("delete_rule", "Fjern en kategoriregel.", {"id": (N, "regelens id")}, ("id",), _change("rule/delete", ("id",)), False),
+    ("set_category", "Sett typen til en kategori: forbruk, inntekt, sparing eller overføring.",
+     {"name": (S, "kategorien"), "type": (S, "forbruk, inntekt, sparing eller overføring")},
+     ("name", "type"), _change("category", ("name", "type")), False),
+    ("override_category", "Kategori for én transaksjon (går foran reglene). Tom kategori fjerner overstyringen.",
+     {"account": (S, "kontonøkkel"), "id": (S, "transaksjonens id"), "category": (S, "kategorien"),
+      "note": (S, "hvorfor")}, ("account", "id"), _change("override", ("account", "id", "category", "note")), False),
+    ("set_fact", "Husstandsfakta, f.eks. eierandel i boligen. Tom verdi fjerner faktumet.",
+     {"key": (S, "nøkkel"), "value": (S, "verdi"), "note": (S, "kilde eller forklaring")},
+     ("key",), _change("fact", ("key", "value", "note")), False),
+    ("set_goal", "Et mål med teller: et regulært uttrykk mot delene i net_worth (tomt = hele formuen). "
+     "Tom target fjerner målet.",
+     {"name": (S, "navnet"), "target": (N, "målbeløpet i NOK"), "match": (S, "regulært uttrykk"),
+      "target_date": (S, "ÅÅÅÅ-MM-DD, valgfritt"), "note": (S, "merknad")},
+     ("name",), _change("goal", ("name", "target", "match", "target_date", "note")), False),
+    ("add_ledger_event", "Før en hendelse i investeringshovedboka (f.eks. fra en sluttseddel eller et "
+     "skjermbilde). Sjekk portfolio-advarslene etterpå.",
+     LEDGER_PROPS, ("date", "account", "type"), _change("ledger/event", tuple(LEDGER_PROPS)), False),
+    ("void_ledger_event", "Annuller en feilført hendelse. Den slettes ikke, men telles ikke lenger.",
+     {"id": (N, "hendelsens id")}, ("id",), _change("ledger/void", ("id",)), False),
+    ("set_instrument", "Yahoo-symbol og navn for et papir, så det kan verdsettes.",
+     {"key": (S, "ISIN-en"), "symbol": (S, "Yahoo-symbolet, f.eks. EQNR.OL eller 0P0000XXXX.IR"),
+      "name": (S, "navn"), "note": (S, "merknad")}, ("key",), _change("ledger/instrument", ("key", "symbol", "name", "note")), False),
+    ("import_statement", "Les inn en meglereksport. Bruk dry_run først og les advarslene. "
+     "nordnet-pdf tar teksten fra `pdftotext -layout`; nordnet-csv tar CSV-teksten; "
+     "tally-json tar sikkerhetskopien fra den gamle Tally-appen (kontoene følger med); "
+     "vps-xlsx tar VPS-eksporten som base64.",
+     {"format": (S, "nordnet-pdf, nordnet-csv, tally-json eller vps-xlsx"), "content": (S, "filinnholdet som tekst"),
+      "account": (S, "kontonavnet, f.eks. «Nordnet ASK»"), "dry_run": (B, "bare vis, ikke lagre")},
+     ("format", "content"),
+     lambda a, who: import_statement(a["format"], a["content"], a.get("account"), bool(a.get("dry_run")), who),
+     False),
+]
+
+
+def mcp_handle(msg, who):
+    """Ett JSON-RPC-kall. Gir svaret, eller None for en varsling."""
+    mid, method, params = msg.get("id"), msg.get("method", ""), msg.get("params") or {}
+    if mid is None:
+        return None
+
+    def ok(result):
+        return {"jsonrpc": "2.0", "id": mid, "result": result}
+
+    if method == "initialize":
+        v = params.get("protocolVersion")
+        return ok({"protocolVersion": v if v in MCP_VERSIONS else MCP_VERSIONS[1],
+                   "capabilities": {"tools": {"listChanged": False}},
+                   "serverInfo": {"name": "tally", "title": "Tally", "version": "1"},
+                   "instructions": MCP_INSTRUCTIONS})
+    if method == "ping":
+        return ok({})
+    if method == "tools/list":
+        return ok({"tools": [{"name": n, "description": d, "inputSchema": _schema(p, r),
+                              "annotations": {"readOnlyHint": ro, "destructiveHint": False,
+                                              "openWorldHint": False}}
+                             for n, d, p, r, _, ro in MCP_TOOLS]})
+    if method == "tools/call":
+        tool = next((t for t in MCP_TOOLS if t[0] == params.get("name")), None)
+        if not tool:
+            return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": "ukjent verktøy"}}
+        args = params.get("arguments") or {}
+        missing = [r for r in tool[3] if args.get(r) in (None, "")]
+        try:
+            if missing:
+                raise Invalid("mangler " + ", ".join(missing))
+            out = tool[4](args, who)
+        except (Invalid, KeyError, ValueError, re.error) as err:
+            return ok({"content": [{"type": "text", "text": f"ugyldig: {err}"}], "isError": True})
+        text = json.dumps(out, ensure_ascii=False, default=str)
+        res = {"content": [{"type": "text", "text": text}], "isError": False}
+        if isinstance(out, dict):
+            res["structuredContent"] = out
+        return ok(res)
+    return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"ukjent metode {method}"}}
 
 
 # --- web ---------------------------------------------------------------------
@@ -917,6 +1692,8 @@ def page(h):
         "<input name=currency value=NOK size=4> Merknad <input name=note size=16> "
         "<button>Lagre</button></p></form><p>Lån og gjeld legges inn som negativ verdi.</p>")
     out.append(valuation_section())
+    out.append(ledger_section())
+    out.append(goals_section())
 
     if not is_owner(h):
         out.append("<h2>Oppsett</h2><p>Oppsett, samtykker og henting gjøres bare fra eierens "
@@ -1008,6 +1785,72 @@ def valuation_section():
     return "".join(out)
 
 
+def kr(x):
+    return "" if x is None else f"{x:,.0f}".replace(",", " ")
+
+
+def pct(x):
+    return "" if x is None else f"{x * 100:.1f} %"
+
+
+def ledger_section():
+    con = db()
+    p = portfolio_now(con)
+    con.close()
+    out = ["<h2>Investeringer (hovedboka)</h2>"]
+    if p["holdings"]:
+        out.append("<table><tr><th>Konto</th><th>Papir</th><th>Andeler</th><th>Verdi</th>"
+                   "<th>Urealisert</th><th>Utbytte</th><th>Årlig avk.</th></tr>")
+        for h in p["holdings"]:
+            if h["units"] <= 0 and not h["realized"]:
+                continue
+            out.append(f"<tr><td>{esc(h['account'])}</td><td>{esc(h['name'] or h['key'])}</td>"
+                       f"<td>{h['units']:g}</td><td>{kr(h['value'])}</td><td>{kr(h['unrealized'])}</td>"
+                       f"<td>{kr(h['dividends'])}</td><td>{pct(h['xirr'])}</td></tr>")
+        t = p["total"]
+        out.append(f"<tr><th>Totalt</th><th></th><th></th><th>{kr(t['value'])}</th><th></th>"
+                   f"<th>{kr(t['dividends'])}</th><th>{pct(t['xirr'])}</th></tr></table>")
+    for w in p["warnings"]:
+        out.append(f"<p class={'feil' if w['level'] == 'feil' else 'info'}>{esc(w['message'])}</p>")
+    types = "".join(f"<option>{t}</option>" for t in ledger.TYPES)
+    out.append(
+        "<form method=post action=/ledger/event><p>Dato <input name=date type=date required> "
+        "Konto <input name=account required size=12> "
+        f"<select name=type>{types}</select> ISIN <input name=isin size=12> "
+        "Navn <input name=name size=14> Antall <input name=units size=8 inputmode=decimal> "
+        "Kurs <input name=price size=8 inputmode=decimal> Kurtasje <input name=fee size=6 inputmode=decimal> "
+        "Beløp (kjøp negativt) <input name=amount size=10 inputmode=decimal> "
+        "<button>Før</button></p></form>"
+        "<form method=post action=/ledger/import enctype=multipart/form-data><p>Importer "
+        "<select name=format><option>nordnet-csv</option><option>nordnet-pdf</option><option>tally-json</option><option>vps-xlsx</option></select> "
+        "<input type=file name=file required> <label><input type=checkbox name=dry_run value=1 checked> "
+        "bare vis</label> <button>Les inn</button></p></form>"
+        "<form method=post action=/ledger/instrument><p>Yahoo-symbol for et papir: ISIN <input name=key required size=12> "
+        "Symbol <input name=symbol size=14> Navn <input name=name size=14> <button>Lagre</button></p></form>"
+        "<p>JSON: <a href=/api/portfolio>/api/portfolio</a>, <a href=/api/ledger>/api/ledger</a>, "
+        "<a href=/api/gains>/api/gains</a></p>")
+    return "".join(out)
+
+
+def goals_section():
+    con = db()
+    goals = goals_now(con)
+    con.close()
+    out = ["<h2>Mål</h2>"]
+    if goals:
+        out.append("<table><tr><th>Mål</th><th>Nå</th><th>Mål</th><th>Andel</th><th>Tempo/mnd</th><th>Anslått</th></tr>")
+        for g in goals:
+            out.append(f"<tr><td>{esc(g['name'])}</td><td>{kr(g['current'])}</td><td>{kr(g['target'])}</td>"
+                       f"<td>{pct(g['progress'])}</td><td>{kr(g['pace_12m'] if g['pace_12m'] is not None else g['pace_6m'])}</td>"
+                       f"<td>{esc(g['projected_date'] or '')}</td></tr>")
+        out.append("</table><p>Anslaget er faktisk tempo framskrevet lineært, uten antatt avkastning.</p>")
+    out.append("<form method=post action=/goal><p>Navn <input name=name required size=14> "
+               "Mål <input name=target size=10 inputmode=decimal> "
+               "Teller (regulært uttrykk mot delene i formuen, tomt = alt) <input name=match size=18> "
+               "Innen <input name=target_date type=date> <button>Lagre</button></p></form>")
+    return "".join(out)
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         # Stier og spørringer kan inneholde engangskoder; logg bare metode og status.
@@ -1041,9 +1884,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        con = None
         try:
             if u.path == "/healthz":
                 return self.send(200, "ok", "text/plain")
+            if u.path == "/mcp":
+                # Ingen SSE-strøm: alle svar kommer i POST-svaret (Streamable HTTP).
+                return self.send(405, "bruk POST", "text/plain", {"Allow": "POST"})
             if u.path == "/":
                 return self.send(200, page(self))
             if u.path == "/callback":
@@ -1125,14 +1972,42 @@ class Handler(BaseHTTPRequestHandler):
                 rows = con.execute("SELECT * FROM holdings WHERE date >= ? ORDER BY date, source, kind",
                                    (q.get("from", ""),)).fetchall()
                 return self.json([dict(r) for r in rows])
+            if u.path == "/api/goals":
+                return self.json(goals_now(con))
+            if u.path == "/api/ledger":
+                ev = load_ledger(con, include_void=q.get("include_void") == "1")
+                if q.get("account"):
+                    ev = [e for e in ev if e["account"] == q["account"]]
+                return self.json(ev)
+            if u.path == "/api/portfolio":
+                return self.json(portfolio_now(con))
+            if u.path == "/api/gains":
+                return self.json(ledger.gains_by_year(load_ledger(con), q.get("year")))
+            if u.path == "/api/instruments":
+                return self.json([dict(r) for r in con.execute("SELECT * FROM instruments ORDER BY key")])
+            if u.path == "/api/prices":
+                rows = con.execute("SELECT * FROM prices WHERE (?1 IS NULL OR symbol = ?1) ORDER BY symbol, date",
+                                   (q.get("symbol"),)).fetchall()
+                return self.json([dict(r) for r in rows])
             return self.send(404, "finnes ikke", "text/plain")
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
             return self.send(500, f"feil: {esc(e)}", "text/plain")
+        finally:
+            if con is not None:
+                con.close()
+
+    def do_DELETE(self):
+        # MCP-klienter avslutter en økt med DELETE; vi har ingen økter.
+        return self.send(405, "ingen økter", "text/plain", {"Allow": "POST"})
 
     def do_POST(self):
         if not self.same_origin():
             return self.send(403, "feil opphav", "text/plain")
+        if self.path.split("?")[0] == "/ledger/import":
+            return self.ledger_import()
+        if self.path == "/mcp":
+            return self.mcp()
         f = self.form()
         if self.path in ("/app-id", "/connect", "/fetch", "/forget") and not is_owner(self):
             return self.send(403, "bare fra eierens egne enheter", "text/plain")
@@ -1175,10 +2050,13 @@ class Handler(BaseHTTPRequestHandler):
                 con.close()
                 self.log(f)
                 return self.redirect("/")
-            if self.path in ("/rule", "/rule/delete", "/category", "/override", "/fact"):
-                return self.annotate(f)
+            if self.path in CHANGES:
+                try:
+                    return self.done(change(self.path.lstrip("/"), f, self.actor()))
+                except (Invalid, KeyError, ValueError, re.error) as err:
+                    return self.send(400, f"ugyldig: {esc(err)}", "text/plain")
             if self.path == "/position":
-                with db() as con:
+                with tx() as con:
                     con.execute("INSERT OR REPLACE INTO positions (source, kind, symbol, units, note,"
                                 " updated_at, monthly) VALUES (?,?,?,?,?,?,?)",
                                 (f["source"].strip(), f["kind"].strip(), f["symbol"].strip(),
@@ -1191,7 +2069,7 @@ class Handler(BaseHTTPRequestHandler):
                 if f.get("method", "annuitet") not in ("annuitet", "serie"):
                     return self.send(400, "method er annuitet eller serie", "text/plain")
                 dt.date.fromisoformat(f["date"])
-                with db() as con:
+                with tx() as con:
                     con.execute("INSERT OR REPLACE INTO loans VALUES (?,?,?,?,?,?,?,?,?,?)",
                                 (f["source"].strip(), f["kind"].strip(), abs(number(f["balance"])),
                                  f["date"], number(f["rate"]), number(f["payment"]),
@@ -1202,7 +2080,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.redirect("/")
             if self.path in ("/position/delete", "/loan/delete"):
                 table = "positions" if self.path.startswith("/position") else "loans"
-                with db() as con:
+                with tx() as con:
                     con.execute(f"DELETE FROM {table} WHERE source = ? AND kind = ?",
                                 (f["source"], f["kind"]))
                 self.log(f)
@@ -1233,53 +2111,68 @@ class Handler(BaseHTTPRequestHandler):
             traceback.print_exc()
             return self.send(500, f"feil: {esc(e)}", "text/plain")
 
+    def done(self, obj):
+        """Skjema fra siden får en redirect, agenter får JSON."""
+        if "text/html" in (self.headers.get("Accept") or ""):
+            return self.redirect("/")
+        return self.json(obj)
+
+    def ledger_import(self):
+        """Leser inn en meglereksport. Kroppen er filinnholdet (curl
+        --data-binary @fil), eller et skjema med fila. ?format=nordnet-pdf
+        (teksten fra pdftotext -layout) eller nordnet-csv; ?account= setter
+        kontonavnet; ?dry_run=1 viser hendelsene uten å lagre dem."""
+        q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
+        n = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(n)
+        ctype = self.headers.get("Content-Type") or ""
+        if ctype.startswith("multipart/form-data"):
+            import email.parser
+            import email.policy
+            msg = email.parser.BytesParser(policy=email.policy.HTTP).parsebytes(
+                b"Content-Type: " + ctype.encode() + b"\r\n\r\n" + body)
+            for part in msg.iter_parts():
+                name = part.get_param("name", header="content-disposition")
+                if name == "file":
+                    body = part.get_payload(decode=True) or b""
+                elif name in ("format", "account", "dry_run"):
+                    q.setdefault(name, part.get_content().strip())
+        try:
+            res = import_statement(q.get("format", ""), body, q.get("account") or None,
+                                   q.get("dry_run") == "1", self.actor())
+        except Invalid as err:
+            return self.send(400, str(err), "text/plain")
+        return self.done(res) if q.get("dry_run") != "1" else self.json(res)
+
+    def mcp(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            msg = json.loads(self.rfile.read(n) or b"null")
+        except ValueError:
+            return self.send(400, json.dumps({"jsonrpc": "2.0", "id": None,
+                                              "error": {"code": -32700, "message": "ugyldig JSON"}}),
+                             "application/json")
+        who = f"{self.actor()} via mcp"
+        msgs = msg if isinstance(msg, list) else [msg]
+        if not all(isinstance(m, dict) for m in msgs):
+            return self.send(400, "forventer JSON-RPC", "text/plain")
+        try:
+            out = [r for r in (mcp_handle(m, who) for m in msgs) if r is not None]
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+            out = [{"jsonrpc": "2.0", "id": m.get("id"), "error": {"code": -32603, "message": "intern feil"}}
+                   for m in msgs if m.get("id") is not None]
+        if not out:
+            return self.send(202, "", "text/plain")
+        body = out if isinstance(msg, list) else out[0]
+        return self.send(200, json.dumps(body, ensure_ascii=False, default=str), "application/json")
+
     def log(self, f):
-        with db() as con:
+        with tx() as con:
             log_event(con, self.actor(), self.path.lstrip("/"), f)
 
     def actor(self):
         return self.headers.get("Tailscale-User-Login") or "tailnett"
-
-    def annotate(self, f):
-        """Det en agent eller eieren kan rette: regler, kategorier,
-        overstyringer og husstandsfakta. Ingen av dem rører bankdataene, og
-        hver endring står i hendelsesloggen (/api/events)."""
-        now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-        who = self.actor()
-        with db() as con:
-            if self.path == "/rule":
-                re.compile(f["pattern"])  # et ugyldig uttrykk avvises før det lagres
-                if f.get("field", "any") not in ("any", "counterparty", "text"):
-                    return self.send(400, "field er any, counterparty eller text", "text/plain")
-                cur = con.execute(
-                    "INSERT INTO rules (pattern, category, priority, note, created_by, created_at, field)"
-                    " VALUES (?,?,?,?,?,?,?)",
-                    (f["pattern"], f["category"].strip(), int(f.get("priority") or 100),
-                     f.get("note", ""), who, now, f.get("field", "any")))
-                log_event(con, who, "rule", {"id": cur.lastrowid, **f})
-            elif self.path == "/rule/delete":
-                con.execute("DELETE FROM rules WHERE id = ?", (int(f["id"]),))
-                log_event(con, who, "rule/delete", f)
-            elif self.path == "/category":
-                if f["type"] not in CATEGORY_TYPES:
-                    return self.send(400, "type er " + ", ".join(CATEGORY_TYPES), "text/plain")
-                con.execute("INSERT OR REPLACE INTO categories VALUES (?,?)", (f["name"].strip(), f["type"]))
-                log_event(con, who, "category", f)
-            elif self.path == "/override":
-                if f.get("category"):
-                    con.execute("INSERT OR REPLACE INTO overrides VALUES (?,?,?,?,?,?)",
-                                (f["account"], f["id"], f["category"].strip(), f.get("note", ""), who, now))
-                else:
-                    con.execute("DELETE FROM overrides WHERE account = ? AND id = ?", (f["account"], f["id"]))
-                log_event(con, who, "override", f)
-            elif self.path == "/fact":
-                if f.get("value", "") == "":
-                    con.execute("DELETE FROM facts WHERE key = ?", (f["key"],))
-                else:
-                    con.execute("INSERT OR REPLACE INTO facts VALUES (?,?,?,?,?)",
-                                (f["key"].strip(), f["value"], f.get("note", ""), who, now))
-                log_event(con, who, "fact", f)
-        return self.redirect("/") if "text/html" in (self.headers.get("Accept") or "") else self.json({"ok": True})
 
     def callback(self, q):
         if q.get("error"):
