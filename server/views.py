@@ -131,7 +131,7 @@ APP_JS = r"""(function () {
         .then(function (r) { return r.json(); })
         .then(function (d) {
           box.innerHTML = d.html;
-          if (d.waiting) setTimeout(tick, 500); else box.removeAttribute('data-wait');
+          if (d.waiting) setTimeout(tick, 250); else box.removeAttribute('data-wait');
         })
         .catch(function () { setTimeout(tick, 2000); });
     })();
@@ -467,8 +467,10 @@ def answer_body(row, live=None):
     if row["status"] == "venter":
         live = live or {}
         text = (live.get("text") or "").strip()
-        reading = ASK_READING.get((live.get("tool") or "").rsplit("__", 1)[-1])
-        doing = f"Leser {reading} …" if reading else "Claude skriver …" if text else "Claude henter tallene …"
+        tool = (live.get("tool") or "").rsplit("__", 1)[-1]
+        reading = ASK_READING.get(tool)
+        doing = (f"Leser {reading} …" if reading else "Claude tenker …" if tool == "tenker"
+                 else "Claude skriver …" if text else "Claude henter tallene …")
         return (prose(text) if text else "") + f"<p class=wait>{esc(doing)}</p>"
     if row["status"] == "feil":
         return f"<p class=neg>{esc(row['answer'])}</p>"
