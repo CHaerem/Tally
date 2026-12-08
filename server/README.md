@@ -7,9 +7,9 @@ bolig), kategorier, faste trekk, avvik og formue over tid. Én Python-fil
 
 Flyttet hit fra Homelab-repoet 7. des. 2026 (eierens valg: «Tally eier
 alt»). Homelab har bare manifestene (`kubernetes/apps/finance/`) og pinner
-en `sha-`-tagg av `ghcr.io/chaerem/tally`. Neste steg er redesignet: hele
-Tally som én tjeneste, med investeringsdelen fra PWA-en (hendelseslogg,
-XIRR, FIFO, utbytte, VPS-import) flyttet inn her.
+en `sha-`-tagg av `ghcr.io/chaerem/tally`. Hele Tally er nå denne ene
+tjenesten: investeringsdelen fra den gamle nettleserappen (hendelseslogg,
+XIRR, FIFO, utbytte, VPS-import) bor her, og appen selv er fjernet.
 
 **Repoet er offentlig. Koden ligger her, dataene aldri.** Alt personlig
 (nøkkelpar, samtykker, transaksjoner, beholdninger, regler) bor i volumet

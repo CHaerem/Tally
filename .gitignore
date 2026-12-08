@@ -1,12 +1,6 @@
-node_modules
-dist
 .DS_Store
-*.local
 .env
 .env.local
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 # Serverens data bor i volumet hjemme, aldri her (scripts/data-guard.sh).
 __pycache__/
 *.db
