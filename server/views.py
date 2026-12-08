@@ -1,10 +1,14 @@
-"""Sidene eieren ser: Mål, Formue og Måned.
+"""Sidene eieren ser: Mål, Formue, Måned og Spør.
 
 Rene funksjoner fra ferdig regnede tall til HTML. Ingenting regnes ut her
 som ikke allerede står i svarene fra banksync (goals_now, net_worth,
-month_summary, anomalies): koden regner, sidene viser. Ingen JavaScript og
-ingen eksterne ressurser, så siden virker på telefonen over tailnettet og
-ingenting hentes utenfra.
+month_summary, anomalies): koden regner, sidene viser. Ingen eksterne
+ressurser, så siden virker på telefonen over tailnettet og ingenting hentes
+utenfra.
+
+Sidene virker uten JavaScript. Det lille skriptet nederst (APP_JS) legger
+bare til det som gjør dem mer som en app: grafen kan dras i, og svaret i
+«Spør» kommer løpende. Det viser tekst serveren har laget, og regner ikke.
 """
 
 import datetime as dt
@@ -73,6 +77,13 @@ border-radius:999px;padding:.4rem .8rem}
 .answer .q{margin:0;font-weight:600}
 .wait{color:var(--muted);font-style:italic}
 details .answer{margin:.2rem 0 .8rem}
+[hidden]{display:none!important}
+.scrub{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none;
+-webkit-touch-callout:none}
+.scrub output{display:block;margin-top:.4rem;min-height:1.2em}
+.cursor{position:absolute;top:0;height:110px;width:0;border-left:1px solid var(--muted);pointer-events:none}
+.cursor::after{content:"";position:absolute;left:-5.5px;top:var(--y);width:10px;height:10px;margin-top:-5px;
+border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
 @view-transition{navigation:auto}
 nav{view-transition-name:nav}
 ::view-transition-group(root){animation-duration:.18s}
@@ -86,7 +97,55 @@ APP_HEAD = ("<link rel=manifest href=/manifest.webmanifest>"
             "<meta name=theme-color content=#f5f0e8>"
             "<meta name=mobile-web-app-capable content=yes>"
             "<meta name=apple-mobile-web-app-capable content=yes>"
-            "<meta name=apple-mobile-web-app-title content=Tally>")
+            "<meta name=apple-mobile-web-app-title content=Tally>"
+            "<script src=/app.js defer></script>")
+
+# Det eneste skriptet. Uten det virker alt som før: grafen står stille, og
+# «Spør» laster siden på nytt til svaret er der.
+APP_JS = r"""(function () {
+  // Grafen: dra en finger (eller pek) for å se verdien på en dato.
+  document.querySelectorAll('.scrub').forEach(function (w) {
+    var pts = JSON.parse(w.dataset.pts), out = w.querySelector('output'), cur = w.querySelector('.cursor');
+    var idle = out.textContent;
+    out.hidden = false;
+    function show(e) {
+      var r = w.getBoundingClientRect();
+      var i = Math.round((e.clientX - r.left) / r.width * (pts.length - 1));
+      var p = pts[Math.max(0, Math.min(pts.length - 1, i))];
+      cur.style.left = p[0] + '%';
+      cur.style.setProperty('--y', p[1] + '%');
+      cur.hidden = false;
+      out.textContent = p[2];
+    }
+    function hide() { cur.hidden = true; out.textContent = idle; }
+    w.addEventListener('pointerdown', show);
+    w.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' || e.buttons) show(e); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { w.addEventListener(t, hide); });
+  });
+
+  // «Spør»: hent svaret mens det skrives, i stedet for å laste siden på nytt.
+  var box = document.querySelector('#svar[data-wait]');
+  if (box) {
+    (function tick() {
+      fetch('/spor/svar', { headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          box.innerHTML = d.html;
+          if (d.waiting) setTimeout(tick, 500); else box.removeAttribute('data-wait');
+        })
+        .catch(function () { setTimeout(tick, 2000); });
+    })();
+  }
+})();
+"""
+
+# Hva Claude leser akkurat nå, vist mens svaret ventes.
+ASK_READING = {
+    "status": "samtykkene", "accounts": "kontoene", "month_summary": "månedssammendraget",
+    "transactions": "transaksjonene", "recurring": "de faste trekkene", "anomalies": "avvikene",
+    "net_worth": "formuen", "portfolio": "porteføljen", "gains": "gevinstene", "goals": "målene",
+    "ledger": "hovedboka", "reference": "veiledningen", "changes": "endringsloggen",
+}
 
 TABS = (("/", "Mål"), ("/formue", "Formue"), ("/maned", "Måned"))
 ASK_TAB = ("/spor", "Spør")
@@ -175,10 +234,13 @@ def icon_png(size):
             + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
 
 
-def chart(values, label):
+def chart(values, label, texts=None):
     """Linje med fylt flate under. Skalert mellom laveste og høyeste verdi,
-    med litt luft, så en jevn stigning ikke ser flat ut."""
-    vals = [v for v in values if v is not None]
+    med litt luft, så en jevn stigning ikke ser flat ut. Med `texts` (én
+    ferdig tekst per verdi) kan grafen dras i: skriptet viser teksten for
+    punktet under fingeren."""
+    keep = [i for i, v in enumerate(values) if v is not None]
+    vals = [values[i] for i in keep]
     if len(vals) < 2:
         return ""
     lo, hi = min(vals), max(vals)
@@ -187,12 +249,17 @@ def chart(values, label):
     pts = [(round(i * w / (len(vals) - 1), 1), round(top + (h - top - 2) * (1 - (v - lo) / span), 1))
            for i, v in enumerate(vals)]
     line = " ".join(f"{'M' if i == 0 else 'L'}{x} {y}" for i, (x, y) in enumerate(pts))
-    return (f"<svg class=chart role=img aria-label='{esc(label)}' viewBox='0 0 {w} {h}' preserveAspectRatio=none>"
-            f"<path d='{line} L{w} {h} L0 {h} Z' fill='var(--fill)'/>"
-            f"<path d='{line}' fill=none stroke='var(--accent)' stroke-width=2.5 stroke-linejoin=round "
-            "stroke-linecap=round vector-effect=non-scaling-stroke />"
-            f"<line x1=0 y1={h - .5} x2={w} y2={h - .5} stroke='var(--line)' vector-effect=non-scaling-stroke />"
-            "</svg>")
+    svg = (f"<svg class=chart role=img aria-label='{esc(label)}' viewBox='0 0 {w} {h}' preserveAspectRatio=none>"
+           f"<path d='{line} L{w} {h} L0 {h} Z' fill='var(--fill)'/>"
+           f"<path d='{line}' fill=none stroke='var(--accent)' stroke-width=2.5 stroke-linejoin=round "
+           "stroke-linecap=round vector-effect=non-scaling-stroke />"
+           f"<line x1=0 y1={h - .5} x2={w} y2={h - .5} stroke='var(--line)' vector-effect=non-scaling-stroke />"
+           "</svg>")
+    if not texts:
+        return svg
+    data = [[round(x / w * 100, 2), round(y / h * 100, 2), texts[i]] for (x, y), i in zip(pts, keep)]
+    return (f"<div class=scrub data-pts='{esc(json.dumps(data, ensure_ascii=False))}'>{svg}"
+            "<i class=cursor hidden></i><output class='muted small' hidden>Dra i grafen for å se en dato</output></div>")
 
 
 def bar(share, label):
@@ -285,7 +352,8 @@ def wealth(series, today, ask=False):
         out.append(f"<div class='{'neg' if diff < 0 else 'muted'}'>{'▼' if diff < 0 else '▲'} "
                    f"{kr(abs(diff))} siden {esc(day_month(series[-2]['date']))}</div>")
     out.append("</section>")
-    out.append(chart([s["total"] for s in series], "Formue ved månedsskiftene"))
+    out.append(chart([s["total"] for s in series], "Formue ved månedsskiftene",
+                     [f"{day_month(s['date'])} {s['date'][:4]}: {kr(s['total'])}" for s in series]))
     rows = []
     for name, parts in group_parts(now["parts"]):
         total = sum(p["value"] for p in parts)
@@ -363,10 +431,11 @@ def prose(text):
     return "".join(out)
 
 
-def ask(rows, enabled, draft, error, today):
+def ask(rows, enabled, draft, error, today, live=None):
     """«Spør»: feltet, det siste svaret og de tidligere. `rows` er
-    spørsmålene, nyeste først. Mens et svar ventes, laster siden seg selv
-    på nytt hvert tredje sekund."""
+    spørsmålene, nyeste først, og `live` det Claude har skrevet så langt på
+    det som ventes. Mens et svar ventes, henter skriptet det løpende; uten
+    JavaScript laster siden seg selv på nytt hvert tredje sekund."""
     if not enabled:
         body = ("<section><p class=label>Spør</p><p>«Spør» er ikke satt opp. Tjenesten trenger Claude Code "
                 "i imaget og en innlogging (se <code>server/README.md</code>).</p></section>")
@@ -381,7 +450,7 @@ def ask(rows, enabled, draft, error, today):
            + (f"<div class=chips>{chips}</div>" if not rows and not draft else "")
            + "</section>"]
     if rows:
-        out.append(f"<section id=svar>{answer_card(rows[0])}</section>")
+        out.append(f"<section id=svar{' data-wait' if waiting else ''}>{answer_card(rows[0], live)}</section>")
     if len(rows) > 1:
         older = "".join(
             f"<details><summary><span>{esc(r['question'])}</span>"
@@ -390,17 +459,21 @@ def ask(rows, enabled, draft, error, today):
         out.append(f"<section><p class=label>Tidligere</p>{older}</section>")
     out.append("<p class='muted small'>Claude svarer med tall fra Tally og kan bare lese. Spørsmålet og tallene "
                "som hentes, sendes til Anthropic. Ingen investeringsråd.</p>")
-    head = "<meta http-equiv=refresh content='3;url=/spor'>" if waiting else ""
+    head = "<noscript><meta http-equiv=refresh content='3;url=/spor'></noscript>" if waiting else ""
     return shell("/spor", "".join(out), today, True, head)
 
 
-def answer_body(row):
+def answer_body(row, live=None):
     if row["status"] == "venter":
-        return "<p class=wait>Claude henter tallene …</p>"
+        live = live or {}
+        text = (live.get("text") or "").strip()
+        reading = ASK_READING.get((live.get("tool") or "").rsplit("__", 1)[-1])
+        doing = f"Leser {reading} …" if reading else "Claude skriver …" if text else "Claude henter tallene …"
+        return (prose(text) if text else "") + f"<p class=wait>{esc(doing)}</p>"
     if row["status"] == "feil":
         return f"<p class=neg>{esc(row['answer'])}</p>"
     return prose(row["answer"])
 
 
-def answer_card(row):
-    return f"<div class=answer><p class=q>{esc(row['question'])}</p>{answer_body(row)}</div>"
+def answer_card(row, live=None):
+    return f"<div class=answer><p class=q>{esc(row['question'])}</p>{answer_body(row, live)}</div>"

@@ -485,6 +485,22 @@ class Sider(HttpBase):
         with self.assertRaises(urllib.error.HTTPError):
             urllib.request.urlopen(self.url + "/icon-9999.png")
 
+    def test_grafen_kan_dras_i(self):
+        import html
+        import json
+        import re
+        import views
+        svg = views.chart([1, 2], "x")
+        self.assertTrue(svg.startswith("<svg"))  # uten tekster: bare bildet
+        out = views.chart([100, None, 300, 200], "x", ["a", "b", "c", "d"])
+        pts = json.loads(html.unescape(re.search(r"data-pts='([^']*)'", out).group(1)))
+        self.assertEqual([p[2] for p in pts], ["a", "c", "d"])  # hullet følger ikke med
+        self.assertEqual([p[0] for p in pts], [0, 50, 100])
+        self.assertLess(pts[1][1], pts[2][1])  # høyest verdi øverst
+        self.assertIn("<output class='muted small' hidden>", out)  # hintet vises bare med skriptet
+        self.assertIn("src=/app.js", self.html("/"))
+        self.assertIn(".scrub", self.html("/app.js"))
+
     def test_tom_tjeneste_viser_alle_sidene(self):
         self.assertIn("Ingen mål er lagt inn", self.html("/"))
         self.assertIn("Formue", self.html("/formue"))
@@ -674,13 +690,28 @@ class Mcp(HttpBase):
 FAKE_CLAUDE = r"""#!/usr/bin/env python3
 import json, os, sys, time
 q = sys.stdin.read()
+def say(**msg):
+    print(json.dumps(msg), flush=True)
+def event(kind, **rest):
+    say(type="stream_event", event=dict(type=kind, **rest))
 if "TREG" in q:
     time.sleep(5)
 if "FEIL" in q:
-    print(json.dumps({"type": "result", "is_error": True, "result": "Not logged in"}))
+    say(type="result", is_error=True, result="Not logged in")
     sys.exit(1)
-print(json.dumps({"type": "result", "is_error": False, "result": json.dumps(
-    {"stdin": q, "argv": sys.argv[1:], "env": sorted(os.environ), "cwd": os.getcwd()})}))
+# Slik Claude Code 2.1 skriver strømmen: innledning, verktøykall, tenking, svar.
+say(type="system", subtype="init")
+print("ikke json")
+event("message_start")
+event("content_block_delta", index=0, delta={"type": "text_delta", "text": "La meg se."})
+event("content_block_start", index=1, content_block={"type": "tool_use", "name": "mcp__tally__goals"})
+say(type="user", message={"content": [{"type": "tool_result"}]})
+event("message_start")
+event("content_block_delta", index=0, delta={"type": "thinking_delta", "thinking": "hemmelig"})
+event("content_block_delta", index=1, delta={"type": "text_delta", "text": "Du er "})
+event("content_block_delta", index=1, delta={"type": "text_delta", "text": "halvveis."})
+say(type="result", subtype="success", is_error=False, result=json.dumps(
+    {"stdin": q, "argv": sys.argv[1:], "env": sorted(os.environ), "cwd": os.getcwd()}))
 """
 
 
@@ -728,11 +759,15 @@ class Spor(HttpBase):
 
     def test_sporsmal_venter_og_far_svar(self):
         import threading
+        import time
         bs = self.bs
-        go, seen = threading.Event(), []
+        go, started, seen = threading.Event(), threading.Event(), []
 
-        def fake(question):
+        def fake(question, progress):
             seen.append(question)
+            progress("", "mcp__tally__month_summary")
+            started.wait(5)
+            progress("Du brukte **mest**", "")
             go.wait(5)
             if "feil" in question:
                 raise bs.AskFailed("Claude svarte ikke: utløpt innlogging")
@@ -747,9 +782,20 @@ class Spor(HttpBase):
 
         status, body = self.page(form={"q": "  Hva brukte <b>jeg</b>?  "})
         self.assertEqual(status, 200)  # 303 til /spor, som viser at svaret ventes
-        self.assertIn("Claude henter tallene", body)
-        self.assertIn("http-equiv=refresh", body)
+        self.assertIn("Leser månedssammendraget …", body)
+        self.assertIn("<noscript><meta http-equiv=refresh", body)
+        self.assertIn("<section id=svar data-wait>", body)
         self.assertIn("Hva brukte &lt;b&gt;jeg&lt;/b&gt;?", body)
+        # Skriptet henter svaret mens det skrives.
+        self.assertIn("/spor/svar", self.page("/app.js")[1])
+        started.set()
+        for _ in range(50):
+            now = self.call("/spor/svar")
+            if "Claude skriver" in now["html"]:
+                break
+            time.sleep(.05)
+        self.assertTrue(now["waiting"])
+        self.assertIn("<p>Du brukte <b>mest</b></p><p class=wait>Claude skriver …</p>", now["html"])
         # Ett spørsmål om gangen, og tomme og for lange avvises.
         self.assertEqual(self.page(form={"q": "Et til"})[0], 400)
         go.set()
@@ -760,6 +806,9 @@ class Spor(HttpBase):
 
         body = self.page()[1]
         self.assertNotIn("http-equiv=refresh", body)
+        self.assertNotIn("data-wait", body)
+        self.assertEqual(bs.ask_live, {})
+        self.assertFalse(self.call("/spor/svar")["waiting"])
         self.assertIn("<p>Du brukte <b>mest</b> på mat.</p>", body)
         self.assertIn("<li>Mat: 5 000 kr</li><li>&lt;script&gt;x&lt;/script&gt;</li>", body)
 
@@ -772,7 +821,7 @@ class Spor(HttpBase):
 
     def test_bare_de_siste_beholdes_og_omstart_rydder(self):
         bs = self.bs
-        bs.ask_enabled, bs.run_claude = (lambda: True), (lambda q: "svar")
+        bs.ask_enabled, bs.run_claude = (lambda: True), (lambda q, progress: "svar")
         bs.ASK_KEEP = 3
         for i in range(5):
             bs.ask_start(f"spørsmål {i}", "test")
@@ -824,7 +873,12 @@ class Spor(HttpBase):
         self.assertEqual(bs.ask_env("/x")["CLAUDE_CODE_OAUTH_TOKEN"], "test-token")
         os.environ["UVEDKOMMENDE"] = "skal ikke følge med"
         self.assertTrue(bs.ask_enabled())
-        out = json.loads(bs.run_claude("--model x\nHva er formuen?"))
+        live = []
+        out = json.loads(bs.run_claude("--model x\nHva er formuen?", lambda text, tool: live.append((text, tool))))
+        # Teksten før et verktøykall er ikke svaret, og tenkingen vises aldri.
+        self.assertEqual(live, [("La meg se.", ""), ("La meg se.", "mcp__tally__goals"),
+                                ("Du er ", ""), ("Du er halvveis.", "")])
+        self.assertIn("stream-json", out["argv"])
         self.assertIn("Spørsmål: --model x\nHva er formuen?", out["stdin"])
         self.assertIn("Dagens dato er ", out["stdin"])
         self.assertNotIn("--model", out["argv"])  # spørsmålet er aldri et flagg

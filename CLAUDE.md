@@ -66,9 +66,17 @@ serveren flyttet hit fra Homelab-repoet.
 
 ## Sidene og designet
 
-Server-rendret HTML uten JavaScript og uten eksterne ressurser, så de virker
-på telefonen over tailnettet og ingen tall forlater huset. iPhone er
-hovedmålet: 44 px trykkflater, safe areas, fanelinje nederst.
+Server-rendret HTML uten eksterne ressurser, så sidene virker på telefonen
+over tailnettet og ingen tall forlater huset. iPhone er hovedmålet: 44 px
+trykkflater, safe areas, fanelinje nederst.
+
+**App-følelse, ikke SPA (eieren, 8. des. 2026).** Sidene virker uten
+JavaScript. Det ene lille skriptet (`APP_JS` i `views.py`) legger bare til
+det som gjør dem mer som en app: grafen kan dras i, og svaret i «Spør»
+kommer løpende. Det viser tekst serveren har laget og regner aldri selv.
+Tally kan legges på hjemskjermen (manifest og ikon lages av serveren), og
+overgangene mellom fanene er nettleserens egne. Ikke bygg en egen klient
+med byggesteg, og ikke la skriptet vokse til en.
 
 - **Rolig design.** Én ting først (målet), detaljer bak et trykk. Typografi
   framfor bokser og rammer. Hvert element må fortjene plassen.
