@@ -788,6 +788,18 @@ def loan_balance(balance, start, rate, payment, fee, method, today):
     return round(balance, 2), n
 
 
+def close_holding(con, source, kind, note):
+    """Avslutter en del av formuen fra i dag. Formuen tar siste rad per
+    (source, kind) fram til datoen, så en slettet andel eller et slettet lån
+    ville ellers blitt ført videre med siste verdi for alltid. Dagens rad
+    blir 0; radene før i dag er historikk og står."""
+    if not con.execute("SELECT 1 FROM holdings WHERE source = ? AND kind = ?", (source, kind)).fetchone():
+        return
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    con.execute("INSERT OR REPLACE INTO holdings VALUES (?,?,?,?,?,?,?)",
+                (dt.datetime.now(TZ).date().isoformat(), source, kind, 0, "NOK", note, now))
+
+
 def value_all():
     """Verdsetter andelene og lånene og skriver dagens rad i holdings. Én
     feil (et symbol Yahoo ikke kjenner) stopper ikke de andre."""
@@ -822,11 +834,12 @@ def value_all():
     con.commit()
     p = portfolio_now(con)
     for a in p["accounts"]:
-        if a["value"] or a["unvalued"]:
-            note = f"auto: hovedboka, {sum(1 for h in p['holdings'] if h['account'] == a['account'] and h['units'] > 0)} papirer"
-            if a["unvalued"]:
-                note += f", {a['unvalued']} uten kurs"
-            rows.append((a["account"], "verdipapirer", a["value"], "NOK", note))
+        # Også verdi 0 skrives: en solgt konto skal ikke føres videre med
+        # siste verdi (formuen tar siste rad per del fram til datoen).
+        note = f"auto: hovedboka, {sum(1 for h in p['holdings'] if h['account'] == a['account'] and h['units'] > 0)} papirer"
+        if a["unvalued"]:
+            note += f", {a['unvalued']} uten kurs"
+        rows.append((a["account"], "verdipapirer", a["value"] or 0, "NOK", note))
     for source, kind, value, cur, note in rows:
         con.execute("INSERT OR REPLACE INTO holdings VALUES (?,?,?,?,?,?,?)",
                     (today.isoformat(), source, kind, round(value, 2), cur, note, now))
@@ -2093,6 +2106,7 @@ class Handler(BaseHTTPRequestHandler):
                 with tx() as con:
                     con.execute(f"DELETE FROM {table} WHERE source = ? AND kind = ?",
                                 (f["source"], f["kind"]))
+                    close_holding(con, f["source"], f["kind"], f"auto: {table} slettet")
                 self.log(f)
                 return self.redirect("/")
             if self.path == "/value":

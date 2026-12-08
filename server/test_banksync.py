@@ -414,6 +414,28 @@ class Overlapp(Base):
         self.assertFalse(any("Pensjon" in m for m in msgs))
 
 
+class Avslutning(Base):
+    def test_slettet_andel_fores_ikke_videre_i_formuen(self):
+        bs = self.bs
+        today = bs.dt.datetime.now(bs.TZ).date()
+        yday = (today - bs.dt.timedelta(days=1)).isoformat()
+        with bs.tx() as con:
+            for d in (yday, today.isoformat()):
+                con.execute("INSERT INTO holdings VALUES (?,?,?,?,?,?,?)",
+                            (d, "Megler", "ASK: Fond A", 500, "NOK", "auto: test", "x"))
+            bs.close_holding(con, "Megler", "ASK: Fond A", "auto: positions slettet")
+            bs.close_holding(con, "Finnes", "ikke", "auto: positions slettet")
+        later = (today + bs.dt.timedelta(days=30)).isoformat()
+        con = bs.db()
+        try:
+            nw = {r["date"]: r["total"] for r in bs.net_worth(con, [yday, today.isoformat(), later])}
+            n = con.execute("SELECT count(*) FROM holdings WHERE source = 'Finnes'").fetchone()[0]
+        finally:
+            con.close()
+        self.assertEqual(nw, {yday: 500, today.isoformat(): 0, later: 0})
+        self.assertEqual(n, 0)
+
+
 class HttpBase(Base):
     """Tjenesten på en ekte port, slik en agent når den."""
 
