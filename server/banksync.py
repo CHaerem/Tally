@@ -102,8 +102,8 @@ Den manuelle runden trengs da bare ved kjøp, salg og den årlige kontrollen
 mot skattemeldingen. Hvilke papirer og lån som finnes, står i volumet,
 aldri i koden.
 
-Henting skjer én gang i døgnet (FETCH_HOUR, lokal tid) og ved oppstart hvis
-forrige er over et døgn gammel. PSD2 tillater bare fire bakgrunnskall per
+Henting skjer én gang i døgnet, første runde etter FETCH_HOUR (lokal tid),
+uansett når forrige manuelle henting var. PSD2 tillater bare fire bakgrunnskall per
 konto i døgnet, så oftere er ikke et alternativ.
 """
 
@@ -1201,22 +1201,30 @@ def fetch_all(reason):
         con.close()
 
 
+def daily_due(last_at, now):
+    """Er dagens kjøring ikke gjort ennå? Den daglige hentingen og
+    verdsettingen går første runde etter FETCH_HOUR hver dag. En manuell
+    kjøring i går kveld flytter den ikke (før gjaldt 23 timer siden sist,
+    så «Hent nå» kl. 18 skjøv morgenhentingen til kl. 18 neste dag)."""
+    if now.hour < FETCH_HOUR:
+        return False
+    if not last_at:
+        return True
+    last = dt.datetime.fromisoformat(last_at).astimezone(TZ)
+    return last.date() < now.date() or last.hour < FETCH_HOUR
+
+
 def scheduler():
     while True:
         try:
             cfg = load_config()
-            last = (cfg.get("last_run") or {}).get("at")
             now = dt.datetime.now(TZ)
-            due = not last or (
-                dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(last)
-                > dt.timedelta(hours=23)
-                and now.hour >= FETCH_HOUR
-            )
-            if cfg.get("sessions") and due:
+            if cfg.get("sessions") and daily_due(cfg.get("last_daily"), now):
                 fetch_all("daglig")
-            last_v = (load_config().get("valuation") or {}).get("at")
-            if now.hour >= FETCH_HOUR and (not last_v or dt.datetime.now(dt.timezone.utc)
-                                           - dt.datetime.fromisoformat(last_v) > dt.timedelta(hours=23)):
+                cfg = load_config()
+                cfg["last_daily"] = now.isoformat(timespec="seconds")
+                save_config(cfg)
+            if daily_due((load_config().get("valuation") or {}).get("at"), now):
                 value_all()
         except Exception:  # noqa: BLE001
             traceback.print_exc()

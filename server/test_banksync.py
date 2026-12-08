@@ -381,6 +381,19 @@ class Maal(Base):
         self.assertEqual(g["progress"], 0.5)
 
 
+class Planlegger(Base):
+    def test_manuell_henting_i_går_kveld_flytter_ikke_morgenhentingen(self):
+        tz = self.bs.TZ
+        at = lambda d, h, m=0: self.bs.dt.datetime(2026, 12, d, h, m, tzinfo=tz)  # noqa: E731
+        kveld = at(7, 18, 41).astimezone(self.bs.dt.timezone.utc).isoformat()
+        self.assertFalse(self.bs.daily_due(kveld, at(8, 5, 50)))   # før FETCH_HOUR
+        self.assertTrue(self.bs.daily_due(kveld, at(8, 6, 1)))     # morgenen etter
+        self.assertTrue(self.bs.daily_due(None, at(8, 6, 1)))
+        self.assertFalse(self.bs.daily_due(at(8, 6, 1).isoformat(), at(8, 18, 0)))  # gjort i dag
+        # kjørt i natt før kl. 6 teller ikke som dagens
+        self.assertTrue(self.bs.daily_due(at(8, 2, 0).isoformat(), at(8, 6, 5)))
+
+
 class HttpBase(Base):
     """Tjenesten på en ekte port, slik en agent når den."""
 
