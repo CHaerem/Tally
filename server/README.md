@@ -35,12 +35,36 @@ hentet utenfra, så de virker på telefonen over tailnettet:
   investeringer, pensjon, bolig og lån.
 - `/maned` **Måned** (`?m=ÅÅÅÅ-MM`): inn, ut og til overs (eierens andel),
   forbruk per kategori og avvik.
+- `/spor` **Spør**: still et spørsmål, Claude svarer med tall herfra (se
+  «Spør» under; bare når en innlogging er satt opp).
 - `/oppsett`: status, samtykker, data utenfor bankene og skjemaene.
 
 Sidene regner ikke selv. Tallene kommer fra de samme funksjonene som API-et
 og MCP-verktøyene bruker. For å se dem uten ekte data:
 
     DATA_DIR=/tmp/tally-demo PORT=8099 python3 demo.py
+
+## Spør
+
+`/spor` **Spør** lar eieren stille et spørsmål på siden («Hva brukte jeg mest
+på forrige måned?») og få svar fra Claude. Koden regner, Claude tolker:
+svaret bygger på de samme tallene som sidene viser.
+
+- Tjenesten kjører Claude Code uten skjerm (`claude -p`, i imaget) med
+  eierens egen innlogging i miljøet: `CLAUDE_CODE_OAUTH_TOKEN` fra
+  `claude setup-token` (Pro/Max-abonnementet, ett år) eller
+  `ANTHROPIC_API_KEY`. Uten en av dem er «Spør» av, og fanen vises ikke.
+- Claude får **bare leseverktøyene**: ingen innebygde verktøy (shell, filer,
+  nett), og MCP-veien den får (`/mcp/les`) har ikke endringsverktøyene i det
+  hele tatt. Et spørsmål på siden kan altså aldri endre noe.
+- Spørsmålet og tallene Claude henter, sendes til Anthropic. Ingenting annet
+  forlater tjenesten. Spørsmål og svar lagres i volumet (de siste 30).
+- Ett spørsmål om gangen. Siden laster seg selv på nytt til svaret står der,
+  uten JavaScript.
+- Claude Code trenger en skrivbar `/tmp` (eller `ASK_HOME`) og rundt 1 GB
+  minne mens den svarer. `ASK_MODEL` velger modell, `ASK_TIMEOUT` sekunder.
+- Tokenet fra `setup-token` varer ett år. Når det byttes, byttes det også der
+  denne tjenesten får det fra.
 
 ## Investeringshovedboka
 

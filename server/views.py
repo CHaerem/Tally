@@ -10,6 +10,7 @@ ingenting hentes utenfra.
 import datetime as dt
 import html
 import re
+from urllib.parse import quote
 
 MONTHS = ("januar", "februar", "mars", "april", "mai", "juni", "juli", "august",
           "september", "oktober", "november", "desember")
@@ -50,13 +51,31 @@ details .rows{padding-left:1rem;font-size:.9rem}
 text-decoration:none;font-size:1.3rem}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
 padding-bottom:env(safe-area-inset-bottom)}
-nav div{max-width:30rem;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+nav div{max-width:30rem;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 nav a{height:60px;display:flex;align-items:center;justify-content:center;text-decoration:none;
 font-size:.9rem;color:var(--muted)}
 nav a[aria-current]{color:var(--ink);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
+form.ask{display:flex;gap:.5rem;align-items:flex-end}
+form.ask input,form.ask textarea{flex:1;min-width:0;font:inherit;color:inherit;background:var(--card);
+border:1px solid var(--line);border-radius:12px;padding:.7rem .9rem;min-height:44px;resize:vertical}
+form.ask input:focus,form.ask textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+form.ask button{font:inherit;font-weight:600;color:#fff;background:var(--accent);border:0;border-radius:12px;
+padding:0 1.1rem;min-height:44px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.chips a{font-size:.85rem;text-decoration:none;background:var(--card);border:1px solid var(--line);
+border-radius:999px;padding:.4rem .8rem}
+.answer{background:var(--card);border-radius:14px;padding:1rem 1.1rem}
+.answer p,.answer ul{margin:.6rem 0 0}.answer ul{padding-left:1.2rem}
+.answer .q{margin:0;font-weight:600}
+.wait{color:var(--muted);font-style:italic}
+details .answer{margin:.2rem 0 .8rem}
 """
 
 TABS = (("/", "Mål"), ("/formue", "Formue"), ("/maned", "Måned"))
+ASK_TAB = ("/spor", "Spør")
+# Forslag som fyller ut feltet på «Spør» (lenker, ingen JavaScript).
+ASK_EXAMPLES = ("Hva brukte jeg mest på forrige måned?", "Hvordan ligger jeg an til målet?",
+                "Hvilke faste trekk har endret pris?")
 
 
 def esc(s):
@@ -84,12 +103,14 @@ def day_month(iso):
     return f"{d.day}. {MONTHS[d.month - 1]}"
 
 
-def shell(active, body, today):
+def shell(active, body, today, ask=False, head=""):
+    """Rammen rundt hver side. `ask` viser fanen «Spør» (når tjenesten har
+    Claude satt opp); `head` er ekstra i hodet, f.eks. en ny lasting."""
     nav = "".join(f"<a href='{href}'{' aria-current=page' if href == active else ''}>{name}</a>"
-                  for href, name in TABS)
+                  for href, name in TABS + ((ASK_TAB,) if ask else ()))
     return ("<!doctype html><html lang=nb><meta charset=utf-8>"
             "<meta name=viewport content='width=device-width,initial-scale=1,viewport-fit=cover'>"
-            "<meta name=referrer content=same-origin><title>Tally</title>"
+            f"<meta name=referrer content=same-origin>{head}<title>Tally</title>"
             f"<style>{CSS}</style><main><header><b>Tally</b>"
             f"<span class='muted small'>{esc(day_month(today))} · <a href=/oppsett>Oppsett</a></span></header>"
             f"{body}</main><nav><div>{nav}</div></nav></html>")
@@ -125,7 +146,7 @@ def primary_goal(goals):
     return max(goals, key=lambda g: g.get("target") or 0) if goals else None
 
 
-def home(goals, month, anomalies, today):
+def home(goals, month, anomalies, today, ask=False):
     """Forsiden: målet, tempoet og forrige hele måned."""
     g = primary_goal(goals)
     out = []
@@ -166,7 +187,12 @@ def home(goals, month, anomalies, today):
             f"<div><span>Sparerate</span><b>{pct(rate)}</b></div>"
             f"<div><span><a href='/maned?m={esc(month['month'])}'>Avvik å se på</a></span><b>{n}</b></div>"
             "</div></section>")
-    return shell("/", "".join(out), today)
+    if ask:
+        out.append("<section><form class=ask method=post action=/spor>"
+                   f"<input name=q maxlength=800 required autocomplete=off enterkeyhint=send "
+                   "aria-label='Spør om økonomien din' placeholder='Spør om økonomien din'>"
+                   "<button>Spør</button></form></section>")
+    return shell("/", "".join(out), today, ask)
 
 
 GROUPS = (("Lån", None), ("Pensjon", r"pensjon|ips|egen pensjonskonto"), ("Bolig", r"bolig|leilighet|hus|hytte"),
@@ -189,10 +215,10 @@ def group_parts(parts):
     return [(n, groups[n]) for n in order if n in groups]
 
 
-def wealth(series, today):
+def wealth(series, today, ask=False):
     """Formuen: totalen i dag, endringen siden forrige månedsskifte, og delene."""
     if not series:
-        return shell("/formue", "<p>Ingen tall ennå.</p>", today)
+        return shell("/formue", "<p>Ingen tall ennå.</p>", today, ask)
     now = series[-1]
     out = [f"<section><p class=label>Formue</p><h1 class=mid>{kr(now['total'])}</h1>"]
     if len(series) > 1:
@@ -211,10 +237,10 @@ def wealth(series, today):
                     f"{kr(total, '')}</b></summary><div class=rows>{inner}</div></details>")
     out.append(f"<section>{''.join(rows)}</section>")
     out.append("<p class='muted small'>Trykk på en linje for å se hva den består av. Bolig og lån er din andel.</p>")
-    return shell("/formue", "".join(out), today)
+    return shell("/formue", "".join(out), today, ask)
 
 
-def month_page(month, anomalies, prev, nxt, today):
+def month_page(month, anomalies, prev, nxt, today, ask=False):
     """Måneden: inn, ut og til overs (eierens andel der felleskontoer er
     satt), forbruket per kategori og avvikene."""
     own = month.get("own") or {}
@@ -259,4 +285,63 @@ def month_page(month, anomalies, prev, nxt, today):
     if month.get("uncategorized"):
         n = len(month["uncategorized"])
         out.append(f"<p class='muted small'>{n} {'transaksjon' if n == 1 else 'transaksjoner'} er uten kategori.</p>")
-    return shell("/maned", "".join(out), today)
+    return shell("/maned", "".join(out), today, ask)
+
+
+def prose(text):
+    """Svaret fra Claude som HTML: avsnitt, punktlister og **uthevet**. Alt
+    annet vises som det står, og ingenting i teksten kan bli til HTML."""
+    out = []
+    for block in re.split(r"\n\s*\n", (text or "").strip()):
+        lines = [re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc(line.strip())) for line in block.splitlines()]
+        lines = [re.sub(r"^#+\s*", "", line) for line in lines if line]
+        if not lines:
+            continue
+        if all(re.match(r"[-•*]\s+", line) for line in lines):
+            out.append("<ul>" + "".join(f"<li>{re.sub(r'^[-•*]\s+', '', line)}</li>" for line in lines) + "</ul>")
+        else:
+            out.append("<p>" + "<br>".join(lines) + "</p>")
+    return "".join(out)
+
+
+def ask(rows, enabled, draft, error, today):
+    """«Spør»: feltet, det siste svaret og de tidligere. `rows` er
+    spørsmålene, nyeste først. Mens et svar ventes, laster siden seg selv
+    på nytt hvert tredje sekund."""
+    if not enabled:
+        body = ("<section><p class=label>Spør</p><p>«Spør» er ikke satt opp. Tjenesten trenger Claude Code "
+                "i imaget og en innlogging (se <code>server/README.md</code>).</p></section>")
+        return shell("/spor", body, today)
+    waiting = bool(rows) and rows[0]["status"] == "venter"
+    chips = "".join(f"<a href='/spor?q={esc(quote(q))}'>{esc(q)}</a>" for q in ASK_EXAMPLES)
+    out = ["<section><p class=label>Spør</p>"
+           "<form class=ask method=post action=/spor>"
+           f"<textarea name=q rows=2 maxlength=800 required enterkeyhint=send aria-label='Spørsmålet ditt' "
+           f"placeholder='Spør om økonomien din'>{esc(draft)}</textarea><button>Spør</button></form>"
+           + (f"<p class=neg>{esc(error)}</p>" if error else "")
+           + (f"<div class=chips>{chips}</div>" if not rows and not draft else "")
+           + "</section>"]
+    if rows:
+        out.append(f"<section id=svar>{answer_card(rows[0])}</section>")
+    if len(rows) > 1:
+        older = "".join(
+            f"<details><summary><span>{esc(r['question'])}</span>"
+            f"<span class='muted small'>{esc(day_month(r['at']))}</span></summary>"
+            f"<div class=answer>{answer_body(r)}</div></details>" for r in rows[1:])
+        out.append(f"<section><p class=label>Tidligere</p>{older}</section>")
+    out.append("<p class='muted small'>Claude svarer med tall fra Tally og kan bare lese. Spørsmålet og tallene "
+               "som hentes, sendes til Anthropic. Ingen investeringsråd.</p>")
+    head = "<meta http-equiv=refresh content='3;url=/spor'>" if waiting else ""
+    return shell("/spor", "".join(out), today, True, head)
+
+
+def answer_body(row):
+    if row["status"] == "venter":
+        return "<p class=wait>Claude henter tallene …</p>"
+    if row["status"] == "feil":
+        return f"<p class=neg>{esc(row['answer'])}</p>"
+    return prose(row["answer"])
+
+
+def answer_card(row):
+    return f"<div class=answer><p class=q>{esc(row['question'])}</p>{answer_body(row)}</div>"

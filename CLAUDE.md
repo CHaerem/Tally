@@ -23,7 +23,10 @@ JavaScript and no external resources, so they work on his phone over the
 tailnet and no numbers leave home. The look is the warm palette below
 (direction A from his design review, with B's content as the Formue tab).
 Views never compute: every number comes from the same functions the API and
-MCP tools use. `python3 server/demo.py` runs the pages on invented data. The
+MCP tools use. Spør (`/spor`, decided 8 Dec 2026) lets him ask a question on
+the page: the server runs headless Claude Code on his own subscription token
+with only the read-only tools (`/mcp/les`), so a question can never change
+anything; it is off and hidden when no login is in the environment. `python3 server/demo.py` runs the pages on invented data. The
 GitHub Pages PWA is to be retired in a later PR; do not add features to it.
 
 Rules that hold through the redesign:
