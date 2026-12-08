@@ -141,6 +141,7 @@ PORT = int(os.environ.get("PORT", "8080"))
 COUNTRY = os.environ.get("COUNTRY", "NO")
 FETCH_HOUR = int(os.environ.get("FETCH_HOUR", "6"))
 TZ = ZoneInfo(os.environ.get("TZ", "Europe/Oslo"))
+AUTO_VALUE = True  # verdsett i bakgrunnen etter import (av i testene)
 # Første henting går så langt tilbake banken vil gi; deretter overlapper
 # hver henting de siste dagene, fordi reserverte transaksjoner bokføres
 # senere og kan endre seg.
@@ -787,6 +788,18 @@ def loan_balance(balance, start, rate, payment, fee, method, today):
     return round(balance, 2), n
 
 
+def close_holding(con, source, kind, note):
+    """Avslutter en del av formuen fra i dag. Formuen tar siste rad per
+    (source, kind) fram til datoen, så en slettet andel eller et slettet lån
+    ville ellers blitt ført videre med siste verdi for alltid. Dagens rad
+    blir 0; radene før i dag er historikk og står."""
+    if not con.execute("SELECT 1 FROM holdings WHERE source = ? AND kind = ?", (source, kind)).fetchone():
+        return
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    con.execute("INSERT OR REPLACE INTO holdings VALUES (?,?,?,?,?,?,?)",
+                (dt.datetime.now(TZ).date().isoformat(), source, kind, 0, "NOK", note, now))
+
+
 def value_all():
     """Verdsetter andelene og lånene og skriver dagens rad i holdings. Én
     feil (et symbol Yahoo ikke kjenner) stopper ikke de andre."""
@@ -821,11 +834,12 @@ def value_all():
     con.commit()
     p = portfolio_now(con)
     for a in p["accounts"]:
-        if a["value"] or a["unvalued"]:
-            note = f"auto: hovedboka, {sum(1 for h in p['holdings'] if h['account'] == a['account'] and h['units'] > 0)} papirer"
-            if a["unvalued"]:
-                note += f", {a['unvalued']} uten kurs"
-            rows.append((a["account"], "verdipapirer", a["value"], "NOK", note))
+        # Også verdi 0 skrives: en solgt konto skal ikke føres videre med
+        # siste verdi (formuen tar siste rad per del fram til datoen).
+        note = f"auto: hovedboka, {sum(1 for h in p['holdings'] if h['account'] == a['account'] and h['units'] > 0)} papirer"
+        if a["unvalued"]:
+            note += f", {a['unvalued']} uten kurs"
+        rows.append((a["account"], "verdipapirer", a["value"] or 0, "NOK", note))
     for source, kind, value, cur, note in rows:
         con.execute("INSERT OR REPLACE INTO holdings VALUES (?,?,?,?,?,?,?)",
                     (today.isoformat(), source, kind, round(value, 2), cur, note, now))
@@ -1015,13 +1029,19 @@ def backfill_history(con, errors):
 def portfolio_now(con):
     today = dt.datetime.now(TZ).date()
     p = ledger.portfolio(load_ledger(con), price_map(con), today)
-    # Samme konto verdsatt to steder ville telt dobbelt i formuen.
-    accounts = {a["account"] for a in p["accounts"]}
-    for r in con.execute("SELECT source, kind FROM positions"):
-        if r["source"] in accounts:
+    # Samme papir verdsatt to steder ville telt dobbelt i formuen. Kontoene
+    # heter ulikt i positions og hovedboka («Nordnet» mot «Nordnet ASK»), så
+    # sammenligningen går på symbol og papirnavn, ikke på kontonavn.
+    held = [h for h in p["holdings"] if h.get("units")]
+    symbols = {(h.get("symbol") or "").upper() for h in held} - {""}
+    names = [(h.get("name") or "").casefold() for h in held if h.get("name")]
+    for r in con.execute("SELECT source, kind, symbol FROM positions"):
+        kind = (r["kind"] or "").casefold()
+        if (r["symbol"] or "").upper() in symbols or any(n and n in kind for n in names):
             p["warnings"].append({"level": "advarsel", "events": [],
                                   "message": f"«{r['source']} {r['kind']}» verdsettes også som andeler "
-                                             "(positions); slett den når hovedboka dekker kontoen"})
+                                             "(positions) og telles dobbelt i formuen; slett den "
+                                             "når hovedboka dekker papiret"})
     return p
 
 
@@ -1348,6 +1368,9 @@ def import_statement(fmt, data, account, dry_run, who):
         new, dup = insert_events(con, good, who)
         log_event(con, who, "ledger/import", {"format": fmt, "new": new, "duplicates": dup,
                                               "skipped": len(bad), "warnings": len(warnings)})
+    if new and AUTO_VALUE:
+        # Nye papirer trenger symbol og kurs nå, ikke ved neste morgenrunde.
+        threading.Thread(target=value_all, daemon=True).start()
     return {"new": new, "duplicates": dup, "skipped": bad, "warnings": warnings}
 
 
@@ -2083,6 +2106,7 @@ class Handler(BaseHTTPRequestHandler):
                 with tx() as con:
                     con.execute(f"DELETE FROM {table} WHERE source = ? AND kind = ?",
                                 (f["source"], f["kind"]))
+                    close_holding(con, f["source"], f["kind"], f"auto: {table} slettet")
                 self.log(f)
                 return self.redirect("/")
             if self.path == "/value":

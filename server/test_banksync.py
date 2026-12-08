@@ -27,6 +27,7 @@ class Base(unittest.TestCase):
         self.bs = importlib.reload(banksync)
         sys.path.pop(0)
         self.bs.db().close()
+        self.bs.AUTO_VALUE = False
         # Én falsk bank: uid -> transaksjoner. Fornyelse gir ny uid, samme hash.
         self.bank = {}
         self.bs.api = self.fake_api
@@ -392,6 +393,47 @@ class Planlegger(Base):
         self.assertFalse(self.bs.daily_due(at(8, 6, 1).isoformat(), at(8, 18, 0)))  # gjort i dag
         # kjørt i natt før kl. 6 teller ikke som dagens
         self.assertTrue(self.bs.daily_due(at(8, 2, 0).isoformat(), at(8, 6, 5)))
+
+
+class Overlapp(Base):
+    def test_samme_papir_i_positions_og_hovedboka_varsles_selv_med_ulikt_kontonavn(self):
+        bs = self.bs
+        now = bs.dt.datetime.now(bs.dt.timezone.utc).isoformat()
+        with bs.tx() as con:
+            bs.insert_events(con, [
+                {"date": "2025-01-02", "account": "Megler ASK", "type": "BUY", "isin": "NO0000000001",
+                 "name": "Fond A", "units": 10, "amount": -1000, "source": "t", "ext_id": "1"}], "test")
+            con.execute("INSERT INTO positions VALUES ('Megler','ASK: Fond A','',10,'',?,0)", (now,))
+            con.execute("INSERT INTO positions VALUES ('Liv','Pensjon','TEST.IR',100,'',?,0)", (now,))
+        con = bs.db()
+        try:
+            msgs = [w["message"] for w in bs.portfolio_now(con)["warnings"]]
+        finally:
+            con.close()
+        self.assertTrue(any("«Megler ASK: Fond A»" in m and "dobbelt" in m for m in msgs), msgs)
+        self.assertFalse(any("Pensjon" in m for m in msgs))
+
+
+class Avslutning(Base):
+    def test_slettet_andel_fores_ikke_videre_i_formuen(self):
+        bs = self.bs
+        today = bs.dt.datetime.now(bs.TZ).date()
+        yday = (today - bs.dt.timedelta(days=1)).isoformat()
+        with bs.tx() as con:
+            for d in (yday, today.isoformat()):
+                con.execute("INSERT INTO holdings VALUES (?,?,?,?,?,?,?)",
+                            (d, "Megler", "ASK: Fond A", 500, "NOK", "auto: test", "x"))
+            bs.close_holding(con, "Megler", "ASK: Fond A", "auto: positions slettet")
+            bs.close_holding(con, "Finnes", "ikke", "auto: positions slettet")
+        later = (today + bs.dt.timedelta(days=30)).isoformat()
+        con = bs.db()
+        try:
+            nw = {r["date"]: r["total"] for r in bs.net_worth(con, [yday, today.isoformat(), later])}
+            n = con.execute("SELECT count(*) FROM holdings WHERE source = 'Finnes'").fetchone()[0]
+        finally:
+            con.close()
+        self.assertEqual(nw, {yday: 500, today.isoformat(): 0, later: 0})
+        self.assertEqual(n, 0)
 
 
 class HttpBase(Base):
