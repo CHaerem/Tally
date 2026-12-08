@@ -28,16 +28,22 @@ Endepunktene står i toppen av `banksync.py`.
 
 Tjenesten viser sine egne sider (`views.py`), uten noe hentet utenfra, så
 de virker på telefonen over tailnettet. De virker uten JavaScript; et lite
-skript (`/app.js`) gjør grafen på Formue til å dra i og viser svaret i
-«Spør» mens det skrives. Siden kan legges på hjemskjermen (Del → Legg til
-på Hjem-skjerm) og åpnes da som en app, med eget ikon:
+skript (`/app.js`) gjør grafene til å dra i og viser svaret i «Spør» mens
+det skrives. Siden kan legges på hjemskjermen (Del → Legg til på
+Hjem-skjerm) og åpnes da som en app, med eget ikon.
 
-- `/` **Mål**: hovedmålet (det største), tempoet, når det nås med samme
-  tempo, og forrige hele måned.
+Det er én oversikt og én side bak hver linje på den, uten faner:
+
+- `/` **Oversikten**: hovedmålet (det største) som ett stort tall, og én
+  linje hver for andre mål, formuen og forrige hele måned. Feltet nederst
+  er «Spør».
+- `/mal` **Målene**: utviklingen, tempoet og når målet nås med samme tempo.
 - `/formue` **Formue**: totalen i dag, siste år og delene, gruppert i bank,
-  investeringer, pensjon, bolig og lån.
-- `/maned` **Måned** (`?m=ÅÅÅÅ-MM`): inn, ut og til overs (eierens andel),
-  forbruk per kategori og avvik.
+  investeringer, pensjon, bolig og lån. Endringen siden forrige månedsskifte
+  regnes uten poster som er lagt inn etterpå.
+- `/maned` **Måned** (`?m=ÅÅÅÅ-MM`): til overs, inn og ut (eierens andel),
+  forbruk per kategori og avvik. Forrige hele måned vises først; den
+  inneværende merkes «så langt».
 - `/spor` **Spør**: still et spørsmål, Claude svarer med tall herfra (se
   «Spør» under; bare når en innlogging er satt opp).
 - `/oppsett`: status, samtykker, data utenfor bankene og skjemaene.
@@ -56,7 +62,7 @@ svaret bygger på de samme tallene som sidene viser.
 - Tjenesten kjører Claude Code uten skjerm (`claude -p`, i imaget) med
   eierens egen innlogging i miljøet: `CLAUDE_CODE_OAUTH_TOKEN` fra
   `claude setup-token` (Pro/Max-abonnementet, ett år) eller
-  `ANTHROPIC_API_KEY`. Uten en av dem er «Spør» av, og fanen vises ikke.
+  `ANTHROPIC_API_KEY`. Uten en av dem er «Spør» av, og feltet vises ikke.
 - Claude får **bare leseverktøyene**: ingen innebygde verktøy (shell, filer,
   nett), og MCP-veien den får (`/mcp/les`) har ikke endringsverktøyene i det
   hele tatt. Et spørsmål på siden kan altså aldri endre noe.

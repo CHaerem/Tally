@@ -19,9 +19,11 @@ Alt som er personlig, bor i volumet (DATA_DIR), aldri i repoet:
 
 Flatene (server-rendret HTML uten JavaScript, og JSON for agenter):
 
-  GET  /                 forsiden: hovedmålet, tempoet og forrige måned
+  GET  /                 oversikten: hovedmålet, og én linje per side bak den
+  GET  /mal              målene: utviklingen, tempoet og når målet nås
   GET  /formue           formuen i dag, siste år og delene
-  GET  /maned            måneden (?m=ÅÅÅÅ-MM): inn, ut, kategorier og avvik
+  GET  /maned            måneden (?m=ÅÅÅÅ-MM, ellers forrige hele): til overs,
+                         inn, ut, kategorier og avvik
   GET  /spor             «Spør»: still et spørsmål, Claude svarer med tall herfra
   POST /spor             nytt spørsmål (q); svaret kommer i bakgrunnen
   GET  /spor/svar        det siste svaret som HTML, også mens det skrives (for skriptet)
@@ -72,7 +74,8 @@ Flatene (server-rendret HTML uten JavaScript, og JSON for agenter):
                          (aktiv, uteblitt, avsluttet)
   GET  /api/anomalies    avvik i en måned (?month=): doble trekk, gebyrer,
                          uvanlig store kjøp og nye mottakere
-  GET  /api/networth     formuen ved hvert månedsskifte (?from=), med delene
+  GET  /api/networth     formuen ved hvert månedsskifte (?from=), med delene og
+                         endringen fra forrige punkt (uten poster som er nye)
   POST /ledger/event     en hendelse i investeringshovedboka (date, account,
                          type, isin, symbol, name, units, price, fee, amount;
                          typene og fortegnene står i ledger.py)
@@ -619,7 +622,7 @@ def anomalies(con, month):
 
     def brief(t, why):
         return {"why": why, "account": t["account"], "id": t["id"], "booking_date": t["booking_date"],
-                "amount": t["amount"], "text": t["text"], "category": t["category"]}
+                "amount": t["amount"], "text": t["text"], "merchant": merchant_key(t), "category": t["category"]}
     out = []
     by = {}
     for t in now:
@@ -669,6 +672,14 @@ def net_worth(con, dates):
                    WHERE source = h.source AND kind = h.kind AND date <= ?)""", (d,)).fetchall():
             parts.append({"kind": "utenfor PSD2", "name": f"{h['source']}: {h['kind']}", "value": h["value"]})
         out.append({"date": d, "total": round(sum(p["value"] for p in parts), 2), "parts": parts})
+    # Endringen fra forrige dato, bare over delene som fantes da også: en
+    # bolig eller et lån som legges inn i mellomtiden, er ikke en endring i formuen.
+    for before, now in zip(out, out[1:]):
+        old = {(p["kind"], p["name"]): p["value"] for p in before["parts"]}
+        same = [p for p in now["parts"] if (p["kind"], p["name"]) in old]
+        now["change"] = {"since": before["date"],
+                         "amount": round(sum(p["value"] - old[(p["kind"], p["name"])] for p in same), 2),
+                         "new": [p["name"] for p in now["parts"] if (p["kind"], p["name"]) not in old]}
     return out
 
 
@@ -1522,7 +1533,8 @@ MCP_TOOLS = [
      "neste ventet og status (aktiv, uteblitt, avsluttet).", {}, (), _read(lambda con, a: recurring(con)), True),
     ("anomalies", "Avvik i en måned: doble trekk, gebyrer, uvanlig store kjøp og nye mottakere.",
      MONTH, (), _read(lambda con, a: anomalies(con, _month(a))), True),
-    ("net_worth", "Formuen ved hvert månedsskifte, med alle delene (kontoer, investeringer, lån, bolig).",
+    ("net_worth", "Formuen ved hvert månedsskifte, med alle delene (kontoer, investeringer, lån, bolig). "
+     "`change` er endringen fra forrige punkt over delene som fantes da også; nye poster står i `new`.",
      {"from": (S, "fra dato; standard er ett år tilbake")}, (), _read(_networth), True),
     ("portfolio", "Investeringene: beholdning per papir og konto, kostpris (FIFO), verdi, urealisert og "
      "realisert gevinst, utbytte, årlig avkastning (XIRR) og datakvalitetsvarsler.",
@@ -1863,7 +1875,7 @@ def ask_page(draft="", error=""):
     finally:
         con.close()
     live = ask_live.get(rows[0]["id"]) if rows else None
-    return views.ask(rows, ask_enabled(), draft, error, dt.datetime.now(TZ).date().isoformat(), live)
+    return views.ask(rows, ask_enabled(), draft, error, live)
 
 
 def ask_latest():
@@ -2041,24 +2053,26 @@ def front(route, q):
     """Sidene eieren ser (views.py). Alle tall kommer fra de samme
     funksjonene som API-et og MCP-verktøyene bruker."""
     today = dt.datetime.now(TZ).date()
-    ask = ask_enabled()
     con = db()
     try:
         if route == "/formue":
             start = add_months(today.replace(day=1), -12).isoformat()
-            return views.wealth(net_worth(con, month_ends(start, today)), today.isoformat(), ask)
+            return views.wealth(net_worth(con, month_ends(start, today)))
+        if route == "/mal":
+            return views.goal_page(goals_now(con))
+        # Forrige hele måned er den som vises først: den inneværende mangler
+        # lønn eller faste trekk fram til den er over.
         this = today.strftime("%Y-%m")
+        last = add_months(today.replace(day=1), -1).strftime("%Y-%m")
         if route == "/maned":
-            month = q.get("m") if re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", q.get("m") or "") else this
+            month = q.get("m") if re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", q.get("m") or "") else last
             first = dt.date.fromisoformat(month + "-01")
             nxt = add_months(first, 1).strftime("%Y-%m")
             return views.month_page(month_summary(con, month), anomalies(con, month),
                                     add_months(first, -1).strftime("%Y-%m"),
-                                    nxt if nxt <= this else None, today.isoformat(), ask)
-        # Forsiden viser forrige hele måned: den inneværende mangler lønn
-        # eller faste trekk fram til den er over.
-        last = add_months(today.replace(day=1), -1).strftime("%Y-%m")
-        return views.home(goals_now(con), month_summary(con, last), anomalies(con, last), today.isoformat(), ask)
+                                    nxt if nxt <= this else None, month == this)
+        return views.home(goals_now(con), month_summary(con, last), anomalies(con, last),
+                          net_worth(con, [today.isoformat()])[-1], ask_enabled())
     finally:
         con.close()
 
@@ -2226,7 +2240,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, views.icon_png(int(m.group(1))), "image/png")
             if u.path == "/oppsett":
                 return self.send(200, page(self))
-            if u.path in ("/", "/formue", "/maned"):
+            if u.path in ("/", "/mal", "/formue", "/maned"):
                 return self.send(200, front(u.path, q))
             if u.path == "/spor":
                 return self.send(200, ask_page(q.get("q", "")))

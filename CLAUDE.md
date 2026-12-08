@@ -52,7 +52,7 @@ server/
 │                     # formue, mål, JSON-API, MCP (/mcp og /mcp/les), «Spør»
 ├── ledger.py         # investeringshovedboka: hendelser, FIFO, XIRR
 ├── importers.py      # nordnet-pdf, nordnet-csv, vps-xlsx, tally-json
-├── views.py          # sidene: Mål (/), Formue, Måned, Spør. Ren HTML
+├── views.py          # sidene: oversikten (/) og Mål, Formue, Måned, Spør bak den
 ├── demo.py           # sidene med oppdiktede data
 ├── test_banksync.py  # tester, også HTTP og MCP
 ├── test_ledger.py
@@ -68,20 +68,24 @@ serveren flyttet hit fra Homelab-repoet.
 
 Server-rendret HTML uten eksterne ressurser, så sidene virker på telefonen
 over tailnettet og ingen tall forlater huset. iPhone er hovedmålet: 44 px
-trykkflater, safe areas, fanelinje nederst.
+trykkflater og safe areas.
 
 **App-følelse, ikke SPA (eieren, 8. des. 2026).** Sidene virker uten
 JavaScript. Det ene lille skriptet (`APP_JS` i `views.py`) legger bare til
 det som gjør dem mer som en app: grafen kan dras i, og svaret i «Spør»
 kommer løpende. Det viser tekst serveren har laget og regner aldri selv.
 Tally kan legges på hjemskjermen (manifest og ikon lages av serveren), og
-overgangene mellom fanene er nettleserens egne. Ikke bygg en egen klient
+overgangene mellom sidene er nettleserens egne. Ikke bygg en egen klient
 med byggesteg, og ikke la skriptet vokse til en.
 
-- **Rolig design.** Én ting først (målet), detaljer bak et trykk. Typografi
-  framfor bokser og rammer. Hvert element må fortjene plassen.
+- **Drastisk enkelt (eieren, 8. des. 2026).** Tekst, tall og luft. Ett stort
+  tall per side, og resten som linjer med navn til venstre og tall til
+  høyre. Ingen faner, bokser, rammer, stolper eller fylte grafer. Oversikten
+  har én linje per side bak den, og sidene har én lenke tilbake. Før noe
+  nytt legges på en side: kan det heller være et svar i «Spør»?
 - **Varm palett:** sandfarget bakgrunn (`#f5f0e8`), terrakotta som aksent
-  (`#da7756`). Farge brukes sparsomt, og rødt bare for negative tall.
+  (`#da7756`). Aksenten er den eneste fargen: streken som viser framdrift,
+  grafen og «Spør». Rødt brukes bare for feil.
 - **Norsk bokmål** i all tekst brukeren ser. Beløp i kroner med norsk
   tallformat.
 - **«Spør»** kjører Claude Code uten skjerm med bare leseverktøyene

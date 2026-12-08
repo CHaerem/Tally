@@ -497,15 +497,26 @@ class Sider(HttpBase):
         self.assertEqual([p[2] for p in pts], ["a", "c", "d"])  # hullet følger ikke med
         self.assertEqual([p[0] for p in pts], [0, 50, 100])
         self.assertLess(pts[1][1], pts[2][1])  # høyest verdi øverst
-        self.assertIn("<output class='muted small' hidden>", out)  # hintet vises bare med skriptet
+        self.assertIn("<output></output>", out)
+        # Teksten som står der når ingen drar, vises også uten skriptet.
+        self.assertIn("<output>+5 kr siden sist</output>", views.chart([1, 2], "x", ["a", "b"], "+5 kr siden sist"))
         self.assertIn("src=/app.js", self.html("/"))
         self.assertIn(".scrub", self.html("/app.js"))
 
     def test_tom_tjeneste_viser_alle_sidene(self):
+        bs = self.bs
         self.assertIn("Ingen mål er lagt inn", self.html("/"))
+        self.assertIn("Ingen mål er lagt inn", self.html("/mal"))
         self.assertIn("Formue", self.html("/formue"))
-        self.assertIn("Ingenting uvanlig", self.html("/maned"))
-        self.assertIn("Ingenting uvanlig", self.html("/maned?m=tull"))
+        # Måneden som vises først, er forrige hele: den inneværende mangler lønn.
+        today = bs.dt.datetime.now(bs.TZ).date()
+        last = bs.add_months(today.replace(day=1), -1)
+        for path in ("/maned", "/maned?m=tull"):
+            self.assertIn(f"Til overs i {bs.views.month_name(last.strftime('%Y-%m'))}", self.html(path))
+        self.assertIn("Til overs så langt i", self.html("/maned?m=" + today.strftime("%Y-%m")))
+        # Ingen faner: oversikten lenker til sidene, og de lenker tilbake.
+        self.assertNotIn("<nav", self.html("/"))
+        self.assertIn("<a class=back href=/>", self.html("/formue"))
         self.assertIn("Oppsett og data", self.html("/oppsett"))
 
     def test_forsiden_viser_storste_mal_og_formuen_grupperer(self):
@@ -522,9 +533,16 @@ class Sider(HttpBase):
         home = self.html("/")
         self.assertIn("160\u00a0000 kr", home)
         self.assertIn("16\u00a0% av 1\u00a0000\u00a0000 kr", home)
-        self.assertIn("Andre mål", home)
+        self.assertIn("<a href='/mal'><span>Buffer</span>", home)
+        self.assertIn("<a href='/formue'><span>Formue</span><b>−340\u00a0000 kr</b>", home)
+        self.assertIn("Andre mål", self.html("/mal"))
         wealth = self.html("/formue")
         self.assertIn("−340\u00a0000 kr", wealth)
+        # Lånet ble lagt inn i dag: det er ikke en endring i formuen.
+        self.assertIn("+60\u00a0000 kr siden", wealth)
+        self.assertIn("uten det som er lagt inn etterpå", wealth)
+        change = self.call("/api/networth")[-1]["change"]
+        self.assertEqual((change["amount"], change["new"]), (60000, ["Bank: Boliglån"]))
         self.assertIn("<span>Lån</span>", wealth)
         self.assertIn("<span>Investeringer</span>", wealth)
 
@@ -536,7 +554,9 @@ class Sider(HttpBase):
         self.assertIn("1 mill. investert", self.html("/"))
         self.assertIn("<span>Pensjon</span>", self.html("/formue"))
         last = self.bs.add_months(self.bs.dt.datetime.now(self.bs.TZ).date().replace(day=1), -1)
-        self.assertIn("Dagligvarer", self.html("/maned?m=" + last.strftime("%Y-%m")))
+        month = self.html("/maned?m=" + last.strftime("%Y-%m"))
+        self.assertIn("Dagligvarer", month)
+        self.assertIn("Verksted dekkskift<br>", month)  # avviket vises med rent navn, ikke bankens tekst
         with self.assertRaises(SystemExit):
             demo.seed()
 
@@ -777,7 +797,7 @@ class Spor(HttpBase):
 
         home = self.page("/")[1]
         self.assertIn("action=/spor", home)
-        self.assertIn(">Spør</a>", home)
+        self.assertIn("<button>Spør</button>", home)
         self.assertIn("class=chips", self.page()[1])
         self.assertIn(">Hva med mat?</textarea>", self.page("/spor?q=Hva%20med%20mat%3F")[1])
 
