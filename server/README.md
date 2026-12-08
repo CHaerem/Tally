@@ -62,11 +62,18 @@ svaret bygger på de samme tallene som sidene viser.
   hele tatt. Et spørsmål på siden kan altså aldri endre noe.
 - Spørsmålet og tallene Claude henter, sendes til Anthropic. Ingenting annet
   forlater tjenesten. Spørsmål og svar lagres i volumet (de siste 30).
-- Ett spørsmål om gangen. Svaret vises mens Claude skriver det, sammen med
-  hva den leser akkurat nå. Uten JavaScript laster siden seg selv på nytt
-  til svaret står der.
-- Claude Code trenger en skrivbar `/tmp` (eller `ASK_HOME`) og rundt 1 GB
-  minne mens den svarer. `ASK_MODEL` velger modell, `ASK_TIMEOUT` sekunder.
+- Ett spørsmål om gangen. Siden viser hva Claude gjør (leser, tenker,
+  skriver) og svaret mens det skrives. Det meste av ventetiden er tenking,
+  og teksten kommer ofte i ett jafs etterpå. Uten JavaScript laster siden
+  seg selv på nytt til svaret står der.
+- Svarene Claude får fra `/mcp/les` er kompakte og uten listene med
+  enkeltposter bak hver sum, så de ikke blir for store for Claude Code.
+  Postene hentes med `transactions`.
+- Claude Code trenger en skrivbar `/tmp` (eller `ASK_HOME`). Minnet er målt
+  til rundt 140 MB på det meste mens den svarer. `ASK_MODEL` velger modell,
+  `ASK_EFFORT` innsats (`low` til `max`; lavere gir kortere tenkepause) og
+  `ASK_TIMEOUT` sekunder. Loggen får én linje per svar med tider og antall,
+  aldri innhold.
 - Tokenet fra `setup-token` varer ett år. Når det byttes, byttes det også der
   denne tjenesten får det fra.
 

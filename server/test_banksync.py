@@ -707,6 +707,7 @@ event("content_block_delta", index=0, delta={"type": "text_delta", "text": "La m
 event("content_block_start", index=1, content_block={"type": "tool_use", "name": "mcp__tally__goals"})
 say(type="user", message={"content": [{"type": "tool_result"}]})
 event("message_start")
+event("content_block_start", index=0, content_block={"type": "thinking", "thinking": ""})
 event("content_block_delta", index=0, delta={"type": "thinking_delta", "thinking": "hemmelig"})
 event("content_block_delta", index=1, delta={"type": "text_delta", "text": "Du er "})
 event("content_block_delta", index=1, delta={"type": "text_delta", "text": "halvveis."})
@@ -796,6 +797,10 @@ class Spor(HttpBase):
             time.sleep(.05)
         self.assertTrue(now["waiting"])
         self.assertIn("<p>Du brukte <b>mest</b></p><p class=wait>Claude skriver …</p>", now["html"])
+        # Mens Claude tenker, sier siden det, uten å vise tankene.
+        import views
+        self.assertEqual(views.answer_body({"status": "venter"}, {"text": "", "tool": "tenker"}),
+                         "<p class=wait>Claude tenker …</p>")
         # Ett spørsmål om gangen, og tomme og for lange avvises.
         self.assertEqual(self.page(form={"q": "Et til"})[0], 400)
         go.set()
@@ -858,6 +863,16 @@ class Spor(HttpBase):
         self.assertEqual(self.count("SELECT count(*) FROM facts"), 0)
         r = self.rpc("/mcp/les", "tools/call", {"name": "goals", "arguments": {}})
         self.assertFalse(r["result"]["isError"])
+        # Svarene der er små: Claude har ingen filverktøy å lese et for stort svar med.
+        call = {"name": "status", "arguments": {}}
+        self.assertNotIn("structuredContent", self.rpc("/mcp/les", "tools/call", call)["result"])
+        self.assertIn("structuredContent", self.rpc("/mcp", "tools/call", call)["result"])
+        self.assertEqual(bs.ask_env("/x")["MAX_MCP_OUTPUT_TOKENS"], "100000")
+        big = {"categories": {"Mat": {"sum": -5.0, "transactions": [["konto", "id1"], ["konto", "id2"]]}},
+               "recurring": [{"merchant": "x", "transactions": [["konto", "id3"]]}],
+               "transactions": [{"id": "id1", "amount": -5.0}], "tom": {"transactions": []}}
+        self.assertEqual(bs.slim(big), {"categories": {"Mat": {"sum": -5.0}}, "recurring": [{"merchant": "x"}],
+                                        "transactions": [{"id": "id1", "amount": -5.0}], "tom": {"transactions": []}})
 
     def test_ekte_prosess_med_rent_miljo(self):
         import json
@@ -876,8 +891,12 @@ class Spor(HttpBase):
         live = []
         out = json.loads(bs.run_claude("--model x\nHva er formuen?", lambda text, tool: live.append((text, tool))))
         # Teksten før et verktøykall er ikke svaret, og tenkingen vises aldri.
-        self.assertEqual(live, [("La meg se.", ""), ("La meg se.", "mcp__tally__goals"),
+        self.assertEqual(live, [("La meg se.", ""), ("La meg se.", "mcp__tally__goals"), ("", "tenker"),
                                 ("Du er ", ""), ("Du er halvveis.", "")])
+        self.assertNotIn("--effort", out["argv"])
+        bs.ASK_EFFORT = "low"
+        self.assertEqual(bs.ask_argv()[-2:], ["--effort", "low"])
+        bs.ASK_EFFORT = ""
         self.assertIn("stream-json", out["argv"])
         self.assertIn("Spørsmål: --model x\nHva er formuen?", out["stdin"])
         self.assertIn("Dagens dato er ", out["stdin"])
