@@ -1,10 +1,14 @@
-"""Sidene eieren ser: Mål, Formue, Måned og Spør.
+"""Sidene eieren ser: oversikten, og én side bak hver linje på den.
 
 Rene funksjoner fra ferdig regnede tall til HTML. Ingenting regnes ut her
 som ikke allerede står i svarene fra banksync (goals_now, net_worth,
 month_summary, anomalies): koden regner, sidene viser. Ingen eksterne
 ressurser, så siden virker på telefonen over tailnettet og ingenting hentes
 utenfra.
+
+Designet er tekst, tall og luft: ett stort tall per side, og resten som
+linjer med navn til venstre og tall til høyre. Ingen bokser, rammer eller
+faner. Den eneste fargen er streken som viser framdrift.
 
 Sidene virker uten JavaScript. Det lille skriptet nederst (APP_JS) legger
 bare til det som gjør dem mer som en app: grafen kan dras i, og svaret i
@@ -24,68 +28,60 @@ MONTHS = ("januar", "februar", "mars", "april", "mai", "juni", "juli", "august",
           "september", "oktober", "november", "desember")
 
 CSS = """
-:root{--bg:#f5f0e8;--card:#fbf8f2;--ink:#2b2520;--muted:#6b6258;--line:#e4dccf;--accent:#da7756;
---fill:#eadfd0;--neg:#9a3412}
+:root{--bg:#f5f0e8;--ink:#2b2520;--muted:#857b6f;--line:#e2d9cb;--field:#ece5d9;--accent:#da7756;--neg:#9a3412}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,sans-serif;
-font-variant-numeric:tabular-nums}
-main{max-width:30rem;margin:0 auto;padding:1.5rem 1.25rem 6rem;display:flex;flex-direction:column;gap:1.5rem}
-header{display:flex;justify-content:space-between;align-items:baseline}
-header b{font-size:1.1rem;letter-spacing:-.01em}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,Inter,sans-serif;
+font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+main{max-width:28rem;margin:0 auto;padding:calc(1rem + env(safe-area-inset-top)) 1.5rem
+calc(3rem + env(safe-area-inset-bottom))}
 a{color:inherit}
-.muted{color:var(--muted)}.small{font-size:.82rem}
-.label{font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0}
-h1{margin:.2rem 0;font-size:2.9rem;line-height:1.05;letter-spacing:-.03em}
-h1.mid{font-size:2.3rem}
-.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:.6rem}
-.bar i{display:block;height:100%;border-radius:5px;background:var(--accent)}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
-.cards.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.card{background:var(--card);border-radius:14px;padding:.8rem 1rem}
-.card b{display:block;font-size:1.05rem;font-weight:600}
-svg.chart{display:block;width:100%;height:110px}
-.rows>*{display:flex;justify-content:space-between;gap:1rem;padding:.7rem 0;border-top:1px solid var(--line)}
-.rows b{font-weight:600;white-space:nowrap}
-.neg{color:var(--neg)}
-details>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:1rem;
-padding:.7rem 0;border-top:1px solid var(--line)}
-details>summary::-webkit-details-marker{display:none}
-details .rows{padding-left:1rem;font-size:.9rem}
-.cat{padding:.55rem 0;border-top:1px solid var(--line)}
-.cat div{display:flex;justify-content:space-between;gap:1rem}
-.cat .bar{height:6px;margin-top:.35rem}
-.pager{display:flex;justify-content:space-between;align-items:center}
-.pager a{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;
-text-decoration:none;font-size:1.3rem}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
-padding-bottom:env(safe-area-inset-bottom)}
-nav div{max-width:30rem;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-nav a{height:60px;display:flex;align-items:center;justify-content:center;text-decoration:none;
-font-size:.9rem;color:var(--muted)}
-nav a[aria-current]{color:var(--ink);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
-form.ask{display:flex;gap:.5rem;align-items:flex-end}
-form.ask input,form.ask textarea{flex:1;min-width:0;font:inherit;color:inherit;background:var(--card);
-border:1px solid var(--line);border-radius:12px;padding:.7rem .9rem;min-height:44px;resize:vertical}
-form.ask input:focus,form.ask textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
-form.ask button{font:inherit;font-weight:600;color:#fff;background:var(--accent);border:0;border-radius:12px;
-padding:0 1.1rem;min-height:44px;cursor:pointer}
-.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
-.chips a{font-size:.85rem;text-decoration:none;background:var(--card);border:1px solid var(--line);
-border-radius:999px;padding:.4rem .8rem}
-.answer{background:var(--card);border-radius:14px;padding:1rem 1.1rem}
-.answer p,.answer ul{margin:.6rem 0 0}.answer ul{padding-left:1.2rem}
+.muted{color:var(--muted)}.small{font-size:.85rem}.neg{color:var(--neg)}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);text-decoration:none;font-size:.9rem}
+.hero{display:block;text-decoration:none;margin:1.5rem 0 2.5rem}
+.home .hero{margin-top:4.5rem}
+.hero small{display:block;color:var(--muted);font-size:.95rem}
+.hero strong{display:block;font-size:3rem;font-weight:600;line-height:1.1;letter-spacing:-.035em;margin:.2rem 0 .3rem}
+.meter{height:3px;border-radius:2px;background:var(--line);margin-top:1.1rem}
+.meter i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+.list,.groups{margin:0 0 2rem}
+.list>*,summary{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;min-height:44px;
+padding:.6rem 0;text-decoration:none}
+.list b,summary b{font-weight:500;white-space:nowrap}
+summary .small{white-space:nowrap}
+.list>a>span:first-child{flex:1}
+.list>a::after{content:"›";color:var(--muted)}
+.list .meter{display:block;min-height:0;padding:0;margin:-.2rem 0 .8rem}
+.h{color:var(--muted);font-size:.9rem;margin:0 0 .2rem}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+details .list{margin:0 0 .6rem;padding-left:1rem;color:var(--muted);font-size:.9rem}
+details .list>*{min-height:0;padding:.3rem 0}
+svg.chart{display:block;width:100%;height:120px}
+.scrub{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;margin:-2.1rem 0 2.5rem}
+.scrub output{display:block;min-height:1.4em;margin-bottom:1.2rem;color:var(--muted)}
+.plot{position:relative}
+.cursor{position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--line);pointer-events:none}
+.cursor::after{content:"";position:absolute;left:-4.5px;top:var(--y);width:8px;height:8px;margin-top:-4px;
+border-radius:50%;background:var(--accent)}
+form.ask{display:flex;align-items:flex-end;background:var(--field);border-radius:14px;padding:0 .3rem 0 1rem}
+form.ask:focus-within{outline:2px solid var(--accent)}
+form.ask input,form.ask textarea{flex:1;min-width:0;font:inherit;color:inherit;background:none;border:0;outline:0;
+padding:.8rem 0;min-height:48px;resize:none}
+form.ask button{font:inherit;font-weight:600;color:var(--accent);background:none;border:0;padding:0 .8rem;
+min-height:48px;cursor:pointer}
+.chips{margin-top:1rem}
+.chips a{display:block;padding:.45rem 0;color:var(--muted);text-decoration:none}
+.answer{margin:2.5rem 0}
+.answer p,.answer ul{margin:.7rem 0 0}.answer ul{padding-left:1.2rem}
 .answer .q{margin:0;font-weight:600}
-.wait{color:var(--muted);font-style:italic}
-details .answer{margin:.2rem 0 .8rem}
+.wait{color:var(--muted)}
+details .answer{margin:0 0 1.2rem}
+.pager{display:flex;justify-content:space-between}
+.pager a{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);text-decoration:none}
+.foot{margin-top:3rem}
+.foot a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
 [hidden]{display:none!important}
-.scrub{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none;
--webkit-touch-callout:none}
-.scrub output{display:block;margin-top:.4rem;min-height:1.2em}
-.cursor{position:absolute;top:0;height:110px;width:0;border-left:1px solid var(--muted);pointer-events:none}
-.cursor::after{content:"";position:absolute;left:-5.5px;top:var(--y);width:10px;height:10px;margin-top:-5px;
-border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
 @view-transition{navigation:auto}
-nav{view-transition-name:nav}
 ::view-transition-group(root){animation-duration:.18s}
 @media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
 """
@@ -107,7 +103,6 @@ APP_JS = r"""(function () {
   document.querySelectorAll('.scrub').forEach(function (w) {
     var pts = JSON.parse(w.dataset.pts), out = w.querySelector('output'), cur = w.querySelector('.cursor');
     var idle = out.textContent;
-    out.hidden = false;
     function show(e) {
       var r = w.getBoundingClientRect();
       var i = Math.round((e.clientX - r.left) / r.width * (pts.length - 1));
@@ -147,8 +142,6 @@ ASK_READING = {
     "ledger": "hovedboka", "reference": "veiledningen", "changes": "endringsloggen",
 }
 
-TABS = (("/", "Mål"), ("/formue", "Formue"), ("/maned", "Måned"))
-ASK_TAB = ("/spor", "Spør")
 # Forslag som fyller ut feltet på «Spør» (lenker, ingen JavaScript).
 ASK_EXAMPLES = ("Hva brukte jeg mest på forrige måned?", "Hvordan ligger jeg an til målet?",
                 "Hvilke faste trekk har endret pris?")
@@ -179,17 +172,32 @@ def day_month(iso):
     return f"{d.day}. {MONTHS[d.month - 1]}"
 
 
-def shell(active, body, today, ask=False, head=""):
-    """Rammen rundt hver side. `ask` viser fanen «Spør» (når tjenesten har
-    Claude satt opp); `head` er ekstra i hodet, f.eks. en ny lasting."""
-    nav = "".join(f"<a href='{href}'{' aria-current=page' if href == active else ''}>{name}</a>"
-                  for href, name in TABS + ((ASK_TAB,) if ask else ()))
+def shell(body, back=True, head=""):
+    """Rammen rundt hver side. Oversikten har ingen meny; sidene bak den
+    har én lenke tilbake. `head` er ekstra i hodet, f.eks. en ny lasting."""
+    top = "<a class=back href=/>‹ Oversikt</a>" if back else ""
     return ("<!doctype html><html lang=nb><meta charset=utf-8>"
             "<meta name=viewport content='width=device-width,initial-scale=1,viewport-fit=cover'>"
             f"<meta name=referrer content=same-origin>{APP_HEAD}{head}<title>Tally</title>"
-            f"<style>{CSS}</style><main><header><b>Tally</b>"
-            f"<span class='muted small'>{esc(day_month(today))} · <a href=/oppsett>Oppsett</a></span></header>"
-            f"{body}</main><nav><div>{nav}</div></nav></html>")
+            f"<style>{CSS}</style><main{'' if back else ' class=home'}>{top}{body}</main></html>")
+
+
+def hero(label, value, sub="", href=None, extra=""):
+    """Det ene store tallet på siden, med en stille linje over og under."""
+    tag, link = ("a", f" href='{href}'") if href else ("div", "")
+    return (f"<{tag} class=hero{link}><small>{esc(label)}</small><strong>{value}</strong>"
+            + (f"<small>{sub}</small>" if sub else "") + extra + f"</{tag}>")
+
+
+def row(label, value="", href=None, cls=""):
+    """Én linje: navn til venstre, tall til høyre. Med `href` åpner den en side."""
+    tag, link = ("a", f" href='{href}'") if href else ("div", "")
+    return f"<{tag}{link}><span>{label}</span><b{f' class={cls}' if cls else ''}>{value}</b></{tag}>"
+
+
+def meter(share, label):
+    width = max(0, min(100, round((share or 0) * 100)))
+    return f"<div class=meter role=img aria-label='{esc(label)}'><i style='width:{width}%'></i></div>"
 
 
 def manifest():
@@ -234,91 +242,95 @@ def icon_png(size):
             + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
 
 
-def chart(values, label, texts=None):
-    """Linje med fylt flate under. Skalert mellom laveste og høyeste verdi,
-    med litt luft, så en jevn stigning ikke ser flat ut. Med `texts` (én
-    ferdig tekst per verdi) kan grafen dras i: skriptet viser teksten for
-    punktet under fingeren."""
+def chart(values, label, texts=None, idle=""):
+    """En tynn strek, uten akser og fyll. Skalert mellom laveste og høyeste
+    verdi, med litt luft, så en jevn stigning ikke ser flat ut. Med `texts`
+    (én ferdig tekst per verdi) kan grafen dras i: skriptet viser teksten
+    for punktet under fingeren, og `idle` står der ellers."""
     keep = [i for i, v in enumerate(values) if v is not None]
     vals = [values[i] for i in keep]
     if len(vals) < 2:
         return ""
     lo, hi = min(vals), max(vals)
     span = (hi - lo) or 1
-    w, h, top = 342, 110, 8
-    pts = [(round(i * w / (len(vals) - 1), 1), round(top + (h - top - 2) * (1 - (v - lo) / span), 1))
+    w, h, pad = 342, 120, 6
+    pts = [(round(i * w / (len(vals) - 1), 1), round(pad + (h - 2 * pad) * (1 - (v - lo) / span), 1))
            for i, v in enumerate(vals)]
     line = " ".join(f"{'M' if i == 0 else 'L'}{x} {y}" for i, (x, y) in enumerate(pts))
     svg = (f"<svg class=chart role=img aria-label='{esc(label)}' viewBox='0 0 {w} {h}' preserveAspectRatio=none>"
-           f"<path d='{line} L{w} {h} L0 {h} Z' fill='var(--fill)'/>"
-           f"<path d='{line}' fill=none stroke='var(--accent)' stroke-width=2.5 stroke-linejoin=round "
-           "stroke-linecap=round vector-effect=non-scaling-stroke />"
-           f"<line x1=0 y1={h - .5} x2={w} y2={h - .5} stroke='var(--line)' vector-effect=non-scaling-stroke />"
-           "</svg>")
+           f"<path d='{line}' fill=none stroke='var(--accent)' stroke-width=2 stroke-linejoin=round "
+           "stroke-linecap=round vector-effect=non-scaling-stroke /></svg>")
     if not texts:
         return svg
     data = [[round(x / w * 100, 2), round(y / h * 100, 2), texts[i]] for (x, y), i in zip(pts, keep)]
-    return (f"<div class=scrub data-pts='{esc(json.dumps(data, ensure_ascii=False))}'>{svg}"
-            "<i class=cursor hidden></i><output class='muted small' hidden>Dra i grafen for å se en dato</output></div>")
-
-
-def bar(share, label):
-    width = max(0, min(100, round((share or 0) * 100)))
-    return f"<div class=bar role=img aria-label='{esc(label)}'><i style='width:{width}%'></i></div>"
+    return (f"<div class=scrub data-pts='{esc(json.dumps(data, ensure_ascii=False))}'><output>{esc(idle)}</output>"
+            f"<div class=plot>{svg}<i class=cursor hidden></i></div></div>")
 
 
 def primary_goal(goals):
-    """Hovedmålet er det største: det er det forsiden handler om."""
+    """Hovedmålet er det største: det er det oversikten handler om."""
     return max(goals, key=lambda g: g.get("target") or 0) if goals else None
 
 
-def home(goals, month, anomalies, today, ask=False):
-    """Forsiden: målet, tempoet og forrige hele måned."""
+def goal_hero(g, href=None):
+    when = g.get("projected_date")
+    sub = f"{pct(g.get('progress'))} av {kr(g['target'])}"
+    if when and href:
+        sub += f" · i mål {esc(MONTHS[int(when[5:7]) - 1])} {esc(when[:4])}"
+    return hero(g["name"], kr(g["current"]), sub, href, meter(g.get("progress"), f"{pct(g.get('progress'))} av målet"))
+
+
+def home(goals, month, anomalies, wealth_now, ask=False):
+    """Oversikten: målet stort, og én linje for hver side bak den."""
     g = primary_goal(goals)
-    out = []
-    if not g:
-        out.append("<section><p class=label>Mål</p><p>Ingen mål er lagt inn ennå. Legg inn ett under "
-                   "<a href=/oppsett>Oppsett</a>, eller be Claude om det (verktøyet <code>set_goal</code>).</p></section>")
+    if g:
+        out = [goal_hero(g, "/mal")]
     else:
-        when = g.get("projected_date")
-        when = f"{MONTHS[int(when[5:7]) - 1]} {when[:4]}" if when else "–"
-        pace = g.get("pace_12m") if g.get("pace_12m") is not None else g.get("pace_6m")
-        out.append(
-            f"<section><p class=label>{esc(g['name'])}</p><h1>{kr(g['current'])}</h1>"
-            f"<div class=muted>{pct(g.get('progress'))} av {kr(g['target'])}</div>"
-            + bar(g.get("progress"), f"{pct(g.get('progress'))} av målet") + "</section>"
-            "<section class=cards>"
-            f"<div class=card><span class='muted small'>Tempo siste år</span><b>{kr(pace, ' kr/mnd')}</b></div>"
-            f"<div class=card><span class='muted small'>Anslått i mål</span><b>{esc(when)}</b></div>"
-            "</section>"
-            + chart([p["value"] for p in g.get("series", [])],
-                    f"{g['name']}: utvikling ved månedsskiftene"))
-        if g.get("needed_per_month") is not None:
-            out.append(f"<p class='muted small'>For å nå målet innen {esc(day_month(g['target_date']))} "
-                       f"{esc(g['target_date'][:4])} trengs {kr(g['needed_per_month'], ' kr/mnd')}.</p>")
-        others = [o for o in goals if o is not g]
-        if others:
-            rows = "".join(
-                f"<div class=cat><div><span>{esc(o['name'])}</span><b>{kr(o['current'])} av {kr(o['target'])}</b></div>"
-                + bar(o.get("progress"), f"{pct(o.get('progress'))} av målet") + "</div>" for o in others)
-            out.append(f"<section><p class=label>Andre mål</p>{rows}</section>")
+        out = ["<div class=hero><small>Mål</small><p>Ingen mål er lagt inn ennå. Legg inn ett under "
+               "<a href=/oppsett>Oppsett</a>, eller be Claude om det (verktøyet <code>set_goal</code>).</p></div>"]
+    rows = [row(esc(o["name"]), f"{kr(o['current'], '')} av {kr(o['target'])}", "/mal") for o in goals if o is not g]
+    if wealth_now and wealth_now.get("parts"):
+        rows.append(row("Formue", kr(wealth_now["total"]), "/formue"))
     if month:
         own = month.get("own") or {}
-        left = own.get("netto", month["totals"].get("netto"))
-        rate = own.get("sparerate", month["totals"].get("sparerate"))
+        m = esc(month["month"])
+        rows.append(row(f"Til overs i {MONTHS[int(month['month'][5:7]) - 1]}",
+                        kr(own.get("netto", month["totals"].get("netto"))), f"/maned?m={m}"))
         n = len((anomalies or {}).get("items", []))
-        out.append(
-            f"<section><p class=label>{esc(month_name(month['month']))}</p><div class=rows>"
-            f"<div><span>Til overs</span><b>{kr(left)}</b></div>"
-            f"<div><span>Sparerate</span><b>{pct(rate)}</b></div>"
-            f"<div><span><a href='/maned?m={esc(month['month'])}'>Avvik å se på</a></span><b>{n}</b></div>"
-            "</div></section>")
+        if n:
+            rows.append(row(f"<span class=muted>{n} avvik å se på</span>", "", f"/maned?m={m}"))
+    out.append(f"<div class=list>{''.join(rows)}</div>")
     if ask:
-        out.append("<section><form class=ask method=post action=/spor>"
-                   f"<input name=q maxlength=800 required autocomplete=off enterkeyhint=send "
+        out.append("<form class=ask method=post action=/spor>"
+                   "<input name=q maxlength=800 required autocomplete=off enterkeyhint=send "
                    "aria-label='Spør om økonomien din' placeholder='Spør om økonomien din'>"
-                   "<button>Spør</button></form></section>")
-    return shell("/", "".join(out), today, ask)
+                   "<button>Spør</button></form>")
+    out.append("<p class='foot muted small'><a href=/oppsett>Oppsett</a></p>")
+    return shell("".join(out), back=False)
+
+
+def goal_page(goals):
+    """Målene: hovedmålet med utviklingen og tempoet, og de andre under."""
+    g = primary_goal(goals)
+    if not g:
+        return shell("<div class=hero><small>Mål</small><p>Ingen mål er lagt inn ennå.</p></div>")
+    series = g.get("series", [])
+    when = g.get("projected_date")
+    pace = g.get("pace_12m") if g.get("pace_12m") is not None else g.get("pace_6m")
+    out = [goal_hero(g),
+           chart([p["value"] for p in series], f"{g['name']}: utvikling ved månedsskiftene",
+                 [f"{day_month(p['date'])} {p['date'][:4]}: {kr(p['value'])}" for p in series])]
+    rows = [row("Tempo siste år", kr(pace, " kr/mnd")),
+            row("Anslått i mål", esc(f"{MONTHS[int(when[5:7]) - 1]} {when[:4]}") if when else "–")]
+    if g.get("needed_per_month") is not None:
+        rows.append(row(f"For å rekke {esc(month_name(g['target_date']))}",
+                        kr(g["needed_per_month"], " kr/mnd")))
+    out.append(f"<div class=list>{''.join(rows)}</div>")
+    others = "".join(row(esc(o["name"]), f"{kr(o['current'], '')} av {kr(o['target'])}")
+                     + meter(o.get("progress"), f"{pct(o.get('progress'))} av målet") for o in goals if o is not g)
+    if others:
+        out.append(f"<p class=h>Andre mål</p><div class=list>{others}</div>")
+    return shell("".join(out))
 
 
 GROUPS = (("Lån", None), ("Pensjon", r"pensjon|ips|egen pensjonskonto"), ("Bolig", r"bolig|leilighet|hus|hytte"),
@@ -341,78 +353,64 @@ def group_parts(parts):
     return [(n, groups[n]) for n in order if n in groups]
 
 
-def wealth(series, today, ask=False):
+def wealth(series):
     """Formuen: totalen i dag, endringen siden forrige månedsskifte, og delene."""
     if not series:
-        return shell("/formue", "<p>Ingen tall ennå.</p>", today, ask)
+        return shell("<div class=hero><small>Formue</small><p>Ingen tall ennå.</p></div>")
     now = series[-1]
-    out = [f"<section><p class=label>Formue</p><h1 class=mid>{kr(now['total'])}</h1>"]
-    if len(series) > 1:
-        diff = now["total"] - series[-2]["total"]
-        out.append(f"<div class='{'neg' if diff < 0 else 'muted'}'>{'▼' if diff < 0 else '▲'} "
-                   f"{kr(abs(diff))} siden {esc(day_month(series[-2]['date']))}</div>")
-    out.append("</section>")
-    out.append(chart([s["total"] for s in series], "Formue ved månedsskiftene",
-                     [f"{day_month(s['date'])} {s['date'][:4]}: {kr(s['total'])}" for s in series]))
+    ch = now.get("change")
+    since = ""
+    if ch:
+        since = (f"{'−' if ch['amount'] < 0 else '+'}{kr(abs(ch['amount']))} siden {day_month(ch['since'])}"
+                 + (", uten det som er lagt inn etterpå" if ch["new"] else ""))
+    out = [hero("Formue", kr(now["total"])),
+           chart([s["total"] for s in series], "Formue ved månedsskiftene",
+                 [f"{day_month(s['date'])} {s['date'][:4]}: {kr(s['total'])}" for s in series], since)]
     rows = []
     for name, parts in group_parts(now["parts"]):
-        total = sum(p["value"] for p in parts)
-        inner = "".join(f"<div><span>{esc(p['name'])}</span><span class='{'neg' if p['value'] < 0 else ''}'>"
-                        f"{kr(p['value'], '')}</span></div>"
-                        for p in sorted(parts, key=lambda p: -abs(p["value"])))
-        rows.append(f"<details><summary><span>{esc(name)}</span><b class='{'neg' if total < 0 else ''}'>"
-                    f"{kr(total, '')}</b></summary><div class=rows>{inner}</div></details>")
-    out.append(f"<section>{''.join(rows)}</section>")
-    out.append("<p class='muted small'>Trykk på en linje for å se hva den består av. Bolig og lån er din andel.</p>")
-    return shell("/formue", "".join(out), today, ask)
+        inner = "".join(row(esc(p["name"]), kr(p["value"], "")) for p in sorted(parts, key=lambda p: -abs(p["value"])))
+        rows.append(f"<details><summary><span>{esc(name)}</span><b>{kr(sum(p['value'] for p in parts), '')}</b>"
+                    f"</summary><div class=list>{inner}</div></details>")
+    out.append(f"<div class=groups>{''.join(rows)}</div>")
+    return shell("".join(out))
 
 
-def month_page(month, anomalies, prev, nxt, today, ask=False):
-    """Måneden: inn, ut og til overs (eierens andel der felleskontoer er
-    satt), forbruket per kategori og avvikene."""
+def month_page(month, anomalies, prev, nxt, partial=False):
+    """Måneden: til overs (eierens andel der felleskontoer er satt), inn og
+    ut, forbruket per kategori og avvikene. `partial` er en måned som ikke
+    er over: da mangler ofte lønn eller faste trekk, og siden sier «så langt»."""
     own = month.get("own") or {}
     tot = month["totals"]
-    inn = own.get("inntekt", tot.get("inntekt"))
     ut = own.get("forbruk", tot.get("forbruk"))
-    left = own.get("netto", tot.get("netto"))
     rate = own.get("sparerate", tot.get("sparerate"))
-    out = [
-        "<section class=pager>"
-        f"<a href='/maned?m={esc(prev)}' aria-label='Forrige måned'>‹</a>"
-        f"<p class=label>{esc(month_name(month['month']))}</p>"
-        + (f"<a href='/maned?m={esc(nxt)}' aria-label='Neste måned'>›</a>" if nxt else "<span style='min-width:44px'></span>")
-        + "</section>",
-        f"<section><p class=label>Til overs</p><h1 class=mid>{kr(left)}</h1>"
-        f"<div class=muted>Sparerate {pct(rate)}</div></section>",
-        "<section class='cards three'>"
-        f"<div class=card><span class='muted small'>Inn</span><b>{kr(inn, '')}</b></div>"
-        f"<div class=card><span class='muted small'>Ut</span><b>{kr(abs(ut) if ut is not None else None, '')}</b></div>"
-        f"<div class=card><span class='muted small'>Til sparing</span>"
-        f"<b>{kr(abs(own.get('sparing', tot.get('sparing')) or 0), '')}</b></div></section>",
-    ]
+    out = [hero(f"Til overs {'så langt ' if partial else ''}i {month_name(month['month'])}",
+                kr(own.get("netto", tot.get("netto"))), f"Sparerate {pct(rate)}" if rate is not None else ""),
+           "<div class=list>"
+           + row("Inn", kr(own.get("inntekt", tot.get("inntekt")), ""))
+           + row("Ut", kr(abs(ut) if ut is not None else None, ""))
+           + row("Til sparing", kr(abs(own.get("sparing", tot.get("sparing")) or 0), "")) + "</div>"]
     spend = sorted(((n, c) for n, c in month["categories"].items() if c["type"] == "forbruk" and c["sum"] < 0),
                    key=lambda x: x[1]["sum"])
     if spend:
-        top = abs(spend[0][1]["sum"]) or 1
-        rows = "".join(
-            f"<div class=cat><div><span>{esc(n)}</span><b>{kr(abs(c['sum']), '')}</b></div>"
-            + bar(abs(c["sum"]) / top, f"{n}: {kr(abs(c['sum']))}") + "</div>" for n, c in spend)
+        rows = "".join(row(esc(n), kr(abs(c["sum"]), "")) for n, c in spend)
         note = ("<p class='muted small'>Kategoriene viser hele husholdningens kontoer. Tallene øverst er din andel."
                 "</p>" if own.get("shared_accounts") else "")
-        out.append(f"<section><p class=label>Forbruk per kategori</p>{rows}{note}</section>")
+        out.append(f"<p class=h>Forbruk</p><div class=list>{rows}</div>{note}")
     items = (anomalies or {}).get("items", [])
     if items:
         rows = "".join(
-            f"<div><span>{esc(i['why'].capitalize())}: {esc(i.get('text') or '')}"
-            f"<br><span class='muted small'>{esc(day_month(i['booking_date']))}</span></span>"
-            f"<b>{kr(i['amount'], '')}</b></div>" for i in items)
-        out.append(f"<section><p class=label>Avvik å se på</p><div class=rows>{rows}</div></section>")
-    else:
-        out.append("<section><p class=label>Avvik å se på</p><p class=muted>Ingenting uvanlig.</p></section>")
+            row(f"{esc((i.get('merchant') or i.get('text') or '').capitalize())}<br><span class='muted small'>"
+                f"{esc(i['why'].capitalize())}, {esc(day_month(i['booking_date']))}</span>", kr(i["amount"], ""))
+            for i in items)
+        out.append(f"<p class=h>Avvik å se på</p><div class=list>{rows}</div>")
     if month.get("uncategorized"):
         n = len(month["uncategorized"])
         out.append(f"<p class='muted small'>{n} {'transaksjon' if n == 1 else 'transaksjoner'} er uten kategori.</p>")
-    return shell("/maned", "".join(out), today, ask)
+    out.append("<div class=pager>"
+               f"<a href='/maned?m={esc(prev)}'>‹ {esc(MONTHS[int(prev[5:7]) - 1])}</a>"
+               + (f"<a href='/maned?m={esc(nxt)}'>{esc(MONTHS[int(nxt[5:7]) - 1])} ›</a>" if nxt else "")
+               + "</div>")
+    return shell("".join(out))
 
 
 def prose(text):
@@ -431,24 +429,21 @@ def prose(text):
     return "".join(out)
 
 
-def ask(rows, enabled, draft, error, today, live=None):
+def ask(rows, enabled, draft, error, live=None):
     """«Spør»: feltet, det siste svaret og de tidligere. `rows` er
     spørsmålene, nyeste først, og `live` det Claude har skrevet så langt på
     det som ventes. Mens et svar ventes, henter skriptet det løpende; uten
     JavaScript laster siden seg selv på nytt hvert tredje sekund."""
     if not enabled:
-        body = ("<section><p class=label>Spør</p><p>«Spør» er ikke satt opp. Tjenesten trenger Claude Code "
-                "i imaget og en innlogging (se <code>server/README.md</code>).</p></section>")
-        return shell("/spor", body, today)
+        return shell("<div class=hero><small>Spør</small><p>«Spør» er ikke satt opp. Tjenesten trenger Claude Code "
+                     "i imaget og en innlogging (se <code>server/README.md</code>).</p></div>")
     waiting = bool(rows) and rows[0]["status"] == "venter"
     chips = "".join(f"<a href='/spor?q={esc(quote(q))}'>{esc(q)}</a>" for q in ASK_EXAMPLES)
-    out = ["<section><p class=label>Spør</p>"
-           "<form class=ask method=post action=/spor>"
+    out = ["<form class=ask method=post action=/spor style='margin-top:1.5rem'>"
            f"<textarea name=q rows=2 maxlength=800 required enterkeyhint=send aria-label='Spørsmålet ditt' "
            f"placeholder='Spør om økonomien din'>{esc(draft)}</textarea><button>Spør</button></form>"
            + (f"<p class=neg>{esc(error)}</p>" if error else "")
-           + (f"<div class=chips>{chips}</div>" if not rows and not draft else "")
-           + "</section>"]
+           + (f"<div class=chips>{chips}</div>" if not rows and not draft else "")]
     if rows:
         out.append(f"<section id=svar{' data-wait' if waiting else ''}>{answer_card(rows[0], live)}</section>")
     if len(rows) > 1:
@@ -456,11 +451,11 @@ def ask(rows, enabled, draft, error, today, live=None):
             f"<details><summary><span>{esc(r['question'])}</span>"
             f"<span class='muted small'>{esc(day_month(r['at']))}</span></summary>"
             f"<div class=answer>{answer_body(r)}</div></details>" for r in rows[1:])
-        out.append(f"<section><p class=label>Tidligere</p>{older}</section>")
-    out.append("<p class='muted small'>Claude svarer med tall fra Tally og kan bare lese. Spørsmålet og tallene "
+        out.append(f"<p class=h>Tidligere</p>{older}")
+    out.append("<p class='foot muted small'>Claude svarer med tall fra Tally og kan bare lese. Spørsmålet og tallene "
                "som hentes, sendes til Anthropic. Ingen investeringsråd.</p>")
     head = "<noscript><meta http-equiv=refresh content='3;url=/spor'></noscript>" if waiting else ""
-    return shell("/spor", "".join(out), today, True, head)
+    return shell("".join(out), head=head)
 
 
 def answer_body(row, live=None):
