@@ -472,6 +472,19 @@ class Sider(HttpBase):
             self.assertEqual(r.status, 200)
             return r.read().decode()
 
+    def test_kan_legges_pa_hjemskjermen(self):
+        import json
+        import urllib.request
+        self.assertIn("rel=manifest", self.html("/"))
+        man = json.loads(self.html("/manifest.webmanifest"))
+        self.assertEqual(man["display"], "standalone")
+        for icon in man["icons"]:
+            with urllib.request.urlopen(self.url + icon["src"]) as r:
+                self.assertEqual(r.headers["Content-Type"], "image/png")
+                self.assertEqual(r.read(8), b"\x89PNG\r\n\x1a\n")
+        with self.assertRaises(urllib.error.HTTPError):
+            urllib.request.urlopen(self.url + "/icon-9999.png")
+
     def test_tom_tjeneste_viser_alle_sidene(self):
         self.assertIn("Ingen mål er lagt inn", self.html("/"))
         self.assertIn("Formue", self.html("/formue"))

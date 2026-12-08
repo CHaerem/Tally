@@ -8,8 +8,12 @@ ingenting hentes utenfra.
 """
 
 import datetime as dt
+import functools
 import html
+import json
 import re
+import struct
+import zlib
 from urllib.parse import quote
 
 MONTHS = ("januar", "februar", "mars", "april", "mai", "juni", "juli", "august",
@@ -69,7 +73,20 @@ border-radius:999px;padding:.4rem .8rem}
 .answer .q{margin:0;font-weight:600}
 .wait{color:var(--muted);font-style:italic}
 details .answer{margin:.2rem 0 .8rem}
+@view-transition{navigation:auto}
+nav{view-transition-name:nav}
+::view-transition-group(root){animation-duration:.18s}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
 """
+
+# Hodet som gjør at siden kan legges på hjemskjermen og åpnes som en app,
+# uten adresselinje. Ikonet og manifestet lages her, ingenting hentes utenfra.
+APP_HEAD = ("<link rel=manifest href=/manifest.webmanifest>"
+            "<link rel=apple-touch-icon href=/icon-180.png>"
+            "<meta name=theme-color content=#f5f0e8>"
+            "<meta name=mobile-web-app-capable content=yes>"
+            "<meta name=apple-mobile-web-app-capable content=yes>"
+            "<meta name=apple-mobile-web-app-title content=Tally>")
 
 TABS = (("/", "Mål"), ("/formue", "Formue"), ("/maned", "Måned"))
 ASK_TAB = ("/spor", "Spør")
@@ -110,10 +127,52 @@ def shell(active, body, today, ask=False, head=""):
                   for href, name in TABS + ((ASK_TAB,) if ask else ()))
     return ("<!doctype html><html lang=nb><meta charset=utf-8>"
             "<meta name=viewport content='width=device-width,initial-scale=1,viewport-fit=cover'>"
-            f"<meta name=referrer content=same-origin>{head}<title>Tally</title>"
+            f"<meta name=referrer content=same-origin>{APP_HEAD}{head}<title>Tally</title>"
             f"<style>{CSS}</style><main><header><b>Tally</b>"
             f"<span class='muted small'>{esc(day_month(today))} · <a href=/oppsett>Oppsett</a></span></header>"
             f"{body}</main><nav><div>{nav}</div></nav></html>")
+
+
+def manifest():
+    """Web-manifestet: navn, farger og ikoner for «Legg til på Hjem-skjerm»."""
+    return json.dumps({
+        "name": "Tally", "short_name": "Tally", "lang": "nb", "start_url": "/", "scope": "/",
+        "display": "standalone", "background_color": "#f5f0e8", "theme_color": "#f5f0e8",
+        "icons": [{"src": f"/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in ICON_SIZES],
+    }, ensure_ascii=False)
+
+
+ICON_SIZES = (180, 512)
+
+
+@functools.lru_cache(maxsize=None)
+def icon_png(size):
+    """App-ikonet som PNG: fire streker og én på skrå (tellestreker) i krem
+    på terrakotta. Tegnet her med avstand til linjestykker, så serveren
+    trenger verken bildefiler eller et bildebibliotek."""
+    bg, fg = (0xda, 0x77, 0x56), (0xfb, 0xf8, 0xf2)
+    marks = [((x, .28), (x, .72)) for x in (.29, .43, .57, .71)] + [((.17, .66), (.83, .34))]
+    marks = [((ax * size, ay * size), (bx * size, by * size)) for (ax, ay), (bx, by) in marks]
+    half = .032 * size
+    rows = []
+    for y in range(size):
+        row = bytearray([0])
+        py = y + .5
+        for x in range(size):
+            px, d = x + .5, size
+            for (ax, ay), (bx, by) in marks:
+                vx, vy = bx - ax, by - ay
+                t = max(0.0, min(1.0, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy)))
+                d = min(d, ((px - ax - t * vx) ** 2 + (py - ay - t * vy) ** 2) ** .5)
+            k = max(0.0, min(1.0, half - d + .5))  # myk kant, én piksel bred
+            row += bytes(round(b + (f - b) * k) for b, f in zip(bg, fg))
+        rows.append(bytes(row))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
 
 
 def chart(values, label):

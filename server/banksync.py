@@ -2120,6 +2120,11 @@ class Handler(BaseHTTPRequestHandler):
             if u.path in ("/mcp", "/mcp/les"):
                 # Ingen SSE-strøm: alle svar kommer i POST-svaret (Streamable HTTP).
                 return self.send(405, "bruk POST", "text/plain", {"Allow": "POST"})
+            if u.path == "/manifest.webmanifest":
+                return self.send(200, views.manifest(), "application/manifest+json")
+            m = re.fullmatch(r"/icon-(\d+)\.png", u.path)
+            if m and int(m.group(1)) in views.ICON_SIZES:
+                return self.send(200, views.icon_png(int(m.group(1))), "image/png")
             if u.path == "/oppsett":
                 return self.send(200, page(self))
             if u.path in ("/", "/formue", "/maned"):
