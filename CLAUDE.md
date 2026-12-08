@@ -14,9 +14,17 @@ The owner decided on 7 Dec 2026 that Tally owns all of his personal finance
 tooling, not just the portfolio PWA. The server that reads his banks over
 PSD2 moved here from the Homelab repo as `server/` (Python, SQLite in a
 volume, runs in his homelab cluster; see `server/README.md`). The PWA below
-is the old client-only version; most of it will be rewritten, keeping the
-ideas: event-sourced ledger, XIRR, FIFO, dividends, VPS/CSV import and
-data-quality warnings.
+is the old client-only version. Its ideas (event-sourced ledger, XIRR, FIFO,
+dividends, VPS/CSV import, data-quality warnings) now live in the server.
+
+**The app is the server's own pages (decided 8 Dec 2026).** `server/views.py`
+renders Mål (`/`), Formue (`/formue`) and Måned (`/maned`) as plain HTML, no
+JavaScript and no external resources, so they work on his phone over the
+tailnet and no numbers leave home. The look is the warm palette below
+(direction A from his design review, with B's content as the Formue tab).
+Views never compute: every number comes from the same functions the API and
+MCP tools use. `python3 server/demo.py` runs the pages on invented data. The
+GitHub Pages PWA is to be retired in a later PR; do not add features to it.
 
 Rules that hold through the redesign:
 

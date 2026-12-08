@@ -19,7 +19,10 @@ Alt som er personlig, bor i volumet (DATA_DIR), aldri i repoet:
 
 Flatene (server-rendret HTML uten JavaScript, og JSON for agenter):
 
-  GET  /                 status, oppsett og «koble til bank»
+  GET  /                 forsiden: hovedmålet, tempoet og forrige måned
+  GET  /formue           formuen i dag, siste år og delene
+  GET  /maned            måneden (?m=ÅÅÅÅ-MM): inn, ut, kategorier og avvik
+  GET  /oppsett          status, oppsett, data og «koble til bank»
   POST /app-id           lagre app-ID-en fra Enable Banking
   POST /connect          start BankID-samtykke for en bank
   GET  /callback         Enable Banking sender brukeren hit etter BankID
@@ -134,6 +137,7 @@ from cryptography.x509.oid import NameOID
 
 import importers
 import ledger
+import views
 
 API = os.environ.get("ENABLE_BANKING_API", "https://api.enablebanking.com")
 DATA = os.environ.get("DATA_DIR", "/data")
@@ -1069,7 +1073,7 @@ def token(app_id):
 def api(method, url, body=None, query=None):
     cfg = load_config()
     if not cfg.get("app_id"):
-        raise ApiError(0, "app-ID-en mangler (steg 2 på forsiden)")
+        raise ApiError(0, "app-ID-en mangler (steg 2 under Oppsett)")
     if query:
         url += "?" + urllib.parse.urlencode({k: v for k, v in query.items() if v})
     data = json.dumps(body).encode() if body is not None else None
@@ -1656,7 +1660,8 @@ def is_owner(h):
 def page(h):
     cfg = load_config()
     out = [f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
-           f"<title>Økonomi</title><style>{CSS}</style><h1>Økonomi: bankinnsyn (kun lesing)</h1>"]
+           f"<title>Tally: oppsett</title><style>{CSS}</style><p><a href=/>← Tally</a></p>"
+           "<h1>Oppsett og data (kun lesing mot bankene)</h1>"]
 
     con = db()
     rows = con.execute(
@@ -1756,6 +1761,31 @@ def page(h):
                "<a href=/api/accounts>/api/accounts</a>, <a href=/api/transactions>/api/transactions</a>, "
                "<a href=/api/balances>/api/balances</a>, <a href=/api/holdings>/api/holdings</a></p>")
     return "".join(out)
+
+
+def front(route, q):
+    """Sidene eieren ser (views.py). Alle tall kommer fra de samme
+    funksjonene som API-et og MCP-verktøyene bruker."""
+    today = dt.datetime.now(TZ).date()
+    con = db()
+    try:
+        if route == "/formue":
+            start = add_months(today.replace(day=1), -12).isoformat()
+            return views.wealth(net_worth(con, month_ends(start, today)), today.isoformat())
+        this = today.strftime("%Y-%m")
+        if route == "/maned":
+            month = q.get("m") if re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", q.get("m") or "") else this
+            first = dt.date.fromisoformat(month + "-01")
+            nxt = add_months(first, 1).strftime("%Y-%m")
+            return views.month_page(month_summary(con, month), anomalies(con, month),
+                                    add_months(first, -1).strftime("%Y-%m"),
+                                    nxt if nxt <= this else None, today.isoformat())
+        # Forsiden viser forrige hele måned: den inneværende mangler lønn
+        # eller faste trekk fram til den er over.
+        last = add_months(today.replace(day=1), -1).strftime("%Y-%m")
+        return views.home(goals_now(con), month_summary(con, last), anomalies(con, last), today.isoformat())
+    finally:
+        con.close()
 
 
 def valuation_section():
@@ -1914,8 +1944,10 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/mcp":
                 # Ingen SSE-strøm: alle svar kommer i POST-svaret (Streamable HTTP).
                 return self.send(405, "bruk POST", "text/plain", {"Allow": "POST"})
-            if u.path == "/":
+            if u.path == "/oppsett":
                 return self.send(200, page(self))
+            if u.path in ("/", "/formue", "/maned"):
+                return self.send(200, front(u.path, q))
             if u.path == "/callback":
                 return self.callback(q)
             if u.path == "/api/setup":
@@ -2041,7 +2073,7 @@ class Handler(BaseHTTPRequestHandler):
                     cfg["app_id"] = f.get("app_id", "").strip()
                     save_config(cfg)
                 _aspsps["at"] = 0
-                return self.redirect("/")
+                return self.redirect("/oppsett")
             if self.path == "/connect":
                 bank = next(a for a in aspsps() if a["name"] == f["bank"])
                 seconds = int(bank.get("maximum_consent_validity") or 90 * 86400)
@@ -2072,7 +2104,7 @@ class Handler(BaseHTTPRequestHandler):
                 con.commit()
                 con.close()
                 self.log(f)
-                return self.redirect("/")
+                return self.redirect("/oppsett")
             if self.path in CHANGES:
                 try:
                     return self.done(change(self.path.lstrip("/"), f, self.actor()))
@@ -2087,7 +2119,7 @@ class Handler(BaseHTTPRequestHandler):
                                  dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                                  number(f.get("monthly") or 0)))
                 self.log(f)
-                return self.redirect("/")
+                return self.redirect("/oppsett")
             if self.path == "/loan":
                 if f.get("method", "annuitet") not in ("annuitet", "serie"):
                     return self.send(400, "method er annuitet eller serie", "text/plain")
@@ -2100,7 +2132,7 @@ class Handler(BaseHTTPRequestHandler):
                                  f.get("note", ""),
                                  dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")))
                 self.log(f)
-                return self.redirect("/")
+                return self.redirect("/oppsett")
             if self.path in ("/position/delete", "/loan/delete"):
                 table = "positions" if self.path.startswith("/position") else "loans"
                 with tx() as con:
@@ -2108,17 +2140,17 @@ class Handler(BaseHTTPRequestHandler):
                                 (f["source"], f["kind"]))
                     close_holding(con, f["source"], f["kind"], f"auto: {table} slettet")
                 self.log(f)
-                return self.redirect("/")
+                return self.redirect("/oppsett")
             if self.path == "/value":
                 threading.Thread(target=value_all, daemon=True).start()
-                return self.redirect("/")
+                return self.redirect("/oppsett")
             if self.path == "/holding/delete":
                 delete_holding(f["date"], f["source"], f["kind"])
                 self.log(f)
-                return self.redirect("/")
+                return self.redirect("/oppsett")
             if self.path == "/fetch":
                 threading.Thread(target=fetch_all, args=("manuelt",), daemon=True).start()
-                return self.redirect("/")
+                return self.redirect("/oppsett")
             if self.path == "/forget":
                 sid = f.get("session", "")
                 try:
@@ -2129,7 +2161,7 @@ class Handler(BaseHTTPRequestHandler):
                     cfg = load_config()
                     cfg["sessions"] = [s for s in cfg["sessions"] if s["session_id"] != sid]
                     save_config(cfg)
-                return self.redirect("/")
+                return self.redirect("/oppsett")
             return self.send(404, "finnes ikke", "text/plain")
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
@@ -2138,7 +2170,7 @@ class Handler(BaseHTTPRequestHandler):
     def done(self, obj):
         """Skjema fra siden får en redirect, agenter får JSON."""
         if "text/html" in (self.headers.get("Accept") or ""):
-            return self.redirect("/")
+            return self.redirect("/oppsett")
         return self.json(obj)
 
     def ledger_import(self):
@@ -2206,11 +2238,11 @@ class Handler(BaseHTTPRequestHandler):
             pending = cfg.get("pending", {}).pop(q.get("state", ""), None)
             save_config(cfg)
         if not pending:
-            return self.send(400, "Ukjent eller brukt samtykke. Start på nytt fra forsiden.")
+            return self.send(400, "Ukjent eller brukt samtykke. Start på nytt fra Oppsett.")
         res = api("POST", "/sessions", {"code": q["code"]})
         store_session(pending["bank"], res)
         threading.Thread(target=fetch_all, args=("nytt samtykke",), daemon=True).start()
-        return self.redirect("/")
+        return self.redirect("/oppsett")
 
 
 def store_session(bank, res):

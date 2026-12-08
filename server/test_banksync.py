@@ -463,6 +463,55 @@ class HttpBase(Base):
             return json.load(r)
 
 
+class Sider(HttpBase):
+    """Sidene eieren ser, rendret av tjenesten selv."""
+
+    def html(self, path):
+        import urllib.request
+        with urllib.request.urlopen(self.url + path) as r:
+            self.assertEqual(r.status, 200)
+            return r.read().decode()
+
+    def test_tom_tjeneste_viser_alle_sidene(self):
+        self.assertIn("Ingen mål er lagt inn", self.html("/"))
+        self.assertIn("Formue", self.html("/formue"))
+        self.assertIn("Ingenting uvanlig", self.html("/maned"))
+        self.assertIn("Ingenting uvanlig", self.html("/maned?m=tull"))
+        self.assertIn("Oppsett og data", self.html("/oppsett"))
+
+    def test_forsiden_viser_storste_mal_og_formuen_grupperer(self):
+        bs = self.bs
+        today = bs.dt.datetime.now(bs.TZ).date()
+        with bs.tx() as con:
+            for months, value in ((6, 100000), (0, 160000)):
+                con.execute("INSERT INTO holdings VALUES (?,?,?,?,?,?,?)",
+                            (bs.add_months(today, -months).isoformat(), "Megler", "ASK", value, "NOK", "", "x"))
+            con.execute("INSERT INTO holdings VALUES (?,?,?,?,?,?,?)",
+                        (today.isoformat(), "Bank", "Boliglån", -500000, "NOK", "", "x"))
+        self.call("/goal", form={"name": "Investert", "target": "1000000", "match": "^Megler"})
+        self.call("/goal", form={"name": "Buffer", "target": "50000", "match": "^Ingen"})
+        home = self.html("/")
+        self.assertIn("160\u00a0000 kr", home)
+        self.assertIn("16\u00a0% av 1\u00a0000\u00a0000 kr", home)
+        self.assertIn("Andre mål", home)
+        wealth = self.html("/formue")
+        self.assertIn("−340\u00a0000 kr", wealth)
+        self.assertIn("<span>Lån</span>", wealth)
+        self.assertIn("<span>Investeringer</span>", wealth)
+
+
+    def test_demoen_fyller_en_tom_database_og_sidene_viser_den(self):
+        import demo
+        demo.bs = self.bs
+        demo.seed()
+        self.assertIn("1 mill. investert", self.html("/"))
+        self.assertIn("<span>Pensjon</span>", self.html("/formue"))
+        last = self.bs.add_months(self.bs.dt.datetime.now(self.bs.TZ).date().replace(day=1), -1)
+        self.assertIn("Dagligvarer", self.html("/maned?m=" + last.strftime("%Y-%m")))
+        with self.assertRaises(SystemExit):
+            demo.seed()
+
+
 class Hovedbok(HttpBase):
     """Investeringshovedboka gjennom HTTP, slik en agent bruker den."""
 

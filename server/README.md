@@ -24,6 +24,24 @@ DATA_DIR=/tmp/tally python3 server/banksync.py   # lokalt på :8080
 
 Endepunktene står i toppen av `banksync.py`.
 
+## Sidene
+
+Tjenesten viser sine egne sider (`views.py`), uten JavaScript og uten noe
+hentet utenfra, så de virker på telefonen over tailnettet:
+
+- `/` **Mål**: hovedmålet (det største), tempoet, når det nås med samme
+  tempo, og forrige hele måned.
+- `/formue` **Formue**: totalen i dag, siste år og delene, gruppert i bank,
+  investeringer, pensjon, bolig og lån.
+- `/maned` **Måned** (`?m=ÅÅÅÅ-MM`): inn, ut og til overs (eierens andel),
+  forbruk per kategori og avvik.
+- `/oppsett`: status, samtykker, data utenfor bankene og skjemaene.
+
+Sidene regner ikke selv. Tallene kommer fra de samme funksjonene som API-et
+og MCP-verktøyene bruker. For å se dem uten ekte data:
+
+    DATA_DIR=/tmp/tally-demo PORT=8099 python3 demo.py
+
 ## Investeringshovedboka
 
 Fond og aksjer føres som hendelser (`ledger.py`): kjøp, salg, utbytte,
