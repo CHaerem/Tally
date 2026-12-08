@@ -463,6 +463,55 @@ class HttpBase(Base):
             return json.load(r)
 
 
+class Sider(HttpBase):
+    """Sidene eieren ser, rendret av tjenesten selv."""
+
+    def html(self, path):
+        import urllib.request
+        with urllib.request.urlopen(self.url + path) as r:
+            self.assertEqual(r.status, 200)
+            return r.read().decode()
+
+    def test_tom_tjeneste_viser_alle_sidene(self):
+        self.assertIn("Ingen mål er lagt inn", self.html("/"))
+        self.assertIn("Formue", self.html("/formue"))
+        self.assertIn("Ingenting uvanlig", self.html("/maned"))
+        self.assertIn("Ingenting uvanlig", self.html("/maned?m=tull"))
+        self.assertIn("Oppsett og data", self.html("/oppsett"))
+
+    def test_forsiden_viser_storste_mal_og_formuen_grupperer(self):
+        bs = self.bs
+        today = bs.dt.datetime.now(bs.TZ).date()
+        with bs.tx() as con:
+            for months, value in ((6, 100000), (0, 160000)):
+                con.execute("INSERT INTO holdings VALUES (?,?,?,?,?,?,?)",
+                            (bs.add_months(today, -months).isoformat(), "Megler", "ASK", value, "NOK", "", "x"))
+            con.execute("INSERT INTO holdings VALUES (?,?,?,?,?,?,?)",
+                        (today.isoformat(), "Bank", "Boliglån", -500000, "NOK", "", "x"))
+        self.call("/goal", form={"name": "Investert", "target": "1000000", "match": "^Megler"})
+        self.call("/goal", form={"name": "Buffer", "target": "50000", "match": "^Ingen"})
+        home = self.html("/")
+        self.assertIn("160\u00a0000 kr", home)
+        self.assertIn("16\u00a0% av 1\u00a0000\u00a0000 kr", home)
+        self.assertIn("Andre mål", home)
+        wealth = self.html("/formue")
+        self.assertIn("−340\u00a0000 kr", wealth)
+        self.assertIn("<span>Lån</span>", wealth)
+        self.assertIn("<span>Investeringer</span>", wealth)
+
+
+    def test_demoen_fyller_en_tom_database_og_sidene_viser_den(self):
+        import demo
+        demo.bs = self.bs
+        demo.seed()
+        self.assertIn("1 mill. investert", self.html("/"))
+        self.assertIn("<span>Pensjon</span>", self.html("/formue"))
+        last = self.bs.add_months(self.bs.dt.datetime.now(self.bs.TZ).date().replace(day=1), -1)
+        self.assertIn("Dagligvarer", self.html("/maned?m=" + last.strftime("%Y-%m")))
+        with self.assertRaises(SystemExit):
+            demo.seed()
+
+
 class Hovedbok(HttpBase):
     """Investeringshovedboka gjennom HTTP, slik en agent bruker den."""
 
@@ -607,6 +656,178 @@ class Mcp(HttpBase):
         with self.assertRaises(urllib.error.HTTPError) as cm:
             self.rpc("tools/list", headers={"Origin": "https://ond.example"})
         self.assertEqual(cm.exception.code, 403)
+
+
+FAKE_CLAUDE = r"""#!/usr/bin/env python3
+import json, os, sys, time
+q = sys.stdin.read()
+if "TREG" in q:
+    time.sleep(5)
+if "FEIL" in q:
+    print(json.dumps({"type": "result", "is_error": True, "result": "Not logged in"}))
+    sys.exit(1)
+print(json.dumps({"type": "result", "is_error": False, "result": json.dumps(
+    {"stdin": q, "argv": sys.argv[1:], "env": sorted(os.environ), "cwd": os.getcwd()})}))
+"""
+
+
+class Spor(HttpBase):
+    """«Spør»: et spørsmål på siden, svar fra Claude med bare leseverktøy."""
+
+    def setUp(self):
+        super().setUp()
+        for k in self.bs.ASK_ENV:
+            os.environ.pop(k, None)
+
+    def tearDown(self):
+        for k in self.bs.ASK_ENV + ("ASK_HOME", "UVEDKOMMENDE"):
+            os.environ.pop(k, None)
+        super().tearDown()
+
+    def page(self, path="/spor", form=None):
+        import urllib.error
+        import urllib.parse
+        import urllib.request
+        data = urllib.parse.urlencode(form).encode() if form is not None else None
+        req = urllib.request.Request(self.url + path, data=data, headers={"Sec-Fetch-Site": "same-origin"})
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, r.read().decode()
+        except urllib.error.HTTPError as err:
+            return err.code, err.read().decode()
+
+    def rpc(self, path, method, params=None):
+        import json
+        import urllib.request
+        req = urllib.request.Request(
+            self.url + path, headers={"Content-Type": "application/json"},
+            data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}).encode())
+        with urllib.request.urlopen(req) as r:
+            return json.load(r)
+
+    def test_av_uten_innlogging(self):
+        self.assertFalse(self.bs.ask_enabled())
+        self.assertNotIn("/spor", self.page("/")[1])
+        self.assertIn("ikke satt opp", self.page()[1])
+        status, body = self.page(form={"q": "Hva brukte jeg?"})
+        self.assertEqual(status, 400)
+        self.assertEqual(self.count("SELECT count(*) FROM asks"), 0)
+
+    def test_sporsmal_venter_og_far_svar(self):
+        import threading
+        bs = self.bs
+        go, seen = threading.Event(), []
+
+        def fake(question):
+            seen.append(question)
+            go.wait(5)
+            if "feil" in question:
+                raise bs.AskFailed("Claude svarte ikke: utløpt innlogging")
+            return "Du brukte **mest** på mat.\n\n- Mat: 5 000 kr\n- <script>x</script>"
+        bs.ask_enabled, bs.run_claude = (lambda: True), fake
+
+        home = self.page("/")[1]
+        self.assertIn("action=/spor", home)
+        self.assertIn(">Spør</a>", home)
+        self.assertIn("class=chips", self.page()[1])
+        self.assertIn(">Hva med mat?</textarea>", self.page("/spor?q=Hva%20med%20mat%3F")[1])
+
+        status, body = self.page(form={"q": "  Hva brukte <b>jeg</b>?  "})
+        self.assertEqual(status, 200)  # 303 til /spor, som viser at svaret ventes
+        self.assertIn("Claude henter tallene", body)
+        self.assertIn("http-equiv=refresh", body)
+        self.assertIn("Hva brukte &lt;b&gt;jeg&lt;/b&gt;?", body)
+        # Ett spørsmål om gangen, og tomme og for lange avvises.
+        self.assertEqual(self.page(form={"q": "Et til"})[0], 400)
+        go.set()
+        bs.ask_thread.join(5)
+        self.assertEqual(self.page(form={"q": " "})[0], 400)
+        self.assertEqual(self.page(form={"q": "x" * (bs.ASK_MAX + 1)})[0], 400)
+        self.assertEqual(seen, ["Hva brukte <b>jeg</b>?"])
+
+        body = self.page()[1]
+        self.assertNotIn("http-equiv=refresh", body)
+        self.assertIn("<p>Du brukte <b>mest</b> på mat.</p>", body)
+        self.assertIn("<li>Mat: 5 000 kr</li><li>&lt;script&gt;x&lt;/script&gt;</li>", body)
+
+        self.page(form={"q": "Dette går feil"})
+        bs.ask_thread.join(5)
+        body = self.page()[1]
+        self.assertIn("<p class=neg>Claude svarte ikke: utløpt innlogging</p>", body)
+        self.assertIn("Tidligere", body)  # det første spørsmålet står under
+        self.assertEqual(self.count("SELECT count(*) FROM asks WHERE status='venter'"), 0)
+
+    def test_bare_de_siste_beholdes_og_omstart_rydder(self):
+        bs = self.bs
+        bs.ask_enabled, bs.run_claude = (lambda: True), (lambda q: "svar")
+        bs.ASK_KEEP = 3
+        for i in range(5):
+            bs.ask_start(f"spørsmål {i}", "test")
+            bs.ask_thread.join(5)
+        self.assertEqual(self.count("SELECT count(*) FROM asks"), 3)
+        with bs.tx() as con:
+            con.execute("INSERT INTO asks (at, who, question, status) VALUES ('2026-01-01T00:00:00+00:00','x','y','venter')")
+        bs.ask_recover()
+        self.assertEqual(self.count("SELECT count(*) FROM asks WHERE status='venter'"), 0)
+        self.assertIn("Avbrutt", self.page()[1])
+
+    def test_claude_far_bare_leseverktoy(self):
+        import json
+        bs = self.bs
+        bs.PORT = self.srv.server_port
+        argv = bs.ask_argv()
+        write = [t[0] for t in bs.MCP_TOOLS if not t[5]]
+        read = [t[0] for t in bs.MCP_TOOLS if t[5]]
+        self.assertTrue(write and read)
+        self.assertEqual(argv[argv.index("--tools") + 1], "")
+        self.assertEqual(argv[argv.index("--permission-mode") + 1], "dontAsk")
+        self.assertIn("--strict-mcp-config", argv)
+        for name in read:
+            self.assertIn(f"mcp__tally__{name}", argv)
+        self.assertFalse([a for a in argv for w in write if a.endswith("__" + w)])
+        url = json.loads(argv[argv.index("--mcp-config") + 1])["mcpServers"]["tally"]["url"]
+        self.assertTrue(url.endswith("/mcp/les"))
+        # Og veien den får, har selv bare leseverktøyene, uansett hva som blir bedt om.
+        names = [t["name"] for t in self.rpc("/mcp/les", "tools/list")["result"]["tools"]]
+        self.assertEqual(sorted(names), sorted(read))
+        self.assertEqual(len(self.rpc("/mcp", "tools/list")["result"]["tools"]), len(bs.MCP_TOOLS))
+        r = self.rpc("/mcp/les", "tools/call", {"name": "set_fact", "arguments": {"key": "a", "value": "b"}})
+        self.assertEqual(r["error"]["code"], -32602)
+        self.assertEqual(self.count("SELECT count(*) FROM facts"), 0)
+        r = self.rpc("/mcp/les", "tools/call", {"name": "goals", "arguments": {}})
+        self.assertFalse(r["result"]["isError"])
+
+    def test_ekte_prosess_med_rent_miljo(self):
+        import json
+        bs = self.bs
+        fake = os.path.join(self.dir.name, "claude")
+        with open(fake, "w") as f:
+            f.write(FAKE_CLAUDE)
+        os.chmod(fake, 0o755)
+        bs.ASK_CMD = fake
+        os.environ["ASK_HOME"] = os.path.join(self.dir.name, "hjem")
+        self.assertFalse(bs.ask_enabled())
+        os.environ["CLAUDE_CODE_OAUTH_TOKEN"] = "test-token\n"
+        self.assertEqual(bs.ask_env("/x")["CLAUDE_CODE_OAUTH_TOKEN"], "test-token")
+        os.environ["UVEDKOMMENDE"] = "skal ikke følge med"
+        self.assertTrue(bs.ask_enabled())
+        out = json.loads(bs.run_claude("--model x\nHva er formuen?"))
+        self.assertIn("Spørsmål: --model x\nHva er formuen?", out["stdin"])
+        self.assertIn("Dagens dato er ", out["stdin"])
+        self.assertNotIn("--model", out["argv"])  # spørsmålet er aldri et flagg
+        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", out["env"])
+        self.assertNotIn("UVEDKOMMENDE", out["env"])
+        self.assertNotIn("DATA_DIR", out["env"])
+        self.assertEqual(os.path.realpath(out["cwd"]), os.path.realpath(os.environ["ASK_HOME"]))
+        with self.assertRaisesRegex(bs.AskFailed, "Not logged in"):
+            bs.run_claude("FEIL")
+        bs.ASK_TIMEOUT = 0.3
+        with self.assertRaisesRegex(bs.AskFailed, "mer enn"):
+            bs.run_claude("TREG")
+        bs.ASK_CMD = os.path.join(self.dir.name, "finnes-ikke")
+        self.assertFalse(bs.ask_enabled())
+        with self.assertRaisesRegex(bs.AskFailed, "Fikk ikke startet"):
+            bs.run_claude("Hei")
 
 
 if __name__ == "__main__":
