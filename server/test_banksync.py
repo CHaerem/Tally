@@ -807,7 +807,8 @@ class Spor(HttpBase):
         bs.ASK_CMD = fake
         os.environ["ASK_HOME"] = os.path.join(self.dir.name, "hjem")
         self.assertFalse(bs.ask_enabled())
-        os.environ["CLAUDE_CODE_OAUTH_TOKEN"] = "test-token"
+        os.environ["CLAUDE_CODE_OAUTH_TOKEN"] = "test-token\n"
+        self.assertEqual(bs.ask_env("/x")["CLAUDE_CODE_OAUTH_TOKEN"], "test-token")
         os.environ["UVEDKOMMENDE"] = "skal ikke følge med"
         self.assertTrue(bs.ask_enabled())
         out = json.loads(bs.run_claude("--model x\nHva er formuen?"))

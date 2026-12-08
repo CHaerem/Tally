@@ -1663,7 +1663,7 @@ class AskFailed(Exception):
 
 
 def ask_enabled():
-    return any(os.environ.get(k) for k in ASK_ENV) and bool(shutil.which(ASK_CMD))
+    return any(os.environ.get(k, "").strip() for k in ASK_ENV) and bool(shutil.which(ASK_CMD))
 
 
 def ask_argv():
@@ -1691,8 +1691,8 @@ def ask_env(home):
            "DISABLE_AUTOUPDATER": "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
            "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
     for k in ASK_ENV + ("HTTPS_PROXY", "NO_PROXY", "SSL_CERT_FILE"):
-        if os.environ.get(k):
-            env[k] = os.environ[k]
+        if os.environ.get(k, "").strip():
+            env[k] = os.environ[k].strip()  # en Secret laget fra en fil kan ende med linjeskift
     return env
 
 
